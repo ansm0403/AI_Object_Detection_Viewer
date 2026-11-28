@@ -2067,7 +2067,30 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
     class; editing predictions or 2D boxes; scoring-rule changes; candidate ㉯ (an Explore condition
     "frames with rejected boxes"); bundles B and C of `F7_scene_exploration.md` §13.1.
   - COCO mode: still on hold.
-- **Edge refs:** Edge_F#8 Cases 1–10 + "Found while building steps B and C" + "Checked, no change
+- **Follow-up after the merge (2026-11-29, PR #17 merged as `9264760`; branch
+  `fix/f8-edit-preview-and-follow`).** The user tried the feature and reported three things; all
+  three were done.
+  1. **A number shows on the box while it is typed.** Until then a number field changed the box
+     only on Enter (the usage notes had wrongly said the photo follows "while editing" — true for
+     a drag only). Now the typed number is shown through the same draft a drag uses, 0.2 s after
+     the last key (`PREVIEW_DELAY_MS`; the user proposed the debounce): "12.5" typed in one go
+     never shows "1" or "12". Nothing is stored until Enter / leaving the field; Escape takes it
+     back.
+  2. **↑ / ↓ in a field step it** by 1 cm (Shift 10 cm), the heading by 0.5° (Shift 5°), shown at
+     once; Enter stores all steps as one undo step. Chosen over sliders: the panel has no room for
+     five (232 px tall at 1536×700), and a 150 px slider over 0.1–50 m is 33 cm per pixel. The
+     logic is pure (`lib/editing/fields.ts`: `parseFieldText`, `formatFieldValue`,
+     `stepFieldValue`; 12 tests).
+  3. **While a box is edited the 3D view looks at it** (as if Follow were on; the Follow button
+     keeps the user's own setting). Before, a wheel zoom in split view went to the middle of the
+     scene and the box drifted out (reproduced: 116 px → 212 px from the centre after 12 steps).
+     The aim is the STORED box (`Viewer3D` `aimFrame`), so the view holds still during a drag.
+  - Found while building it (Edge_F#8 Case 11): a number typed and then a drag started without
+    Enter lost the number. A press on the top view now takes the number first, and a drag starts
+    from what the store holds at that moment.
+  - Checks: `checks/h.js` **34 / 34**; every earlier script re-run on that build (F8 511, F7.5
+    362). Tests 1,183 → **1,195**. `page.tsx` 2,407 lines.
+- **Edge refs:** Edge_F#8 Cases 1–11 + "Found while building steps B and C" + "Checked, no change
   needed" + "Found, not caused by F8" + "Could not be verified" + "Known limits".
 
 <!-- KO (move to a localized file)
@@ -2089,7 +2112,12 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
   취소가 C에 들어옴, 목록을 그리지 않음 등 성능과 표시의 수정, "N edited"는 1440px부터, F8 전부터 있던 맨 위 줄 문제
   둘을 고침, 편집 화면 밖에는 Revert가 없음, 이어 누른 화살표는 한 단계, 내보내기에 `liftMetres`, Reset은 수정을 남김,
   연습 모드의 "practice label", 넘기기는 만들면서 정함, 끄는 중의 넘기기를 막음, 탭 두 개의 실행 취소, `page.tsx` 2,401줄).
-- 엣지: Edge_F#8의 Case 1 ~ 10과 그 아래 절들.
+- 합친 뒤의 후속(2026-11-29, PR #17 `9264760`. 브랜치 `fix/f8-edit-preview-and-follow`): 사용자가 써 보고 알려 준 셋을 모두 했다.
+  ① 숫자를 치는 동안 박스에 미리 보인다(마지막 키 0.2초 뒤. 사용자가 디바운스를 제안했다. 저장은 Enter에서). ② 숫자 칸에서
+  ↑ / ↓로 1cm씩(Shift 10cm, 방향은 0.5° / 5°). 슬라이더 대신 고른 이유: 패널에 자리가 없고 0.1 ~ 50m를 150px에 담으면
+  1px이 33cm다. ③ 편집 중에는 3D 화면이 고치는 박스를 바라본다(전에는 확대하면 박스가 화면 밖으로 밀려났다).
+  만들다 찾은 것: 숫자를 치고 Enter 없이 끌면 숫자가 사라졌다(Case 11). 확인 `h.js` 34 / 34, 테스트 1,195개.
+- 엣지: Edge_F#8의 Case 1 ~ 11과 그 아래 절들.
 -->
 
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet

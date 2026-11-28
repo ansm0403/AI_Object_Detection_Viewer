@@ -253,6 +253,7 @@ apps/ai_detection_viewer_client/
 │   │   ├── editing/        # ✅ F8 — box editing, all pure: box.ts (seven numbers), bev.ts (top-view projection, footprint),
 │   │   │                   #   gestures.ts (dragBox, nudgeBox, setBoxField), diff.ts (boxChange, describeChange, boxDistance),
 │   │   │                   #   records.ts (BoxEdit, EditMap), overlay.ts (replaceBoxes, applyEdits, countEdited), history.ts,
+│   │   │                   #   fields.ts (parseFieldText, formatFieldValue, stepFieldValue),
 │   │   │                   #   keys.ts (resolveEditKey), persisted.ts (sanitizeEdits), view.ts (zoom / pan), points.ts — 127 tests
 │   │   ├── sampling/       # ✅ F7.5 — drawing and reporting a sample, all pure. See "Trustworthy Evaluation (F7.5)" below
 │   │   │   ├── order.ts          # SAMPLE_SEED, drawOrder(items, seed) (seeded Fisher–Yates), sampleOf(order, n) = the first n
@@ -1838,6 +1839,18 @@ sceneFrames (data)
 - **Undo** is a pure `History<T>` (`history.ts`, limit 100) per visit of a box: one drag, one
   number, one run of arrow presses (`amendHistory`) = one step. It restarts when the stored box
   changes from outside (another tab).
+- **A number is shown before it is stored** (2026-11-29): `EditPanel`'s field calls
+  `previewField(field, value)` 0.2 s after the last key (`PREVIEW_DELAY_MS`) and at once for ↑ / ↓
+  (`stepFieldValue`: 1 cm / 10 cm, 0.5° / 5°). The preview is the same draft a drag uses — nothing
+  is stored, no undo step. Enter / leaving the field → `setField` (store + one step, the draft ends
+  in the same update); Escape or a text that is not a number → the draft goes away. Reading,
+  writing and stepping a field's text is `lib/editing/fields.ts` (pure). A press on the top view
+  first takes a number that is still being typed, and `beginDrag` reads the box from the store, so a
+  drag never starts from a box without that number.
+- **The 3D view looks at the box being edited** (2026-11-29): the page passes `cameraMode =
+  'follow'` and `aimFrame = storedFrame` to `Viewer3D` while the editor is open. The aim is read
+  from the stored box, not the dragged one, so the view holds still during a drag and re-aims when
+  the change is stored. The Follow button keeps the user's setting.
 - **Keys** are data: `resolveEditKey` (`keys.ts`) → `useEditShortcuts`. While the editor is open the
   review keys that write are off. Keyboard changes are accepted only after the box has been the
   target for `MIN_LOOK_MS` = 400 ms.
