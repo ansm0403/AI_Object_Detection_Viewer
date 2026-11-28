@@ -18,6 +18,11 @@ type Viewer3DProps = {
   // object each frame so it stays centered as it moves. Falls back to fixed when
   // there is no selection / the object isn't in this frame.
   cameraMode?: 'fixed' | 'follow';
+  // (F8) The frame the follow target is read from; defaults to `frame`. The
+  // box editor passes the frame WITHOUT the box that is being dragged, so the
+  // view holds still during a drag (the box is seen moving) and re-aims when
+  // the change is stored.
+  aimFrame?: Frame;
   // (F2-D-2) The NEXT keyframe + whether autoplay is running, threaded to Scene
   // so each box can tween from its current pose toward its next-keyframe pose
   // WHILE PLAYING (paused/scrubbing shows the exact measured keyframe — Rule #6).
@@ -47,6 +52,7 @@ export function Viewer3D({
   onSelect,
   visibleIds,
   cameraMode = 'fixed',
+  aimFrame,
   nextFrame,
   playing = false,
   label,
@@ -105,7 +111,7 @@ export function Viewer3D({
   // fixed framing (never aim at empty space). COCO (no framing) keeps undefined.
   const followTarget =
     isMeasured && cameraMode === 'follow'
-      ? selectFollowTarget(frame.detections3D, selectedId)
+      ? selectFollowTarget((aimFrame ?? frame).detections3D, selectedId)
       : null;
   const target = followTarget ?? (framing ? framing.target : undefined);
 

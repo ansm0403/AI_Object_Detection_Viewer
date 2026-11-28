@@ -1,7 +1,16 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { BOX_FIELDS, readBoxField, type BevProjector, type BoxField } from '@/lib/editing';
+import { useEffect, useRef, useState } from 'react';
+import {
+  BOX_FIELDS,
+  FIELD_STEPS,
+  formatFieldValue,
+  parseFieldText,
+  readBoxField,
+  stepFieldValue,
+  type BevProjector,
+  type BoxField,
+} from '@/lib/editing';
 import type { ReviewRecord } from '@/lib/review';
 import { REJECT_REASON_LABELS, VERDICT_LABELS } from '@/components/review/labels';
 import { displayId } from '@/lib/ui/display-id';
@@ -24,6 +33,11 @@ type Props = {
   locked: string | null;
   /** A number was entered for one of the fields. */
   onSetField: (field: BoxField, value: number) => void;
+  /**
+   * Show what a number would do without storing it (`null` = stop showing it).
+   * Returns the value the field will have, after the limits of a box.
+   */
+  onPreviewField: (field: BoxField, value: number | null) => number | null;
   /** The browser is not storing the edits. */
   notSaved?: boolean;
   /** The boxes are the practice set's (deliberately modified), not the dataset's. */
@@ -53,12 +67,19 @@ const FIELD_TITLES: Record<BoxField, string> = {
   lift: 'How far the bottom of the box is above (+) or below (−) the bottom of the label it was made from, metres',
 };
 
-const format = (field: BoxField, value: number) => {
-  const digits = field === 'heading' ? 1 : 2;
-  const text = value.toFixed(digits);
-  // "-0.00" reads as a change; it is not one.
-  return Number(text) === 0 ? (0).toFixed(digits) : text;
-};
+const format = formatFieldValue;
+
+/**
+ * How long after the last key a typed number is shown on the box. Long enough
+ * that "12.5" typed in one go does not flash through "1" and "12"; short
+ * enough that the box follows as soon as the typing stops.
+ */
+export const PREVIEW_DELAY_MS = 200;
+
+const stepHint = (field: BoxField) =>
+  field === 'heading'
+    ? ` ↑ / ↓: ${FIELD_STEPS[field][0]}° (Shift: ${FIELD_STEPS[field][1]}°).`
+    : ` ↑ / ↓: ${FIELD_STEPS[field][0] * 100} cm (Shift: ${FIELD_STEPS[field][1] * 100} cm).`;
 
 /**
  * (F8) The details slot while a box is being edited: the numbers of the box,
@@ -81,6 +102,7 @@ export function EditPanel({
   emptyMessage,
   locked,
   onSetField,
+  onPreviewField,
   notSaved = false,
   practice = false,
 }: Props) {
@@ -155,6 +177,7 @@ export function EditPanel({
                     changed={format(field, value) !== format(field, original)}
                     disabled={locked !== null}
                     onCommit={(next) => onSetField(field, next)}
+                    onPreview={(next) => onPreviewField(field, next)}
                   />
                 );
               })}
@@ -196,6 +219,10 @@ export function EditPanel({
  * into, it shows the text. Enter or leaving the field takes the number; Escape
  * puts the value back.
  *
+ * While a number is being typed the box already shows it (`onPreview`, a
+ * moment after the last key) — nothing is stored until Enter. ↑ / ↓ change
+ * the number by one step and show it at once.
+ *
  * A text that is not a number, or one that reads the same as what is shown, is
  * not taken — so clicking into "4.27" and leaving does not round a box that
  * really is 4.268 m long.
@@ -206,6 +233,7 @@ function NumberField({
   changed,
   disabled,
   onCommit,
+  onPreview,
 }: {
   field: BoxField;
   /** The box's value, formatted. */
@@ -214,27 +242,44 @@ function NumberField({
   changed: boolean;
   disabled: boolean;
   onCommit: (value: number) => void;
+  onPreview: (value: number | null) => number | null;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
   // Escape leaves the field too (blur) — and that leave must not take the text.
   const discard = useRef(false);
+  // What the field showed when it was entered. `text` follows the preview
+  // while typing, so "did the number change?" is asked against this.
+  const shownAtFocus = useRef(text);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previewing = useRef(false);
+  const cancelTimer = () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const show = (value: number | null): number | null => {
+    previewing.current = value !== null;
+    return onPreview(value);
+  };
+  // A pending preview must not fire after the field is gone.
+  useEffect(() => cancelTimer, []);
 
   const finish = () => {
     const entered = typed;
     setTyped(null);
-    if (discard.current) {
-      discard.current = false;
+    cancelTimer();
+    const value = discard.current || entered === null ? null : parseFieldText(entered);
+    discard.current = false;
+    if (value === null || format(field, value) === shownAtFocus.current) {
+      // Nothing to take: whatever was being shown goes away.
+      if (previewing.current) show(null);
       return;
     }
-    if (entered === null || entered.trim() === '') return;
-    const value = Number(entered.trim().replace(',', '.'));
-    if (!Number.isFinite(value)) return;
-    if (format(field, value) === text) return;
-    onCommit(value);
+    previewing.current = false;
+    onCommit(value); // ends the preview in the same update
   };
 
   return (
-    <label className="flex items-center gap-1.5 min-w-0" title={FIELD_TITLES[field]}>
+    <label className="flex items-center gap-1.5 min-w-0" title={FIELD_TITLES[field] + stepHint(field)}>
       <span className="shrink-0 w-12 text-[11px] text-zinc-500">{FIELD_LABELS[field]}</span>
       <input
         type="text"
@@ -246,10 +291,32 @@ function NumberField({
         data-changed={changed ? 'true' : undefined}
         disabled={disabled}
         value={typed ?? text}
-        onChange={(event) => setTyped(event.target.value)}
-        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => {
+          const entered = event.target.value;
+          setTyped(entered);
+          cancelTimer();
+          timer.current = setTimeout(() => {
+            timer.current = null;
+            show(parseFieldText(entered));
+          }, PREVIEW_DELAY_MS);
+        }}
+        onFocus={(event) => {
+          shownAtFocus.current = text;
+          event.currentTarget.select();
+        }}
         onBlur={finish}
         onKeyDown={(event) => {
+          if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            // One step from the number in the field, shown on the box at once.
+            event.preventDefault();
+            const from = parseFieldText(typed ?? text) ?? parseFieldText(text);
+            if (from === null) return;
+            cancelTimer();
+            const stepped = stepFieldValue(field, from, event.key === 'ArrowUp' ? 1 : -1, event.shiftKey);
+            // The field shows what the box takes (a size stops at its limits).
+            setTyped(format(field, show(stepped) ?? stepped));
+            return;
+          }
           if (event.key === 'Enter') event.currentTarget.blur();
           if (event.key === 'Escape') {
             discard.current = true;

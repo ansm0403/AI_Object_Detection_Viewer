@@ -18,6 +18,7 @@ import {
   pushHistory,
   redoHistory,
   replaceBoxes,
+  readBoxField,
   sameBoxValues,
   setBoxField,
   startHistory,
@@ -301,7 +302,11 @@ export function useBoxEditor({
     (handle: DragHandle, at: BevPoint): boolean => {
       if (locked !== null || !base || !projector) return false;
       lastNudge.current = null;
-      const start = base.stored;
+      // From what is stored NOW, read from the store itself: a number typed
+      // into a field is committed by the same press that starts this drag
+      // (the field loses the focus), and `base` is still the render before.
+      const edit = getEdit(useEditStore.getState().edits[scope], base.frameId, base.objectId);
+      const start = edit ? valuesOfEdit(edit) : base.label;
       gesture.current = {
         handle,
         start,
@@ -312,7 +317,7 @@ export function useBoxEditor({
       };
       return true;
     },
-    [locked, base, projector],
+    [locked, base, projector, scope],
   );
 
   const dragTo = useCallback(
@@ -356,8 +361,36 @@ export function useBoxEditor({
       if (performance.now() - since.current < MIN_LOOK_MS) return;
       lastNudge.current = null;
       commit(setBoxField(base.stored, field, value, { projector, label: base.label }));
+      // The preview of this number (if one was showing) ends in the same update.
+      if (!gesture.current) setDraft(null);
     },
-    [locked, base, projector, commit],
+    [locked, base, projector, commit, setDraft],
+  );
+
+  /**
+   * Show what a number WOULD do, without storing it: the 3D view and the
+   * photos follow, like during a drag. Used while a number is being typed
+   * and for ↑ / ↓ in a field. `null` takes the preview away. Returns the
+   * value the field will have (after the limits of a box), or `null` when
+   * nothing is shown.
+   */
+  const previewField = useCallback(
+    (field: BoxField, value: number | null): number | null => {
+      if (gesture.current) return null; // a drag owns the draft
+      if (value === null || locked !== null || !base || !projector) {
+        setDraft(null);
+        return null;
+      }
+      const context = { projector, label: base.label };
+      const next = setBoxField(base.stored, field, value, context);
+      setDraft(
+        sameBoxValues(next, base.stored)
+          ? null
+          : { frameId: base.frameId, objectId: base.objectId, values: next },
+      );
+      return readBoxField(next, field, context);
+    },
+    [locked, base, projector, setDraft],
   );
 
   /**
@@ -439,6 +472,7 @@ export function useBoxEditor({
     target,
     /** Why the box cannot be changed right now; null = it can. */
     locked,
+    /** A box that is not stored yet is on screen: a drag, or the preview of a number. */
     dragging: draft !== null,
     enter,
     exit,
@@ -448,6 +482,7 @@ export function useBoxEditor({
     endDrag,
     cancelDrag,
     setField,
+    previewField,
     nudge,
     /** Undefined when there is nothing to undo / redo / revert — the buttons are then disabled. */
     undo: history && canUndo(history) && locked === null ? undo : undefined,

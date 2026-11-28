@@ -68,4 +68,11 @@ export {
 export type { BevView, PixelSize } from './view';
 export { countInside, makeInsideTest } from './points';
 export { NUDGE_STEP, NUDGE_STEP_LARGE, resolveEditKey } from './keys';
+export {
+  FIELD_DECIMALS,
+  FIELD_STEPS,
+  formatFieldValue,
+  parseFieldText,
+  stepFieldValue,
+} from './fields';
 export type { EditKeyAction, EditKeyEvent } from './keys';

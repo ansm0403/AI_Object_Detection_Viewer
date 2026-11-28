@@ -214,6 +214,11 @@ export function BevEditor({
   };
   const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (event.button !== 0 || gesture.current) return;
+    // A number still being typed in the panel is taken NOW (leaving a field
+    // commits it), before the drag reads where the box is. The browser would
+    // only move the focus after this handler — the drag would start from the
+    // box without that number and overwrite it on release.
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     const handle = (event.target as Element).closest('[data-handle]')?.getAttribute('data-handle');
     const at = pointOf(event);
     // Capture keeps the drag alive when the pointer leaves the view. It can be
