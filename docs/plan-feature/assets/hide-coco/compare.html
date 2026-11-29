@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>COCO 숨기기 — 맨 위 줄 시안</title>
+<style>
+  body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+  .top { padding: 14px 20px; border-bottom: 1px solid #27272a; position: sticky; top: 0; background: #0b0b0d; z-index: 1; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .hint { color: #a1a1aa; font-size: 12px; }
+  .tabs { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button { background: #18181b; color: #a1a1aa; border: 1px solid #3f3f46; border-radius: 6px; padding: 5px 12px; font: inherit; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #0c4a6e; color: #e0f2fe; border-color: #38bdf8; }
+  .say { margin-top: 10px; min-height: 44px; }
+  .say b { color: #fde68a; }
+  .row { padding: 18px 20px 6px; }
+  .row h2 { font-size: 13px; margin: 0 0 8px; color: #a1a1aa; font-weight: 600; }
+  .row img { display: block; cursor: pointer; border: 1px solid #27272a; max-width: none; }
+  .scroll { overflow-x: auto; }
+  code { background: #18181b; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>COCO 숨기기 — 맨 위 줄이 어떻게 보일까 (시안, 2026-11-29 18:18 KST)</h1>
+  <div class="hint">실제 앱(브랜치 <code>feat/hide-coco-mode</code>, <code>main</code> <code>114e9f2</code>과 같은 내용, 개발 서버)을 띄운 뒤 화면의 요소만 빼거나 바꿔서 찍은 것이다. 1 ~ 4번은 코드를 고치기 전의 그림이고, 5번은 고친 뒤의 배포용 빌드다. 그림은 실제 크기(1:1)다. 그림을 누르거나 <code>1</code>~<code>5</code>, <code>←</code> <code>→</code>로 같은 자리에서 바꿔 본다.</div>
+  <div class="tabs" id="tabs"></div>
+  <div class="say" id="say"></div>
+</div>
+<div id="rows"></div>
+<script>
+  const VARIANTS = [
+    { id: 'now', label: '1 지금', say: '<b>지금.</b> <code>COCO</code> | <code>nuScenes</code> 두 칸짜리 버튼 묶음. <code>nuScenes</code>가 눌린 상태다.' },
+    { id: 'a_one_button', label: '2 시안 A: 버튼 하나만', say: '<b>A. <code>COCO</code>만 빼고 버튼 묶음은 남긴다.</b> 볼 것: 누를 것이 하나뿐인데 "눌린 버튼"처럼 보인다. 눌러도 아무 일이 없는 버튼이 된다. 고를 것이 없는데 고르는 모양이다.' },
+    { id: 'b_removed', label: '3 시안 B: 묶음을 통째로 뺌', say: '<b>B. 버튼 묶음을 통째로 뺀다.</b> 볼 것: 가장 깔끔하다. 다만 화면 어디에도 <code>nuScenes</code>라는 글자가 남지 않는다. 그리고 창이 1280px보다 좁으면(아래 1100px 줄) 앱 이름도 숨겨져서 맨 위 줄이 <code>MEASURED</code> 배지부터 시작한다.' },
+    { id: 'c_plain_name', label: '4 시안 C: 버튼 대신 이름 글자 (추천, 채택)', say: '<b>C. 버튼 묶음 자리에 누를 수 없는 글자 <code>nuScenes</code>를 둔다. (내 추천)</b> 볼 것: "무슨 데이터를 보고 있는지"가 남고, 버튼처럼 보이지 않는다. <code>nuScenes</code> <code>MEASURED</code>가 "이 데이터는 실제로 잰 것"이라는 한 묶음으로 읽힌다. 좁은 창에서도 줄의 맨 앞에 이름이 있다.' },
+    { id: 'result', dir: '2026-11-29_result', file: (w) => `1_${w}_bar.png`, label: '5 만든 결과 (배포용 빌드)', say: '<b>만든 결과.</b> 사용자가 C를 골랐다(2026-11-29). 이 그림은 시안이 아니라 고친 코드의 배포용 빌드(3100번)를 찍은 것이다. 볼 것: 4번(시안 C)과 같은 자리, 같은 모양인지. <code>nuScenes</code>는 누를 수 없는 글자이고 마우스를 올리면 <code>Dataset</code>이라고 뜬다.' },
+  ];
+  const WIDTHS = [
+    { w: 1536, title: '창 폭 1536px (네 노트북 브라우저 창과 같은 폭)' },
+    { w: 1280, title: '창 폭 1280px (앱 이름이 보이는 가장 좁은 폭)' },
+    { w: 1100, title: '창 폭 1100px (앱 이름이 숨겨지는 폭. 지금도 그렇다)' },
+  ];
+  let at = 0;
+  const tabs = document.getElementById('tabs');
+  const rows = document.getElementById('rows');
+  VARIANTS.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.textContent = v.label;
+    b.onclick = () => show(i);
+    tabs.appendChild(b);
+  });
+  WIDTHS.forEach(({ w, title }) => {
+    const d = document.createElement('div');
+    d.className = 'row';
+    d.innerHTML = `<h2>${title}</h2><div class="scroll"><img data-w="${w}" width="${w}" alt=""></div>`;
+    d.querySelector('img').onclick = () => show((at + 1) % VARIANTS.length);
+    rows.appendChild(d);
+  });
+  function show(i) {
+    at = i;
+    [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    document.getElementById('say').innerHTML = VARIANTS[i].say;
+    const v = VARIANTS[i];
+    document.querySelectorAll('img[data-w]').forEach((img) => { img.src = v.dir ? `${v.dir}/${v.file(img.dataset.w)}` : `2026-11-29_mockup/${img.dataset.w}_${v.id}_bar.png`; });
+  }
+  addEventListener('keydown', (e) => {
+    if (e.key >= '1' && e.key <= '5') show(Number(e.key) - 1);
+    if (e.key === 'ArrowRight') show((at + 1) % VARIANTS.length);
+    if (e.key === 'ArrowLeft') show((at + VARIANTS.length - 1) % VARIANTS.length);
+  });
+  show(0);
+</script>
+</body>
+</html>

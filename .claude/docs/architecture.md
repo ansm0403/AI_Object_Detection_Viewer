@@ -726,8 +726,9 @@ Wide (lg, ≥1024px): full viewport, the page never scrolls (lg:h-screen, min-h 
   3D → camera → timeline → list → details (3D first, Rule #5). The right column uses
   `contents lg:flex` so camera and details can be ordered independently on narrow screens.
 - **Loading / error / empty** render in the same shell: pane placeholders (pulsing while loading), the
-  error message + Retry or "No frames." in the main slot. The Header stays live, so the dataset
-  switcher works during loading and after a failed load.
+  error message + Retry or "No frames." in the main slot. The Header stays live in every state. (Until
+  2026-11-29 that kept the dataset switcher usable during loading and after a failed load; since COCO
+  was hidden the bar shows the dataset's name there instead — see "COCO mode hidden".)
 - **Panel look** (`Panel.tsx`): `PANEL_CLASS` = zinc-900 background, 1px zinc-800 **border**,
   `rounded-lg`. A border, not `ring-inset`: an inset ring is painted under the content, so a photo or
   the 3D canvas filling the pane hid it. Data panels (list, details) have a 32px `PanelHeader`; viewers
@@ -758,7 +759,8 @@ F3(2026-11-25)부터 `page.tsx`는 모든 것을 `components/workspace/Workspace
   칸이 내용 크기만큼 늘어난다(세로 COCO 사진에서 400×600, Edge_F#3 Case 1).
 - 넓은 화면에서 상단 바·필터 바·타임라인 높이를 고정해, 로딩 화면과 로딩 후 화면의 칸 위치가 같다.
 - 좁은 화면: 세로로 쌓이고 페이지가 스크롤된다. 순서는 3D → 카메라 → 타임라인 → 목록 → 정보.
-- 로딩·오류·빈 데이터도 같은 틀 안에 그린다. 헤더는 항상 살아 있어 로딩 중이나 오류 뒤에도 데이터셋을 바꿀 수 있다.
+- 로딩·오류·빈 데이터도 같은 틀 안에 그린다. 헤더는 항상 살아 있다(2026-11-29까지는 그래서 로딩 중이나 오류 뒤에도
+  데이터셋을 바꿀 수 있었다. COCO를 숨긴 뒤로는 그 자리에 데이터 이름이 있다: "COCO 모드 숨김" 참고).
 - 패널 모양(`Panel.tsx`): 배경 zinc-900, 1px zinc-800 테두리(border), rounded-lg. `ring-inset`은 내용 아래에
   그려져 사진·3D가 덮으면 가려지므로 쓰지 않는다. 데이터 패널은 32px 제목 줄, 뷰어는 모서리 이름표.
 - 뷰어 이름표는 `Frame.source`로 정한다(규칙 #6). 실측이면 "LiDAR · measured 3D" / "CAM_FRONT",
@@ -1903,6 +1905,9 @@ count in the top bar (a button; the count is of the scene on screen, the walk is
 | top bar, practice | widest texts + "Not saved" | 47 px (1024 px) |
 | edit bar | walk group / + "Not saved" (widest "1000 / 1000") | 34 / 88 px (1400 / 1536 px) |
 
+(The two top-bar rows were measured with the dataset switcher in the bar. Since COCO was hidden the
+bar has 77–78 px more room — see "COCO mode hidden".)
+
 <!-- KO (move to a localized file)
 ## 박스 수정 (F8) — 현재
 
@@ -1919,6 +1924,61 @@ F8(2026-11-27 ~ 28)로 검수자가 실측 3D 박스를 고칠 수 있다. **데
 - 끌기가 무엇을 하는지, 키가 무엇인지, 실행 취소, 내보내기 `review@3`, 연습 모드의 거리, 반려 박스의 순서는 모두
   컴포넌트와 store 밖의 순수 함수이고 테스트가 있다(규칙 #3).
 - 화면의 말: 고친 박스는 "edited", 원본은 "nuScenes label"(연습 모드에서는 "practice label").
+-->
+
+## COCO mode hidden (2026-11-29) — current
+
+The screen offers **nuScenes only**. COCO — the MVP's estimated-3D mode — is hidden, not removed
+(user decision; the record is the "COCO mode hidden" entry of `post-mvp-checklist.md`).
+
+- **The one switch:** `DATASETS` in `components/header/Header.tsx` is the list of datasets the bar
+  OFFERS. It holds `{ id: 'nuscenes', label: 'nuScenes' }` only.
+  - More than one entry → the segmented switcher (`role="group"`, `aria-label="Dataset"`), as before.
+  - One entry → no control. In its place the bar shows the active dataset's name as plain text:
+    `<span title="Dataset" class="text-xs font-medium text-zinc-300">nuScenes</span>`, between the app
+    name and the provenance badge. It is not focusable and does nothing when clicked.
+  - To bring COCO back: list `{ id: 'coco', label: 'COCO' }` again. Nothing else was taken out.
+- **What is kept, unchanged:** the type `DatasetId = 'coco' | 'nuscenes'`; in `page.tsx` the
+  `datasetId` state (initial `'nuscenes'`), `handleSelectDataset`, `useDataset('coco', …)` and every
+  `datasetId === 'coco'` branch; the COCO branches inside shared components (`Timeline`, `Viewer3D`,
+  `Scene`, `Filters`, …); `lib/coco`, the estimator (`lib/geometry/bbox-estimator`,
+  `pointcloud-generator`, `frame-enricher`), `buildFrames('coco', …)`; `public/sample-data/sample.json`
+  and its ten photos (still served by URL — the app requests none of them); every unit test.
+- **Consequence to remember:** `datasetId` can no longer become `'coco'` from the UI, so those
+  branches are unreachable, and **no screen check exercises the COCO screen any more** (the five
+  script steps that switched to it were replaced). Everything this document says about COCO on screen
+  — the 4:3 camera cell, the thumbnail strip, the confidence slider outside evaluate mode, the
+  "3D · estimated from 2D" label, the `Estimated` badge, the per-frame `Viewer3D` remount — describes
+  code that exists but was last verified before 2026-11-29. Drive it by hand before listing COCO again.
+- **Rules:** none changed. Rules #3, #6, #7 and the Parser Validation Rules apply to the kept code;
+  the badge and the viewer labels still come from `Frame.source`, never from the dataset id.
+- **Top bar width:** the name is narrower than the switcher, so the gap between the bar's two halves
+  grew by 78 px in review mode (1536 px: 312 → 390 px; 1280 px: 56 → 134 px) and the widest case at
+  1024 px (every box reviewed + "Not saved") went from 42 to 119 px. The width below which the app
+  name is hidden (1280 px; 1400 px on the practice set) was left as it is.
+- **Checks:** `docs/plan-feature/assets/hide-coco/checks/hide.js` (67 items).
+
+<!-- KO (move to a localized file)
+## COCO 모드 숨김 (2026-11-29) — 현재
+
+화면은 **nuScenes만** 보여 준다. COCO(MVP의 추정 3D 모드)는 지운 것이 아니라 숨긴 것이다(사용자 결정. 기록은
+`post-mvp-checklist.md`의 "COCO mode hidden" 항목).
+
+- 스위치는 한 곳이다: `Header.tsx`의 `DATASETS`(맨 위 줄이 **내놓는** 데이터셋 목록). 지금은 nuScenes 하나다.
+  목록이 둘 이상이면 예전의 버튼 묶음을 그리고, 하나면 그 자리에 데이터 이름을 누를 수 없는 글자로 그린다
+  (`<span title="Dataset">nuScenes</span>`, 앱 이름과 배지 사이). COCO를 다시 보이게 하려면 목록에 한 줄을 넣는다.
+- 그대로 남은 것: `DatasetId` 타입의 `'coco'`, `page.tsx`의 `datasetId` 상태와 `handleSelectDataset`와
+  `useDataset('coco', …)`와 모든 COCO 분기, 함께 쓰는 컴포넌트 안의 COCO 분기, `lib/coco`, 추정 3D, `buildFrames('coco')`,
+  샘플 데이터(주소를 직접 치면 열린다. 앱은 받지 않는다), 단위 테스트 전부.
+- 기억할 것: 화면에서는 `datasetId`가 `'coco'`가 될 수 없으므로 그 분기들은 닿을 수 없는 코드이고, **COCO 화면을 확인하는
+  스크립트가 없다.** 이 문서가 COCO 화면에 대해 적은 것(4:3 카메라 칸, 썸네일 스트립, confidence 슬라이더,
+  "3D · estimated from 2D", `Estimated` 배지, 프레임마다 다시 만드는 3D 캔버스)은 있는 코드를 적은 것이지만 마지막으로
+  확인한 때는 2026-11-29 이전이다. 다시 켜기 전에 직접 눌러 본다.
+- 규칙: 바뀐 것이 없다. 규칙 #3, #6, #7과 파서 검증 규칙은 남은 코드에 그대로 적용된다. 배지와 이름표는 여전히
+  `Frame.source`에서 나온다.
+- 맨 위 줄의 폭: 이름이 버튼 묶음보다 좁아서 두 묶음 사이의 여유가 검수 모드에서 78px 늘었다(1536px 312 → 390px,
+  1280px 56 → 134px). 1024px의 가장 넓은 경우는 42 → 119px. 앱 이름이 숨는 폭(1280px, 연습 모드 1400px)은 그대로 두었다.
+- 확인: `docs/plan-feature/assets/hide-coco/checks/hide.js`(67항목).
 -->
 
 ## Separation of Concerns
@@ -1942,7 +2002,8 @@ These are kept distinct from the internal `Frame` / `Detection2D` types so that
 adding another input dataset (nuScenes — see "nuScenes Integration" below) does
 not leak through the rest of the app. nuScenes is added *alongside*
 COCO (a dataset switcher), not as a replacement, so the Step 11 YOLO / confidence
-work stays live.
+work stays live. (Since 2026-11-29 the switcher is not rendered: COCO is hidden
+from the screen and its code is kept — see "COCO mode hidden".)
 
 ```ts
 type CocoDataset = {
@@ -1979,7 +2040,7 @@ derived in `page.tsx` (2D for Viewer2D/ObjectList, 3D for Viewer3D) so measured
 3D-only boxes still render (Edge_F#2 Case 2). Render-verified via Playwright.
 The app **opens on nuScenes by default** (`page.tsx` initial `datasetId =
 'nuscenes'`) so the landing view is the measured-3D headline; the Header switcher
-flips to COCO.
+flips to COCO. (Since 2026-11-29 there is no switcher on screen — "COCO mode hidden".)
 
 **Status (F2-B complete):** the empty `pointCloud` is replaced by the frame's real
 **LiDAR_TOP** points. The prep script decodes the `.pcd.bin` sweep (stdlib `struct`,

@@ -1,0 +1,70 @@
+PASS  1 · 1024px: no COCO button, no dataset switcher, the word COCO is nowhere on the page  — {"cocoButtons":0,"switchers":0,"cocoText":false}
+PASS  1 · 1024px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)  — {"name":"nuScenes","tag":"SPAN","cut":false,"visible":true}
+PASS  1 · 1024px: the name sits just before the "Measured" badge (the app name is hidden below 1280px, as before)  — {"badge":"MEASURED","gap":12,"titleShown":false,"afterTitle":null}
+PASS  1 · 1024px: the top bar is one line and the page does not scroll
+PASS  1 · 1024px: no page errors
+PASS  1 · 1100px: no COCO button, no dataset switcher, the word COCO is nowhere on the page  — {"cocoButtons":0,"switchers":0,"cocoText":false}
+PASS  1 · 1100px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)  — {"name":"nuScenes","tag":"SPAN","cut":false,"visible":true}
+PASS  1 · 1100px: the name sits just before the "Measured" badge (the app name is hidden below 1280px, as before)  — {"badge":"MEASURED","gap":12,"titleShown":false,"afterTitle":null}
+PASS  1 · 1100px: the top bar is one line and the page does not scroll
+PASS  1 · 1100px: no page errors
+PASS  1 · 1279px: no COCO button, no dataset switcher, the word COCO is nowhere on the page  — {"cocoButtons":0,"switchers":0,"cocoText":false}
+PASS  1 · 1279px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)  — {"name":"nuScenes","tag":"SPAN","cut":false,"visible":true}
+PASS  1 · 1279px: the name sits just before the "Measured" badge (the app name is hidden below 1280px, as before)  — {"badge":"MEASURED","gap":12,"titleShown":false,"afterTitle":null}
+PASS  1 · 1279px: the top bar is one line and the page does not scroll
+PASS  1 · 1279px: no page errors
+PASS  1 · 1280px: no COCO button, no dataset switcher, the word COCO is nowhere on the page  — {"cocoButtons":0,"switchers":0,"cocoText":false}
+PASS  1 · 1280px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)  — {"name":"nuScenes","tag":"SPAN","cut":false,"visible":true}
+PASS  1 · 1280px: the name sits just before the "Measured" badge and after the app name  — {"badge":"MEASURED","gap":12,"titleShown":true,"afterTitle":true}
+PASS  1 · 1280px: the top bar is one line and the page does not scroll
+PASS  1 · 1280px: no page errors
+PASS  1 · 1400px: no COCO button, no dataset switcher, the word COCO is nowhere on the page  — {"cocoButtons":0,"switchers":0,"cocoText":false}
+PASS  1 · 1400px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)  — {"name":"nuScenes","tag":"SPAN","cut":false,"visible":true}
+PASS  1 · 1400px: the name sits just before the "Measured" badge and after the app name  — {"badge":"MEASURED","gap":12,"titleShown":true,"afterTitle":true}
+PASS  1 · 1400px: the top bar is one line and the page does not scroll
+PASS  1 · 1400px: no page errors
+PASS  1 · 1536px: no COCO button, no dataset switcher, the word COCO is nowhere on the page  — {"cocoButtons":0,"switchers":0,"cocoText":false}
+PASS  1 · 1536px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)  — {"name":"nuScenes","tag":"SPAN","cut":false,"visible":true}
+PASS  1 · 1536px: the name sits just before the "Measured" badge and after the app name  — {"badge":"MEASURED","gap":12,"titleShown":true,"afterTitle":true}
+PASS  1 · 1536px: the top bar is one line and the page does not scroll
+PASS  1 · 1536px: no page errors
+PASS  1 · 1920px: no COCO button, no dataset switcher, the word COCO is nowhere on the page  — {"cocoButtons":0,"switchers":0,"cocoText":false}
+PASS  1 · 1920px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)  — {"name":"nuScenes","tag":"SPAN","cut":false,"visible":true}
+PASS  1 · 1920px: the name sits just before the "Measured" badge and after the app name  — {"badge":"MEASURED","gap":12,"titleShown":true,"afterTitle":true}
+PASS  1 · 1920px: the top bar is one line and the page does not scroll
+PASS  1 · 1920px: no page errors
+PASS  2 · 1536px Evaluate: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px Sample check: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px Report open: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px Explore: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px Review, a box selected: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px Review, box editor open: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px: the box editor did open for that state
+PASS  2 · 1536px Practice: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"PRACTICE · LABELS MODIFIED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px Practice off again: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px the next scene: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1536px: no page errors across the states
+PASS  2 · 1024px Evaluate: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px Sample check: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px Report open: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px Explore: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px Review, a box selected: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px Review, box editor open: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px: the box editor did open for that state
+PASS  2 · 1024px Practice: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"PRACTICE","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px Practice off again: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px the next scene: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll  — {"badge":"MEASURED","gap":12,"oneLine":true,"pageScroll":false,"cocoText":false}
+PASS  2 · 1024px: no page errors across the states
+PASS  3 · Tab from the top of the page reaches the mode buttons first; no stop is the dataset name  — BUTTON:Explore → BUTTON:Review → BUTTON:Evaluate → BUTTON:Practice → BUTTON:Export
+▼ → INPUT:
+PASS  3 · clicking the name changes nothing
+PASS  3 · hovering the name gives the tooltip "Dataset"
+PASS  4 · the app requests no COCO file (sample.json, frame_*.jpg)
+PASS  4 · the COCO sample is still on the server (kept, not deleted): /sample-data/sample.json answers 200  — 200
+PASS  5 · while the catalog is still loading: the name "nuScenes" is already in the bar, no COCO, one line  — {"name":"nuScenes","badge":null,"oneLine":true}
+PASS  5 · … and once it has loaded the bar is the usual one (name, Measured)
+PASS  5 · the catalog fails (HTTP 500): the page shows its error state, the bar still names "nuScenes", no COCO, no way to a COCO screen  — AI Detection Viewer nuScenes Explore Review Evaluate Practice Failed to load sample data Error: HTTP 500 Internal Server Error while loading /sample-data/nuscenes/scenes.json Retry
+PASS  6 · 390px (stacked layout): COCO hidden, the name "nuScenes" is shown, no sideways scroll  — {"name":"nuScenes","visible":true,"sideScroll":false}
+PASS  6 · 768px (stacked layout): COCO hidden, the name "nuScenes" is shown, no sideways scroll  — {"name":"nuScenes","visible":true,"sideScroll":false}
+
+hide: 67 / 67 passed
