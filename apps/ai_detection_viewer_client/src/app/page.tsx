@@ -2534,6 +2534,9 @@ export default function Index() {
             growFrom={editor.growFrom}
             locked={editor.locked}
             practice={plantedErrors !== null}
+            // (F9) The same path the 3D view draws, seen from above.
+            path={selectedPath.path}
+            pathNote={selectedPath.note}
             onDragStart={editor.beginDrag}
             onDrag={editor.dragTo}
             onDragEnd={editor.endDrag}

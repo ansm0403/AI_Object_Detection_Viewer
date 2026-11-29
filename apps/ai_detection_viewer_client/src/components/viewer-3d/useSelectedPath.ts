@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { pathOf, pathStatusOf, trackOf, type Path, type PathStatus } from '@/lib/tracks';
+import { describeNoPath, pathOf, pathStatusOf, trackOf, type Path, type PathStatus } from '@/lib/tracks';
 import type { Frame } from '@/lib/types';
 
 type Input = {
@@ -31,6 +31,8 @@ type Input = {
 export function useSelectedPath({ enabled, frames, currentFrame, selectedObjectId }: Input): {
   status: PathStatus;
   path: Path | null;
+  /** Why there is no path although the switch is on; `null` when there is one, or the switch is off. */
+  note: string | null;
 } {
   const track = useMemo(() => {
     if (!enabled || !frames || !currentFrame || selectedObjectId === null) return null;
@@ -51,5 +53,5 @@ export function useSelectedPath({ enabled, frames, currentFrame, selectedObjectI
     return currentIndex < 0 ? null : pathOf(track, egoPose, currentIndex);
   }, [track, status, frames, currentId, egoPose]);
 
-  return { status, path };
+  return { status, path, note: enabled ? describeNoPath(status) : null };
 }

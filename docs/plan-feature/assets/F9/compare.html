@@ -146,6 +146,24 @@
   done(R2, '주차된 차 · 재생 중', 'B7_parked_playing_1',
     '<b>같은 차, 재생 중.</b> 흰 상자가 뭉친 점에서 조금 미끄러져 나와 있다(상자 오른쪽의 밝은 점이 길이다). 프레임이 바뀌면 길이 상자 자리로 한 번에 옮겨 간다. LiDAR 점도 같은 식으로 움직인다. <b>내 추천: 그대로 둔다</b>(길까지 미끄러지게 하면 "프레임 사이의 자리"를 그리게 되어 규칙 #6에서 멀어지고, 숨기면 재생 중에 길을 볼 수 없다).');
 
+  // ---- results: step C, the top-view editor (2026-11-30, build of 04:44 KST) ----
+  const doneC = (g, label, file, say) => SCREENS.push({ g, kind: 'done', label, img: `2026-11-30_c/${file}.jpg`, say, pick: false });
+  const R3 = '결과 C — 편집 화면의 길 (만든 것)';
+  doneC(R3, '스위치 끔', 'C0_editor_switch_off',
+    '<b>실제 앱. 버스를 고르고 <code>E</code>로 연 편집 화면, <code>Path</code>는 꺼진 상태.</b> F9 전과 같다(길도 범례 줄도 없다).');
+  doneC(R3, '스위치 켬', 'C1_editor_path',
+    '<b><code>Path</code>를 켠 편집 화면(12번 프레임).</b> 고치는 박스의 길이 위에서 본 모습으로 그려진다: 점 40개, 지나온 길 11칸(밝다), 갈 길 29칸(흐리다). 모든 점이 장면 파일의 위치와 1mm 안에서 같다. 길은 박스와 손잡이 아래에 그려지고 마우스를 받지 않는다. 왼쪽 아래 범례에 두 줄이 생겼다: <code>● box position in each frame (~0.5 s apart)</code>, <code>— straight line between frames — not measured</code>.');
+  doneC(R3, '끄는 동안', 'C3_dragging_path_bends',
+    '<b>박스를 끄는 중(마우스를 아직 누르고 있다).</b> 박스를 6m 옮겼더니 길이 박스를 따라 꺾였다. 확인한 것: 길의 "지금 프레임" 점이 박스와 같은 만큼 움직였고(5.13m, 3.08m), 다른 프레임의 점 40개는 그대로다. 볼 것: <b>한 프레임만 어긋나면 이렇게 보인다.</b> 반대로, 꺾인 길이 곧게 펴지는 자리가 이웃 프레임과 맞는 자리다. 놓으면 수정이 저장되고, <code>Ctrl+Z</code>를 누르면 길도 파일의 자리로 돌아온다.');
+  doneC(R3, '나란히 보기', 'C4_split_view_edited',
+    '<b><code>V</code>로 편집 화면과 3D 화면을 나란히(박스를 옮긴 뒤).</b> 두 화면의 길이 같은 고친 자리를 지난다(두 화면에서 읽은 좌표가 1mm 안에서 같다).');
+  doneC(R3, '한 프레임뿐인 물체', 'C5_one_frame_only',
+    '<b>한 프레임에만 나오는 차(scene-0061의 15번 프레임, <code>2a80b2</code>).</b> 이을 것이 없어 길을 그리지 않고, 범례 자리에 <code>this box is in one frame only — no path</code>가 나온다(3D 화면에도 같은 말).');
+  doneC(R3, '1024px 편집 화면', 'C6_editor_1024',
+    '<b>1024px, 편집 화면(640px).</b> 범례가 화면 안에 있고 잘린 글자가 없다.');
+  doneC(R3, '1024px 나란히', 'C7_split_1024',
+    '<b>1024px, 나란히 보기. 가장 좁은 경우다: 두 화면이 316px씩.</b> 편집 화면의 범례는 줄이 접혀 네 줄이 되고, 3D 화면의 범례는 두 줄이다. 모두 각자의 화면 안에 있고 가로 스크롤이 없다. 볼 것: 범례가 편집 화면의 왼쪽 아래를 꽤 차지한다.');
+
   // ---- page ----
   const groupsEl = document.getElementById('groups');
   const img = document.getElementById('img');
