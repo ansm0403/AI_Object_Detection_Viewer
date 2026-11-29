@@ -181,3 +181,69 @@ describe('edits and reviews do not touch each other in storage', () => {
     expect(Object.keys(reviews.getState().reviews['nuscenes-false-alarms'])).toHaveLength(1);
   });
 });
+
+/** (2026-11-29) Import: a whole edit set in place of one scope's; the stored format is unchanged. */
+describe('replaceScope (import) and the stored format', () => {
+  const STORED_BEFORE = JSON.stringify({
+    state: {
+      edits: {
+        nuscenes: {
+          'f1/a': { frameId: 'f1', objectId: 'a', translation: [10, 3, 0.8], size: [1.8, 4.5, 1.6], yaw: 0.4, editedAt: '2026-11-27T08:00:00.000Z' },
+        },
+        'nuscenes-practice': {
+          'f2/b': { frameId: 'f2', objectId: 'b', translation: [1, 2, 3], size: [2, 5, 2], yaw: -1.2, editedAt: '2026-11-27T08:01:00.000Z' },
+        },
+      },
+    },
+    version: 1,
+  });
+
+  it('LOCK: edits stored before this change load exactly as they were stored', async () => {
+    const { backend } = memoryBackend({ [EDIT_STORAGE_KEY]: STORED_BEFORE });
+    const store = createEditStore(backend);
+    await store.persist.rehydrate();
+    expect(store.getState().edits).toEqual(JSON.parse(STORED_BEFORE).state.edits);
+  });
+
+  it('replaces one scope, leaves the other, and stores the same envelope (version 1, edits only)', async () => {
+    const { backend, data } = memoryBackend({ [EDIT_STORAGE_KEY]: STORED_BEFORE });
+    const store = createEditStore(backend);
+    await store.persist.rehydrate();
+    const practice = store.getState().edits['nuscenes-practice'];
+    const next = {
+      'g1/x': { frameId: 'g1', objectId: 'x', translation: [5, 6, 1] as [number, number, number], size: [2, 4, 1.5] as [number, number, number], yaw: 0.1, editedAt: '2026-11-29T10:00:00.000Z' },
+    };
+    store.getState().replaceScope('nuscenes', next);
+    expect(store.getState().edits.nuscenes).toEqual(next);
+    expect(store.getState().edits['nuscenes-practice']).toBe(practice);
+    expect(saved(data)).toEqual({
+      state: { edits: { nuscenes: next, 'nuscenes-practice': JSON.parse(STORED_BEFORE).state.edits['nuscenes-practice'] } },
+      version: 1,
+    });
+  });
+
+  it('never touches the review records (its own storage key)', () => {
+    const { backend, data } = memoryBackend({ [REVIEW_STORAGE_KEY]: '{"state":{"reviews":{}},"version":1}' });
+    const store = createEditStore(backend);
+    store.getState().setEdit('nuscenes', 'f1', 'a', VALUES, NOW);
+    store.getState().replaceScope('nuscenes', {});
+    expect(store.getState().edits.nuscenes).toEqual({});
+    expect(data.get(REVIEW_STORAGE_KEY)).toBe('{"state":{"reviews":{}},"version":1}');
+  });
+
+  it('drops an edit with an impossible box, and does not notify when nothing changes', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const store = createEditStore(() => undefined);
+    store.getState().replaceScope('nuscenes', {
+      'f1/a': { frameId: 'f1', objectId: 'a', translation: [1, 2, 3], size: [0, 4, 1], yaw: 0, editedAt: '' },
+      'f1/b': { frameId: 'f1', objectId: 'b', translation: [1, 2, 3], size: [2, 4, 1], yaw: 0, editedAt: '' },
+    });
+    expect(Object.keys(store.getState().edits.nuscenes)).toEqual(['f1/b']);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.getState().replaceScope('nuscenes', store.getState().edits.nuscenes);
+    store.getState().replaceScope('nuscenes-practice', {});
+    expect(listener).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});

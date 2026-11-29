@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { NEAREST_MIN_IOU, type EvaluationRules, type UnlabelledFalseAlarm } from '@/lib/evaluation';
-import type { ReviewScope } from '@/lib/review';
+import { lookedLongEnough, type ReviewScope } from '@/lib/review';
 import {
   SAMPLE_SEED,
   buildSampleExport,
@@ -15,22 +15,12 @@ import {
 } from '@/lib/sampling';
 import type { LoadedScene } from '@/lib/scenes';
 import { useReviewStore } from '@/store';
-import { downloadTextFile } from '@/components/review';
+import { downloadTextFile, type ImportDialogState } from '@/components/review';
 import { useSampleCheck, type SampleCheck } from './useSampleCheck';
+import { useSampleImport } from './useSampleImport';
 
 /** Verdicts of the sample check live in their own review scope. */
 export const SAMPLE_SCOPE: ReviewScope = 'nuscenes-false-alarms';
-
-/**
- * How long a sampled box must have been on screen before a verdict on it is
- * accepted. A verdict moves on to the next box at once, so a second key press
- * that follows within a fraction of a second (a double tap, or "A" then "R"
- * typed ahead) would land on a box nobody has looked at — and every verdict
- * counts in the estimate. Found in the edge review: "A" then "R" with no pause
- * judged the second box unseen (Edge_F#7.5 Case 1). 400 ms is far below the
- * time it takes to look at a photo, so deliberate verdicts are never held back.
- */
-const MIN_LOOK_MS = 400;
 
 type Options = {
   /** The sample check is on screen. */
@@ -69,6 +59,12 @@ export type SampleCheckController = SampleCheck & {
   clear: () => void;
   step: (direction: 1 | -1) => void;
   exportFile: () => void;
+  /** A sample-check export was chosen to be read back (shows `importDialog`; writes nothing yet). */
+  importFile: (file: File) => void;
+  /** The import dialog's state while a file is on the table; `null` otherwise. */
+  importDialog: ImportDialogState | null;
+  /** Delete every verdict of the sample check (the menu asks twice before calling this). */
+  clearAll: () => void;
 };
 
 /**
@@ -97,6 +93,7 @@ export function useSampleCheckController({
   const records = useReviewStore((state) => state.reviews[SAMPLE_SCOPE]);
   const setVerdict = useReviewStore((state) => state.setVerdict);
   const clearReview = useReviewStore((state) => state.clearReview);
+  const resetScope = useReviewStore((state) => state.resetScope);
 
   const check = useSampleCheck({
     active: on || alsoNeeded,
@@ -140,7 +137,9 @@ export function useSampleCheckController({
     if (first) open(first);
   }, [ready, sample, current, records, open]);
 
-  // When the box now on screen got there (see MIN_LOOK_MS).
+  // When the box now on screen got there. A verdict is accepted only after the
+  // box was looked at for a moment (`lookedLongEnough`, lib/review/look — the
+  // label review uses the same rule).
   const currentId = current?.item.predictionId ?? null;
   const shownAt = useRef(0);
   useEffect(() => {
@@ -153,7 +152,7 @@ export function useSampleCheckController({
   const judge = useCallback(
     (verdict: SampleVerdict) => {
       if (!current || playing) return;
-      if (performance.now() - shownAt.current < MIN_LOOK_MS) return;
+      if (!lookedLongEnough(shownAt.current, performance.now())) return;
       const { item } = current;
       setVerdict(SAMPLE_SCOPE, item.frameId, item.predictionId, toReviewVerdict(verdict));
       // Read the records AFTER the update, then move on to the next box that
@@ -198,6 +197,16 @@ export function useSampleCheckController({
     downloadTextFile(sampleExportFilename(now), sampleExportToJson(data), 'application/json');
   }, [population, scenes, sample, records, rules]);
 
+  // Reading an exported file back, and clearing every verdict — the pair that
+  // makes the verdicts recoverable: clear, practise, import the file again.
+  const { dialog: importDialog, openFile: importFile } = useSampleImport({
+    scope: SAMPLE_SCOPE,
+    order: check.order,
+    ready: check.order.length > 0,
+    records,
+  });
+  const clearAll = useCallback(() => resetScope(SAMPLE_SCOPE), [resetScope]);
+
   const message =
     availability.status === 'loading'
       ? `The sample is drawn from all scenes: ${availability.loaded} of ${availability.total} are loaded…`
@@ -205,5 +214,20 @@ export function useSampleCheckController({
         ? availability.reason
         : undefined;
 
-  return { ...check, records, message, blocked, enter, exit, open, judge, clear, step, exportFile };
+  return {
+    ...check,
+    records,
+    message,
+    blocked,
+    enter,
+    exit,
+    open,
+    judge,
+    clear,
+    step,
+    exportFile,
+    importFile,
+    importDialog,
+    clearAll,
+  };
 }

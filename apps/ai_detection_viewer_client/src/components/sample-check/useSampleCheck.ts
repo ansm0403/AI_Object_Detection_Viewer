@@ -52,6 +52,11 @@ export type SampleCheck = {
    * them with no label nearby); `null` until the sample can be drawn.
    */
   falseAlarms: number | null;
+  /**
+   * The whole population in drawn order (empty until ready). The sample is its
+   * first `size` boxes; an imported verdict may be about any box of it.
+   */
+  order: readonly UnlabelledFalseAlarm[];
   /** The sampled boxes in drawn order (empty until ready). */
   sample: readonly UnlabelledFalseAlarm[];
   size: number;
@@ -155,6 +160,7 @@ export function useSampleCheck({
     availability,
     population: ready ? order.length : null,
     falseAlarms: ready ? drawn.falseAlarms : null,
+    order,
     sample,
     size,
     sizes,

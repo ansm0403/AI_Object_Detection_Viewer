@@ -59,7 +59,7 @@ const row = (page, idPrefix) => page.locator(`${SEL.list} li`, { has: page.locat
 const selectRow = async (page, index) => {
   const li = page.locator(`${SEL.list} li`).nth(index);
   await li.click();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
   const id = await li.locator('span.font-mono').getAttribute('title');
   classOf[id] = await li.locator('span[title]').first().getAttribute('title');
   return id;
@@ -128,12 +128,12 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     const carRowIndex = await page.evaluate(() => [...document.querySelectorAll('section[aria-label="Objects"] li')].findIndex((li) => li.querySelector('span.font-mono').title.startsWith('527702')));
     const personRowIndex = await page.evaluate(() => [...document.querySelectorAll('section[aria-label="Objects"] li')].findIndex((li) => li.querySelector('span[title="person"]')));
     await personRow.click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
     ids.person = await personRow.locator('span.font-mono').getAttribute('title');
     await page.keyboard.press('r');
     await page.waitForTimeout(250);
     await row(page, '527702').click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
     ids.car = await row(page, '527702').locator('span.font-mono').getAttribute('title');
     await page.keyboard.press('r');
     await page.waitForTimeout(250);
@@ -308,7 +308,7 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     const { context, page } = await open(browser);
     await gotoFrame(page, 9);
     await row(page, '527702').click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
     await page.keyboard.press('r');
     await page.waitForTimeout(300);
     await enterEditor(page);

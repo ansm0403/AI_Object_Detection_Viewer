@@ -223,7 +223,9 @@ const expectAt = async (check, page, label, n) => {
   await page.waitForTimeout(800);
 
   // ---- export
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export', exact: true }).click()]);
+  // (2026-11-29) "Export" is a menu now (Download JSON / Import JSON… / Clear all verdicts…).
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: /Download JSON/ }).click()]);
   const file = path.join(OUT, 'export.json');
   await download.saveAs(file);
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));

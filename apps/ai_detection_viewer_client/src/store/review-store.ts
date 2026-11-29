@@ -65,6 +65,14 @@ type ReviewActions = {
   clearReview: (scope: ReviewScope, frameId: string, objectId: string) => void;
   /** Delete every record of one scope (the other scope is untouched). */
   resetScope: (scope: ReviewScope) => void;
+  /**
+   * Put `records` in place of one scope's records — how an imported file is
+   * applied (`planReviewImport` / `planSampleImport` build the set; the other
+   * scopes are untouched). What is given is validated like stored data: it
+   * comes from a file. The stored FORMAT is the same as before; an import ends
+   * in ordinary records.
+   */
+  replaceScope: (scope: ReviewScope, records: ReviewMap) => void;
 };
 
 export type ReviewStore = ReviewState & ReviewActions;
@@ -158,6 +166,15 @@ export function createReviewStore(backend: StorageBackend = browserBackend) {
         resetScope: (scope) =>
           set((state) =>
             inScope(state, scope, (map) => (Object.keys(map).length === 0 ? map : {})),
+          ),
+        replaceScope: (scope, records) =>
+          set((state) =>
+            inScope(state, scope, (map) => {
+              if (records === map) return map; // the records already there
+              const next = sanitizeReviews({ [scope]: records })[scope];
+              // Empty over empty changes nothing (no save, no notification).
+              return Object.keys(next).length === 0 && Object.keys(map).length === 0 ? map : next;
+            }),
           ),
       }),
       {

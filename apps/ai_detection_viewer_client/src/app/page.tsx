@@ -105,9 +105,12 @@ import {
 } from '@/lib/cameras';
 import {
   ExportMenu,
+  ImportDialog,
   PracticeScoreCard,
   usePracticeCloseness,
+  usePracticeMode,
   useRejectedWalk,
+  useReviewImport,
   QueueBar,
   ReviewControls,
   ReviewProgress,
@@ -121,10 +124,12 @@ import {
   buildSceneReviewExport,
   getReview,
   getReviewBlock,
+  lookedLongEnough,
   nextFrameWithUnreviewed,
   nextUnreviewed,
   nextUnsure,
   orderBoxes,
+  resetWording,
   reviewExportFilename,
   reviewExportToCsv,
   reviewExportToJson,
@@ -241,7 +246,9 @@ export default function Index() {
   // Everything that must stay honest (badge, labels, review scope, export flag)
   // keys on `plantedErrors`, never on the toggle — so nothing can claim
   // "practice" or "measured" for one render while the other data is still shown.
-  const [practice, setPractice] = useState(false);
+  // The toggle is remembered for this tab (`usePracticeMode`): a reload used to
+  // turn practice off silently, and the next "A" then went to the REAL records.
+  const [practice, setPractice] = usePracticeMode();
   // (F7) Which nuScenes scene the user asked for; null = the default scene. The
   // scene actually ON SCREEN is `scenes.onScreen` — it lags this while the
   // requested scene is still loading, so the workspace (and its 3D canvas) is
@@ -873,9 +880,19 @@ export default function Index() {
   // run of ordinary boxes is one key press each. Reject stays put: the reviewer
   // still has to say why. At the end of the queue the selection stays where it
   // is — the frame never changes behind the reviewer's back.
+  //
+  // A verdict is accepted only once the box has been on screen for a moment
+  // (`lookedLongEnough`, the sample check's rule): Approve moves on at once, so
+  // a second key typed ahead would judge the next box before anyone saw it.
+  // `boxShownAt` is when this (frame, box) pair became the selection.
+  const boxShownAt = useRef(0);
+  useEffect(() => {
+    boxShownAt.current = performance.now();
+  }, [currentFrameId, selectedObjectId]);
   const handleVerdict = useCallback(
     (verdict: Verdict) => {
       if (reviewBlock || !currentFrameId || !selectedObjectId) return;
+      if (!lookedLongEnough(boxShownAt.current, performance.now())) return;
       setVerdict(reviewScope, currentFrameId, selectedObjectId, verdict);
       if (verdict === 'rejected') return;
       // Read the records AFTER the update (the `reviews` in this closure is the
@@ -983,6 +1000,32 @@ export default function Index() {
     () => resetReviewScope(reviewScope),
     [resetReviewScope, reviewScope],
   );
+  // What the delete item of the menu says: which record set goes (real or
+  // practice — the same `plantedErrors` test that picks `reviewScope`), in how
+  // many scenes, and what is kept.
+  const resetText = useMemo(
+    () =>
+      resetWording({
+        practice: plantedErrors !== null,
+        count: reviewRecordCount,
+        sceneCount: catalogSceneCount,
+      }),
+    [plantedErrors, reviewRecordCount, catalogSceneCount],
+  );
+  // Reading an exported file back into the record set ON SCREEN (real or
+  // practice — a file of the other kind is refused). It is checked against the
+  // same scenes an export is built from, and nothing is written until the
+  // dialog's "Import" (`useReviewImport`; the rules are in lib/review/import).
+  const reviewImport = useReviewImport({
+    scope: plantedErrors ? 'nuscenes-practice' : 'nuscenes',
+    practice: plantedErrors !== null,
+    sceneOnScreen: sceneOnScreen?.info.name ?? null,
+    allScenesLoaded: catalogSceneCount > 0 && sceneLibrary.size >= catalogSceneCount,
+    scenes: exportScenes,
+    sceneTotal: plantedErrors ? exportScenes.length : catalogSceneCount,
+    reviews,
+    edits: storedEdits.edits,
+  });
 
   // (F4-C) Jump to the next frame that still has unreviewed boxes and land on
   // its first unreviewed box. Playback stops: the reviewer asked for a frame to
@@ -1488,7 +1531,7 @@ export default function Index() {
       setShownKinds(new Set()); // (F5) show every outcome again
       resetCamera(); // (F6) back to the default camera
     },
-    [datasetId, setSelectedObject, resetFilters, resetCamera],
+    [datasetId, setSelectedObject, resetFilters, resetCamera, setPractice],
   );
 
   // (F5) Switch between reviewing and evaluating. The frame and the selected
@@ -1528,10 +1571,10 @@ export default function Index() {
   // canvas is kept); the frame position is kept (same frame ids), the object
   // selection and playback are not — the boxes themselves change.
   const handleTogglePractice = useCallback(() => {
-    setPractice((p) => !p);
+    setPractice(!practice);
     setSelectedObject(null);
     setIsPlaying(false);
-  }, [setSelectedObject]);
+  }, [practice, setPractice, setSelectedObject]);
   const practiceScores = useMemo(
     () =>
       plantedErrors && currentFrameId
@@ -1651,6 +1694,8 @@ export default function Index() {
             scope="in all scenes"
             exportNote={exportNote}
             onExport={handleExport}
+            onImportFile={reviewImport.openFile}
+            reset={resetText}
             onReset={handleResetReviews}
           />
         </>
@@ -1864,7 +1909,12 @@ export default function Index() {
   const outsideNote =
     otherCameras.length > 0 ? `seen by ${otherCameras.map(cameraShortName).join(', ')}` : undefined;
 
+  // The import dialog of whichever screen a file was chosen on (one at a time:
+  // the label review's menu and the sample check's are never on screen together).
+  const importDialog = reviewImport.dialog ?? sampleCheck.importDialog;
+
   return (
+    <>
     <WorkspaceShell
       cameraAspect={cameraAspect}
       topBar={header}
@@ -1894,6 +1944,10 @@ export default function Index() {
             minScore={DEFAULT_MIN_SCORE}
             onExport={sampleCheck.exportFile}
             canExport={sampleCheck.population !== null}
+            judged={sampleCheck.summary?.judged ?? 0}
+            verdictCount={Object.keys(sampleCheck.records).length}
+            onImportFile={sampleCheck.importFile}
+            onClearAll={sampleCheck.clearAll}
             onExit={sampleCheck.exit}
           />
         ) : exploring && search ? (
@@ -2390,6 +2444,8 @@ export default function Index() {
         />
       }
     />
+    {importDialog && <ImportDialog {...importDialog} />}
+    </>
   );
 }
 

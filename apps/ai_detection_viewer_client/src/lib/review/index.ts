@@ -72,4 +72,33 @@ export type {
   PracticeScore,
 } from './practice';
 export { SHORTCUT_KEYS, isTypingTarget, resolveShortcut } from './shortcuts';
+export { MIN_LOOK_MS, lookedLongEnough } from './look';
+export { resetWording } from './reset-text';
+export {
+  REVIEW_IMPORT_FORMATS,
+  parseReviewExport,
+  planReviewImport,
+  readJsonExport,
+  reviewImportBlock,
+} from './import';
+export type {
+  ImportContext,
+  ImportMode,
+  ImportOutcome,
+  JsonExport,
+  ParsedReviewFile,
+  ReviewFileResult,
+  ReviewImportPlan,
+} from './import';
+export type { ResetWording } from './reset-text';
+export { PRACTICE_FLAG_KEY, readPracticeFlag, writePracticeFlag } from './practice-flag';
+export type { FlagStorage } from './practice-flag';
 export type { ReviewAction, ShortcutEvent } from './shortcuts';
+export {
+  countOf,
+  describeReviewImport,
+  describeReviewImportDone,
+  localMinute,
+  shortFormat,
+} from './import-text';
+export type { ImportChoice, ImportDialogModel } from './import-text';

@@ -35,3 +35,14 @@ export {
   type SampleExportItem,
   type SampleExportOptions,
 } from './export';
+export {
+  parseSampleExport,
+  planSampleImport,
+  type ParsedSampleFile,
+  type SampleFileResult,
+  type SampleImportMode,
+  type SampleImportOutcome,
+  type SampleImportPlan,
+} from './import';
+export { describeSampleImport, describeSampleImportDone } from './import-text';
+export { clearWording } from './clear-text';

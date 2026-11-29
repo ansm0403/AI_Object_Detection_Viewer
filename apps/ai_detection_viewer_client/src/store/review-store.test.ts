@@ -260,3 +260,96 @@ describe('createSafeStorage', () => {
     expect(onError).toHaveBeenCalledTimes(3);
   });
 });
+
+/**
+ * (2026-11-29) Import puts a whole record set in place of one scope's. These
+ * lock two things: the action itself, and that the stored value keeps the
+ * shape every earlier build wrote — the format did not change.
+ */
+describe('replaceScope (import) and the stored format', () => {
+  // What a browser holds today, written by the build before import existed.
+  const STORED_BEFORE = JSON.stringify({
+    state: {
+      reviews: {
+        nuscenes: {
+          'f1/a': { frameId: 'f1', objectId: 'a', verdict: 'approved', reasons: [], note: '', reviewedAt: '2026-11-25T10:00:00.000Z' },
+          'f1/b': { frameId: 'f1', objectId: 'b', verdict: 'rejected', reasons: ['wrong_size', 'wrong_heading'], note: 'too long at the back', reviewedAt: '2026-11-25T10:01:00.000Z' },
+        },
+        'nuscenes-practice': {
+          'f2/c': { frameId: 'f2', objectId: 'c', verdict: 'unsure', reasons: [], note: 'cannot tell', reviewedAt: '2026-11-25T10:02:00.000Z' },
+        },
+        'nuscenes-false-alarms': {
+          'f3/pred:f3:CAM_FRONT:8': { frameId: 'f3', objectId: 'pred:f3:CAM_FRONT:8', verdict: 'approved', reasons: [], note: '', reviewedAt: '2026-11-27T01:16:11.040Z' },
+        },
+      },
+    },
+    version: 1,
+  });
+
+  it('LOCK: records stored before this change load exactly as they were stored', async () => {
+    const { backend } = memoryBackend({ [REVIEW_STORAGE_KEY]: STORED_BEFORE });
+    const store = createReviewStore(backend);
+    await store.persist.rehydrate();
+    expect(store.getState().reviews).toEqual(JSON.parse(STORED_BEFORE).state.reviews);
+  });
+
+  it('LOCK: an action after loading writes the same envelope back — version 1, the three scopes, nothing else', async () => {
+    const { backend, data } = memoryBackend({ [REVIEW_STORAGE_KEY]: STORED_BEFORE });
+    const store = createReviewStore(backend);
+    await store.persist.rehydrate();
+    store.getState().replaceScope('nuscenes', store.getState().reviews.nuscenes); // nothing changes
+    store.getState().setVerdict('nuscenes', 'f9', 'z', 'approved', NOW);
+    store.getState().clearReview('nuscenes', 'f9', 'z');
+    expect(saved(data)).toEqual(JSON.parse(STORED_BEFORE));
+  });
+
+  it('replaces one scope with the given records and leaves the other scopes alone', async () => {
+    const { backend, data } = memoryBackend({ [REVIEW_STORAGE_KEY]: STORED_BEFORE });
+    const store = createReviewStore(backend);
+    await store.persist.rehydrate();
+    const before = store.getState().reviews;
+    const next = {
+      'g1/x': { frameId: 'g1', objectId: 'x', verdict: 'unsure' as const, reasons: [], note: 'from a file', reviewedAt: '2026-11-29T10:00:00.000Z' },
+    };
+    store.getState().replaceScope('nuscenes', next);
+    expect(store.getState().reviews.nuscenes).toEqual(next);
+    expect(store.getState().reviews['nuscenes-practice']).toBe(before['nuscenes-practice']);
+    expect(store.getState().reviews['nuscenes-false-alarms']).toBe(before['nuscenes-false-alarms']);
+    expect(saved(data).state.reviews.nuscenes).toEqual(next);
+    expect(saved(data).version).toBe(1);
+    expect(Object.keys(saved(data).state)).toEqual(['reviews']);
+  });
+
+  it('what it stored loads again in a fresh tab (import, then reload)', async () => {
+    const { backend } = memoryBackend();
+    const first = createReviewStore(backend);
+    const next = {
+      'g1/x': { frameId: 'g1', objectId: 'x', verdict: 'rejected' as const, reasons: ['other' as const], note: 'n', reviewedAt: '2026-11-29T10:00:00.000Z' },
+    };
+    first.getState().replaceScope('nuscenes-false-alarms', next);
+    const second = createReviewStore(backend);
+    await second.persist.rehydrate();
+    expect(second.getState().reviews['nuscenes-false-alarms']).toEqual(next);
+  });
+
+  it('validates what it is given like stored data: a broken record is dropped, the key is rebuilt', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const store = createReviewStore(() => undefined);
+    store.getState().replaceScope('nuscenes', {
+      'wrong-key': { frameId: 'f1', objectId: 'a', verdict: 'approved', reasons: [], note: '', reviewedAt: '' },
+      'f1/b': { frameId: 'f1', objectId: 'b', verdict: 'maybe', reasons: [], note: '', reviewedAt: '' },
+    } as never);
+    expect(Object.keys(store.getState().reviews.nuscenes)).toEqual(['f1/a']);
+    warn.mockRestore();
+  });
+
+  it('does not notify subscribers when the records are the ones already there', () => {
+    const store = createReviewStore(() => undefined);
+    store.getState().setVerdict('nuscenes', 'f1', 'a', 'approved', NOW);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.getState().replaceScope('nuscenes', store.getState().reviews.nuscenes);
+    store.getState().replaceScope('nuscenes-practice', {});
+    expect(listener).not.toHaveBeenCalled();
+  });
+});

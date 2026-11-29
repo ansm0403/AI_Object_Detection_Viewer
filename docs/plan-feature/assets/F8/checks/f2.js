@@ -37,7 +37,7 @@ const gotoScene = async (page, name) => {
   await page.getByRole('option', { name: new RegExp(name) }).first().click().catch(async () => { await page.getByText(name).first().click(); });
   await page.waitForTimeout(3000);
 };
-const rejectRow = async (page, locator) => { await locator.click(); await page.waitForTimeout(350); const id = await locator.locator('span.font-mono').getAttribute('title'); await page.keyboard.press('r'); await page.waitForTimeout(250); return id; };
+const rejectRow = async (page, locator) => { await locator.click(); await page.waitForTimeout(600); /* (2026-11-29) 0.6 s: the 0.4 s look rule */ const id = await locator.locator('span.font-mono').getAttribute('title'); await page.keyboard.press('r'); await page.waitForTimeout(250); return id; };
 const where = (page) => page.evaluate(() => {
   const scene = [...document.querySelectorAll('section[aria-label="Frames"] button')].map((b) => b.innerText).find((t) => /scene-\d+/.test(t));
   const frame = document.querySelector('header').innerText.match(/Frame (\d+)\s*\/\s*\d+/);
