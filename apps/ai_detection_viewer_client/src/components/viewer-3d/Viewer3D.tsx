@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type { Frame } from '@/lib/types';
 import { frameBoxesForCamera, selectFollowTarget } from '@/lib/geometry';
+import type { Path } from '@/lib/tracks';
 import { Scene } from './Scene';
 import { HintBox } from './HintBox';
 import { ViewerLabel } from '@/components/workspace';
@@ -47,6 +48,11 @@ type Viewer3DProps = {
   canResetView?: boolean;
   // What the key hints say Escape does here ("deselect"); omitted → no line.
   escHint?: string;
+  // (F9) The selected object's path, drawn in the scene (two draw calls while
+  // it is there, none otherwise), and what the view says about it: the legend
+  // of the path, or why there is none. Under the legend and the note.
+  path?: Path | null;
+  pathLegend?: ReactNode;
   // (F7) What the camera framing belongs to — the scene's name. While it stays
   // the same the framing is frozen (frame switches and playback do not move the
   // camera). When it changes, the camera is fitted again to the frame shown at
@@ -70,6 +76,8 @@ export function Viewer3D({
   note,
   canResetView = true,
   escHint,
+  path,
+  pathLegend,
   framingKey,
 }: Viewer3DProps) {
   // Bumped by the "Reset view" button; the scene puts the camera back when it
@@ -166,10 +174,11 @@ export function Viewer3D({
           nextFrame={nextFrame}
           playing={playing}
           boxColors={boxColors}
+          path={path}
         />
       </Canvas>
       {label && <ViewerLabel>{label}</ViewerLabel>}
-      {(legend || note) && (
+      {(legend || note || pathLegend) && (
         // Under the name tag. pointer-events-none: drags and clicks go to the scene.
         <div className="absolute top-8 left-2 right-2 z-10 pointer-events-none select-none flex flex-col items-start gap-1">
           {legend && (
@@ -185,6 +194,7 @@ export function Viewer3D({
               {note}
             </span>
           )}
+          {pathLegend}
         </div>
       )}
       {canResetView && (

@@ -1,0 +1,54 @@
+b · http://localhost:3100 · 50 passed, 0 failed
+
+PASS  B-01 · 1440×900, switch off: the 40-box frame draws in 41 calls (the floor before F9)  — 41
+PASS  B-02 · switch off: the 3D scene holds no path object  — 0
+PASS  B-03 · the switch is there, off, with a name that says what it will do  — {"text":"⌇ Path","pressed":"false","label":"Show the path of the selected box","title":"Path of the selected box through this scene: one dot per frame it is in, joined by straight lines. The dots are box positions; the lines are not measured. Bright = behind it, dim = ahead.","focused":false,"width":54}
+PASS  B-04 · switch off: no legend and no note in the 3D view  — [null,null]
+PASS  B-05 · 1536×700, switch off: 42 calls (the floor before F9)  — 42
+PASS  B-06 · the switch sits between Follow and First frame, all on one line  — ["▶ Play","◎ Follow","⌇ Path","↺ First frame"]
+PASS  B-07 · its tooltip says the dots are box positions and the lines are not measured  — Path of the selected box through this scene: one dot per frame it is in, joined by straight lines. The dots are box positions; the lines are not measured. Bright = behind it, dim = ahead.
+PASS  B-08 · click: the switch is on, and its name now says "Hide …"  — {"text":"⌇ Path","pressed":"true","label":"Hide the path of the selected box","title":"Path of the selected box through this scene: one dot per frame it is in, joined by straight lines. The dots are box positions; the lines are not measured. Bright = behind it, dim = ahead.","focused":false,"width":54}
+PASS  B-09 · the click does not leave the keyboard focus on the switch (Space would switch it off again)  — false
+PASS  B-10 · on with nothing selected: the view says why nothing is drawn  — {"text":"select a box to see its path","inside":true,"cut":false}
+PASS  B-11 · … and nothing IS drawn: no path object, still 42 calls  — 0 objects, 42 calls
+PASS  B-12 · select the bus: a line and dots appear — two objects, two more draw calls (44)  — 2 objects, 44 calls
+PASS  B-13 · the legend replaces the note: two chips, the dots and the line said apart  — {"chips":["box position in each frame (~0.5 s apart)","straight line between frames — not measured"],"rows":1,"inside":true,"cut":false}
+PASS  B-14 · the legend is inside the 3D view, nothing cut, on one row at this width  — {"chips":["box position in each frame (~0.5 s apart)","straight line between frames — not measured"],"rows":1,"inside":true,"cut":false}
+PASS  B-15 · frame 1: 40 dots and 40 joined steps (the bus is in all 41 frames; the frame on screen gets no dot)  — {"ok":true,"worst":0.00000101,"dots":40,"segments":40,"brightDots":0,"brightSegments":0,"dotsRight":true,"segmentsRight":true}
+PASS  B-16 · every dot and every line end is where the file puts the box (bottom centre), seen from frame 1  — largest difference 0.00000101 m
+PASS  B-17 · frame 1 is the first frame: the whole path lies ahead — all dim  — 0 bright dots, 0 bright steps, colour 0.360
+PASS  B-18 · frame 12: the same 40 dots and 40 steps, now where they are seen from frame 12 (the car has moved)  — largest difference 0.00000104 m
+PASS  B-19 · frame 12: 11 frames behind are bright, 29 ahead are dim — dots and steps alike  — 11 bright dots, 11 bright steps
+PASS  B-20 · one frame on (13): one more bright step (12)  — {"ok":true,"worst":0.00000123,"dots":40,"segments":40,"brightDots":12,"brightSegments":12,"dotsRight":true,"segmentsRight":true}
+PASS  B-21 · the last frame (41): the whole path lies behind — all bright  — {"ok":true,"worst":0.00000222,"dots":40,"segments":40,"brightDots":40,"brightSegments":40,"dotsRight":true,"segmentsRight":true}
+PASS  B-22 · J (next box in the list): the path is now that box's, not the bus's  — ec5241: 31 frames, largest difference 5e-7 m
+PASS  B-23 · Reset view: the path is untouched (only the camera moves)
+PASS  B-24 · Follow on: the path is untouched
+PASS  B-25 · another camera's photo: the bus is still selected and its path is untouched  — 8a26f7
+PASS  B-26 · Z (photo zoom) twice: untouched
+PASS  B-27 · Esc (deselect): the path is gone, the note is back, the draw calls are the frame's own  — 0 objects, 71 calls (frame 12 without a path: 71)
+PASS  B-28 · a click on a box in the 3D view selects it and draws ITS path (the path objects take no clicks)  — 29f69a, largest difference 0.00000112 m
+PASS  B-29 · a click on empty space still deselects while a path is drawn  — null
+PASS  B-30 · switch off with the bus selected: path, legend and note are gone; the bus stays selected  — {"pressed":"false","objects":0}
+PASS  B-31 · … and the draw calls are the frame's own again  — 71 (frame 12 without a path: 71)
+PASS  B-32 · back on frame 1 with the switch off: 42 calls, as before anything was pressed  — 42
+PASS  B-33 · the 3D canvas is the same element as at the start (never re-created)
+PASS  B-34 · no page errors
+PASS  B-35 · scene-0061 frame 20 (156 boxes): 158 calls off, 160 with a path  — 158 → 160
+PASS  B-36 · … and the path is right there too  — 6dd2cb: 38 dots, largest difference 0.00000127 m
+PASS  B-40 · 1536px, nothing selected: the note is inside the 3D view and not cut  — {"text":"select a box to see its path","inside":true,"cut":false}
+PASS  B-41 · 1536px: no sideways scroll, the buttons on one line, the legend inside the view (one row)  — {"rows":1,"view":832,"controls":324,"switch":54}
+PASS  B-42 · 1536px: no text is cut in the timeline or the 3D view  — []
+PASS  B-43 · 1280px, nothing selected: the note is inside the 3D view and not cut  — {"text":"select a box to see its path","inside":true,"cut":false}
+PASS  B-44 · 1280px: no sideways scroll, the buttons on one line, the legend inside the view (one row)  — {"rows":1,"view":648,"controls":324,"switch":54}
+PASS  B-45 · 1280px: no text is cut in the timeline or the 3D view  — []
+PASS  B-46 · 1024px, nothing selected: the note is inside the 3D view and not cut  — {"text":"select a box to see its path","inside":true,"cut":false}
+PASS  B-47 · 1024px: no sideways scroll, the buttons on one line, the legend inside the view (two rows)  — {"rows":2,"view":392,"controls":324,"switch":54}
+PASS  B-48 · 1024px: no text is cut in the timeline or the 3D view  — []
+PASS  B-50 · while playing, the path changes only when the frame changes (one position per frame — no in-between positions are drawn)  — [[3,1],[4,1],[5,1]]
+PASS  B-51 · paused again: the path is exactly the paused frame's  — frame 5, largest difference 0.00000109 m
+NOTE  B-52 · pictures taken mid-playback for decision 14  — B5_playing_1.jpg … B5_playing_3.jpg
+PASS  B-53 · no page errors during playback
+PASS  B-60 · scene-1077 (the car drives up to 8 m per frame), a parked car: its path is right in frame 3  — 12 dots, largest difference 3.95e-7 m
+PASS  B-61 · paused again: the path of the parked car is that of the paused frame  — frame 4, largest difference 9.88e-7 m
+NOTE  B-62 · pictures of the parked car mid-playback for decision 14  — B7_parked_playing_0.jpg … 3.jpg

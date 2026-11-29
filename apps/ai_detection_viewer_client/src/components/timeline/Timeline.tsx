@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { Frame } from '@/lib/types';
 import type { ReviewCounts } from '@/lib/review';
 import { timelineBars, timelineTicks, type TimelineBar } from '@/lib/ui/timeline-bars';
+import { PATH_SWITCH } from '@/lib/tracks';
 import { PANEL_CLASS, PanelTitle } from '@/components/workspace';
 
 type TimelineProps = {
@@ -21,6 +22,11 @@ type TimelineProps = {
   // VIEW flag — it does NOT touch `selectedObjectId` (Immutable Rule #2).
   cameraMode?: 'fixed' | 'follow';
   onToggleCameraMode?: () => void;
+  // (F9) The path switch (nuScenes only: a path needs an object id that is the
+  // same in every frame). When the callback is omitted the switch is not
+  // rendered. A VIEW flag, like the camera mode: it selects nothing.
+  showPath?: boolean;
+  onTogglePath?: () => void;
   // Jump back to the first frame (and stop playback). Like Filters' reset, but
   // for the sequence position. Passed nuScenes-only — COCO frames are
   // independent so "return to frame 1" carries no sequence meaning; when the
@@ -75,6 +81,8 @@ export function Timeline({
   onTogglePlay,
   cameraMode = 'fixed',
   onToggleCameraMode,
+  showPath = false,
+  onTogglePath,
   onReset,
   reviewCounts,
   badges,
@@ -143,6 +151,35 @@ export function Timeline({
             >
               <span aria-hidden="true">◎</span>
               {cameraMode === 'follow' ? 'Following' : 'Follow'}
+            </button>
+          )}
+          {/* (F9) Path of the selected object through the scene, in the 3D view
+              and the top view. Next to Follow: both are about following the
+              selected object across frames. A view flag — nothing is selected
+              or stored by it. */}
+          {onTogglePath && (
+            <button
+              type="button"
+              data-part="path-switch"
+              onClick={(event) => {
+                onTogglePath();
+                // A mouse click must not leave the focus here: Space would
+                // switch the path off again while the reviewer is judging.
+                if (event.detail > 0) event.currentTarget.blur();
+              }}
+              aria-pressed={showPath}
+              aria-label={showPath ? PATH_SWITCH.ariaOn : PATH_SWITCH.ariaOff}
+              title={PATH_SWITCH.title}
+              className={[
+                'inline-flex items-center gap-1.5 rounded px-2.5 py-1',
+                'text-xs font-medium transition-colors',
+                showPath
+                  ? 'bg-zinc-200 text-zinc-950 hover:bg-white'
+                  : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700 ring-1 ring-zinc-700',
+              ].join(' ')}
+            >
+              <span aria-hidden="true">⌇</span>
+              {PATH_SWITCH.label}
             </button>
           )}
           {onReset && (
