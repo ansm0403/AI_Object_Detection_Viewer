@@ -1,0 +1,36 @@
+PASS  H · opening the editor in split view and closing it again leaves the 3D scene as it was: the same draw calls, the same canvas  — 72 vs 72
+PASS  H · (the view chosen before is remembered: split view again)
+PASS  H · typing "5.50" into Length, no Enter: 0.1 s later nothing shows yet; 0.5 s later the panel says "length +1.23 m"  — nothing — the box is → length +1.23 m
+PASS  H · … the 3D view shows it (exactly one box differs, 1.23 m longer) and the photo follows
+PASS  H · … and it is NOT stored and not an undo step: storage has no edit, Undo is disabled, the field shows what was typed
+PASS  H · Escape in the field: the box, the 3D view and the number are back; the editor stays open
+PASS  H · Enter (pressed before the preview appeared) stores it: length 5.50, one undo step
+PASS  H · … one Ctrl+Z takes it back to the label
+PASS  H · "12.5" typed in one go (40 ms between keys): the box goes straight to 12.5 — "1" and "12" are never shown  — [["nothing — the box is the nuScenes label",0],["length +8.23 m",476]]
+PASS  H · … and it appears about 0.2 s after the last key  — 476 ms after the first key (4 keys × 40 ms + 200 ms)
+PASS  H · typed slowly (0.45 s between keys) each number on the way IS shown — the box follows the typing  — nothing — the box is the nuScenes label | length −3.27 m | length +7.73 m | length +8.23 m
+PASS  H · text that is not a number shows nothing; when a shown number is typed over into one ("2.5" → "2.5x") the preview goes away  — nothing —  | width +0.73 m | nothing — 
+PASS  H · "999" previews the largest box there is (50 m), and Enter stores 50.00  — width +48.23 m → 50.00
+PASS  H · typing the number that is already shown and leaving: nothing stored, nothing shown as changed
+PASS  H · typing a number and leaving the field (no Enter) stores it, as before
+PASS  H · ↑ in Length: 4.27 → 4.28 at once ("length +0.01 m"); then ↑ ↑ Shift+↑ ↓ → 4.39  — 4.28 · length +0.01 m → 4.39 · length +0.12 m
+PASS  H · … nothing is stored while stepping (no edit, Undo disabled), and the box did not MOVE (the arrows belong to the field)
+PASS  H · Enter stores the five steps as ONE change (length 4.39; one Ctrl+Z is back at the label)  — 4.39
+PASS  H · Heading: ↑ = +0.5°, Shift+↓ = −5°; Escape takes all of it back  — 171.5 → 172 → 167 · turned −4.5°
+PASS  H · Up/down: ↓ = −0.01 ("lowered 0.01 m")  — -0.01 · lowered 0.01 m
+PASS  H · ↓ at the smallest size: the field stops at 0.10 with the box (it does not count on to 0.09)  — 0.11 → 0.10 → 0.10 → 0.10
+PASS  H · the arrows in a field did not scroll the page
+PASS  H · "5.50" typed into Length, then the box is dragged without Enter: the number is kept AND the box moved  — moved 0.84 m · length +1.23 m · length while dragging: 5.50
+PASS  H · … as two undo steps: the drag, then the number  — length +1.23 m
+PASS  H · "5.50" typed into Length, then the box is dragged without Enter (before the preview appeared): the number is kept AND the box moved  — moved 0.84 m · length +1.23 m · length while dragging: 5.50
+PASS  H · … as two undo steps: the drag, then the number  — length +1.23 m
+PASS  H · split view, the Follow button untouched ("Follow", not "Following"): the edited box is in the middle of the 3D view, and after 12 wheel steps it still is (before this change it drifted out)  — [0,-23] → [0,-26] (px from the middle of the view)
+PASS  H · while the box is dragged in the top view the 3D view holds still (the box is seen moving there); on release it looks at the box again  — [0,-26] → dragging [17,-26] → released [0,-26]
+PASS  H · after Done the Follow button is still off and the 3D view is back on the scene’s own aim (recorded: where the box is then)  — box at [18,-37] px from the middle
+PASS  H · the 3D canvas was never re-created
+PASS  H · no page errors
+PASS  H · the tooltips of the fields name the keys ("↑ / ↓: 1 cm (Shift: 10 cm)", "↑ / ↓: 0.5° (Shift: 5°)")  — it is. ↑ / ↓: 1 cm (Shift: 10 cm). | left) ↑ / ↓: 0.5° (Shift: 5°).
+PASS  H · 1024 px (the narrowest panel): after stepping, no value is cut and the page does not scroll  — -173.5 · cut: none
+PASS  H · no page errors (1024)
+
+h: 34 / 34 passed

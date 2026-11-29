@@ -212,6 +212,43 @@ has some.
 - A real input method (the Korean layout was simulated with synthetic key events).
 - Whether a box on screen "has been seen": the 0.4 s guard is a time, not a painted frame.
 
+## After the merge (2026-11-29) — what the user found, and Case 11
+
+The user tried the merged feature (PR #17) and reported:
+
+- **A number field changed the box only on Enter** — and the usage notes had said "while you
+  edit, the box in the photo moves with it", which was true for a drag only. Now a typed number
+  is shown 0.2 s after the last key, and ↑ / ↓ step a field.
+- **Zooming the 3D view in split view lost the box.** The view zoomed towards the middle of the
+  scene. Reproduced on the same build with the same box (practice set, person `93d56d`): 116 px
+  → 212 px from the centre of the view after 12 wheel steps; with the existing Follow button on,
+  it stayed at 0 px. The button was there but nobody looks for it while editing — the 3D view
+  now looks at the box being edited by itself.
+
+### Case 11 — A number typed and then a drag started without Enter lost the number (fixed)
+
+**Symptom (would have been more visible with the preview).** Type "5.50" into Length, do not
+press Enter, drag the box: after the release the box was moved but its length was the old one.
+
+**Root cause.** The press that starts a drag reaches the top view BEFORE the field loses the
+focus. The drag took its starting box from the render before the number was committed, and on
+release wrote that old length back over the number.
+
+**Found by.** Reasoning about the order of the events while adding the preview; then locked by a
+check (`checks/h.js`: with and without waiting for the preview).
+
+**Fix.** `BevEditor`: a press first blurs a focused field (which commits its number).
+`useBoxEditor.beginDrag`: the starting box is read from the store at that moment, not from the
+last render. Result: the number and the drag are two undo steps, both kept.
+
+**Checked, no change needed (same day):** Enter pressed before the preview appeared; Escape;
+text that is not a number; a number over the limit ("999" previews 50 m); leaving a field with
+the number it already showed; ↓ at the smallest size (the field stops at 0.10 with the box);
+three Shift+↑ past 180° (the field shows the wrapped heading); the narrowest panel.
+
+**Script mistakes:** draw calls were compared after the 3D view had been zoomed (a zoomed view
+shows fewer boxes: 65 vs 72); a Playwright `has:` filter was given an absolute locator.
+
 ## Known limits
 
 - An edit is one reviewer's judgement, stored in one browser. Two tabs overwrite each other.
@@ -242,6 +279,9 @@ F8(2026-11-27 ~ 28)을 만들며 찾은 것들이다: 단계 확인 중에, 코�
 - Case 8: 390px에서 편집 줄이 창 밖으로 125px 나갔고, 빈 목록 칸(창 높이의 60%)이 가운데 남았다(뒷부분은 캡처로만 찾음).
 - Case 9: 내보내기 메뉴가 파일에 없는 낡은 수정 기록까지 셌다("6개" 대 파일의 1개).
 - Case 10: 맨 위 줄의 반려 개수는 지금 장면의 것이고 넘기기는 전체 장면이다. 설명에 둘 다 적고, 0개여도 누를 수 있게.
+- 합친 뒤(2026-11-29): 사용자가 써 보고 알려 준 것 둘(숫자 칸이 Enter에서만 반영됨, 3D 화면을 확대하면 박스가 밀려남)을 고쳤다.
+- Case 11: 숫자를 치고 Enter 없이 박스를 끌면 숫자가 사라졌다(끌기를 시작하는 누름이 칸이 포커스를 잃기 전에 온다).
+  누르면 먼저 그 숫자를 반영하고, 끌기는 그 순간 저장소에 있는 박스에서 시작한다.
 
 F8이 만든 것이 아니라서 고치지 않은 것: 창 높이가 약 640px보다 낮으면 페이지가 스크롤된다(편집 화면과 무관).
 확인하지 못한 것: 사용자의 실제 브라우저와 RTX 4060, 실제 한글 입력기(키 이벤트를 흉내 냈다).

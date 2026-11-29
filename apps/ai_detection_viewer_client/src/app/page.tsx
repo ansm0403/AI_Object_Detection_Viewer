@@ -2051,7 +2051,12 @@ export default function Index() {
           visibleIds={visibleIds3D}
           // (F2-D) Camera-follow + box-tween are nuScenes-only; COCO gets the
           // defaults (fixed camera, no tween) so its path is unchanged.
-          cameraMode={tracksAcrossFrames ? cameraMode : undefined}
+          // (F8) While a box is being edited the 3D view looks at THAT box,
+          // whatever the Follow button says: zooming then goes to the box, not
+          // to the middle of the scene. The aim is the stored box, so the view
+          // holds still during a drag.
+          cameraMode={tracksAcrossFrames ? (editing ? 'follow' : cameraMode) : undefined}
+          aimFrame={editing ? (storedFrame ?? undefined) : undefined}
           nextFrame={tracksAcrossFrames ? nextFrame : null}
           playing={tracksAcrossFrames ? isPlaying : false}
           label={label3D}
@@ -2134,6 +2139,7 @@ export default function Index() {
             emptyMessage={EDIT_BLOCK_MESSAGES[reviewBlock ?? 'not-in-frame']}
             locked={editor.locked}
             onSetField={editor.setField}
+            onPreviewField={editor.previewField}
             notSaved={storedEdits.storageFailed}
             practice={plantedErrors !== null}
           />
