@@ -1,0 +1,36 @@
+a · http://localhost:3100 · 32 passed, 0 failed
+
+PASS  A-01 #2 Review: the top bar says "Frame 1/41 · 40 boxes"  — plore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 0 / 2424 · this scene 0 reje
+PASS  A-02 #2 … and nowhere "detections"
+PASS  A-03 #1 the progress reads "Reviewed 0 / 2424 · this scene"  — Reviewed 0 / 2424 · this scene 0 rejected 0 unsure
+PASS  A-04 #1 its tooltip says "in this scene", not "across all frames"  — Reviewed boxes in this scene (all its frames): 0 of 2424 — 0 approved, 0 rejected, 0 unsure
+PASS  A-05 #3 Review: the buttons with "reset" in their text each say what they reset — "Reset filters" and the 3D view's "↺ Reset view"  — ["Reset filters","↺ Reset view"]
+PASS  A-06 #3 the timeline button reads "↺ First frame"  — ["↺ First frame"]
+PASS  A-07 #3 "Reset filters" is disabled while nothing is filtered
+PASS  A-08 #3 a class filter enables it  — 20/40 visible
+PASS  A-09 #3 "Reset filters" clears the filter and does NOT move the frame  — 58/58 visible · frame 5
+PASS  A-10 #3 "First frame" goes to frame 1 and does NOT clear the filter  — frame 1 · 21/58 visible → 20/40 visible
+PASS  A-11 #1 scene-1077: "Reviewed 0 / 909 · this scene"  — Reviewed 0 / 909 · this scene 0 rejected 0 unsure
+PASS  A-12 #1 one approval: text and tooltip follow  — Reviewed 1 / 909 · this scene 0 rejected 0 unsure | Reviewed boxes in this scene (all its frames): 1 of 909 — 1 approved, 0 rejected, 0 unsure
+PASS  A-13 #1 the Export menu beside it still counts "in all scenes"  — 1 reviewed box in all scenes · saved in this browser Download JSON all 10 scenes
+PASS  A-14 #1 practice mode: the same wording  — Reviewed 0 / 909 · this scene 0 rejected 0 unsure
+PASS  A-15 #2 practice mode: "boxes" too  — ore Review Evaluate Practice Frame 1/41 · 14 boxes Reviewed 0 / 909 · this scene 0 rejecte
+PASS  A-16 #37 Evaluate: the top bar reads "yolov8n This scene Precision NN% Recall NN%"  — yolov8n This scene Precision 71% Recall 27%
+PASS  A-17 #2 Evaluate: "boxes" in the top bar
+PASS  A-18 #3 Evaluate: the filter bar button is "Reset filters" (the only other "reset" is the 3D view's "↺ Reset view")  — ["Reset filters","↺ Reset view"]
+PASS  A-19 #37 with the report open, the top bar still names its scope  — yolov8n This scene Precision 71% Recall 27% · report has 65.7%: true
+PASS  A-20 #3 Evaluate: "Reset filters" turns every class back on
+PASS  A-21 #37 sample check: the top bar keeps "This scene"  — yolov8n This scene Precision 57% Recall 66%
+PASS  A-22 #3 Explore: the bar button is "Clear search"; no button reads just "Reset" (the 3D view's is "↺ Reset view")  — ["Clear search","↺ Reset view"]
+PASS  A-23 #3 "Clear search" is disabled without a condition
+PASS  A-24 #3 … enabled with one  — ame 1/41 · 14 boxes 177 of 404 frames match · 7 of 10 scenes
+PASS  A-25 #3 … and it removes the conditions
+PASS  A-26 #2 Explore: "boxes" in the top bar
+PASS  A-27 no page error  — []
+PASS  A-28 real annotations, widest content ("2424 / N", "888 rejected", "888 unsure", "88 edited", "Not saved"): the top bar is one line at 13 widths, ≥ 8 px to spare  — 1024:54 1040:70 1100:130 1180:210 1279:309 1280:111 1300:131 1320:151 1366:197 1399:230 1400:87 1440:68 1536:164
+NOTE     … "· this scene" is shown at  — 1024 1040 1100 1180 1279 1280 1300 1320 1366 1399 1400 1440 1536
+PASS  A-29 practice set, widest content ("2424 / N", "888 rejected", "888 unsure", "88 edited", "Not saved"): the top bar is one line at 13 widths, ≥ 8 px to spare  — 1024:59 1040:75 1100:135 1180:215 1279:314 1280:159 1300:179 1320:199 1366:245 1399:278 1400:140 1440:180 1536:72
+NOTE     … "· this scene" is shown at  — 1024 1040 1100 1180 1279 1280 1300 1320 1366 1399 1400 1440 1536
+PASS  A-30 1536px: one line in Review / Evaluate / Explore; "Reset filters" and "Clear search" on one line inside the window; nothing cut  — spare review 349 · evaluate 535 · explore 648 · reset {"right":1520,"height":22,"inside":true} · cut []
+PASS  A-31 1280px: one line in Review / Evaluate / Explore; "Reset filters" and "Clear search" on one line inside the window; nothing cut  — spare review 93 · evaluate 279 · explore 392 · reset {"right":1264,"height":22,"inside":true} · cut []
+PASS  A-32 1024px: one line in Review / Evaluate / Explore; "Reset filters" and "Clear search" on one line inside the window; nothing cut  — spare review 153 · evaluate 221 · explore 335 · reset {"right":1008,"height":22,"inside":true} · cut []

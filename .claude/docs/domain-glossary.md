@@ -1032,3 +1032,33 @@ SVG draws shapes as elements of the page (each one can be styled and clicked): r
 hundred boxes and the handles. Canvas 2D paints pixels directly: right for thousands of LiDAR points.
 Measured on the largest frame (156 boxes, 5,659 points): the points as 5,659 SVG circles tripled the
 work per mouse move; one Canvas draws them in under a millisecond.
+
+## Terms added while fixing usage findings (2026-11-30)
+
+**Damping (감속, 관성)** *(3D view; three.js OrbitControls)*
+What makes the 3D view glide to a stop after a drag instead of stopping dead. The controls do not
+apply a drag when it happens: they keep it as "rotation still to do" and apply a small share of what
+is left on every frame (a twentieth here), so the movement fades out. Two consequences in this
+project: a script that reads the camera right after a drag reads a camera that is still moving (wait
+about 2.6 s), and code that MOVES the camera must first let go of what is left, or the leftover is
+applied on top of the new position — "Reset view" pressed during the glide did nothing until that
+was done (`Scene.tsx`, `CameraPlacement`; Edge_usage-fixes-2 Case 1).
+
+**Look-at point / orbit target (바라보는 점, 조준점)** *(3D view)*
+The point the camera turns around. Orbiting moves the camera on a sphere around it; zooming moves
+the camera towards or away from it; **panning moves the point itself**. That is why "back to the
+first view" has to restore two things — where the camera stands and this point — and why resetting
+only the camera position left a panned view panned.
+
+<!-- KO (move to a localized file)
+## 찾은 것 고치기 중에 더한 용어 (2026-11-30)
+
+**Damping (감속, 관성)** — 3D 화면을 끈 뒤 뚝 멈추지 않고 미끄러지듯 멈추게 하는 것. 조작기는 끈 만큼을 바로 적용하지 않고
+"아직 할 회전"으로 들고 있다가 프레임마다 남은 것의 일부(여기서는 20분의 1)씩 적용한다. 그래서 ① 끈 직후에 카메라를 읽는
+스크립트는 아직 움직이는 카메라를 읽는다(약 2.6초 기다린다) ② 카메라를 코드로 옮길 때는 남은 것을 먼저 비워야 한다(안 그러면
+새 위치 위에 남은 회전이 적용된다. 미끄러지는 중에 누른 `Reset view`가 듣지 않던 이유다).
+
+**Look-at point / orbit target (바라보는 점, 조준점)** — 카메라가 그 둘레를 도는 점. 돌리면 카메라가 이 점을 중심으로 한 구
+위를 움직이고, 확대하면 이 점 쪽으로 다가가고, **옆으로 밀면 이 점 자체가 옮겨진다.** 그래서 "처음 모습으로"는 카메라가 선
+자리와 이 점, 둘을 되돌려야 한다.
+-->

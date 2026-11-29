@@ -2447,6 +2447,160 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
 - 캡처: `docs/plan-feature/assets/fix-usage/`(`compare.html`). 엣지: `docs/edgecases/Edge_usage-fixes.md`.
 -->
 
+## Usage findings fixed — second round: wording, display, small behaviours (not a feature) ✅ Done (2026-11-30)
+- **What this is:** not a feature and it has no F number. After the first nine (above), 43 of the
+  usage session's 49 findings were left. The user chose the next slice at the end of that session:
+  the 19 "wording and display" findings and the 10 "small behaviours" — 29 in all — and left the 10
+  that need layout or design for later ("새롭게 추가할 기능이 있기때문이다"). No design doc. The order
+  of work: reproduce all 29 on the real app → a table (now / change / size) with a recommendation →
+  mock-ups drawn onto the real app at three widths (`assets/fix-usage-2/compare.html`) → the user
+  chose ("추천대로") → a short plan of five bundles, approved ("좋다. 진행하라.") → each bundle built,
+  checked on the production build and shown before the next ("넘어가자" five times).
+- **Reproduction changed the list (the classification had been made without re-running anything):**
+  - **Four of the 29 were already said on screen and were left alone** — #23 ("Next frame N" and
+    the editor's "› N" each carry their own label), #36 (the sample check's buttons read "Real
+    object / Model wrong / Unclear" under the question "Is the object really there?"), #18 (the
+    FULL / ZOOM control shows which is on; Z flips it), #48 (the file's time is ISO-8601 with "Z";
+    the import dialog already prints it in local time; changing it would change the export).
+  - #47 was half said already (the practice menu's second line).
+  - So **25 were fixed**: text and display #1, #2, #3, #7, #12, #21, #22, #27, #31, #32, #34, #37,
+    #39, #40, #43, #47; behaviour #4, #8, #9, #10, #15, #17, #30, #33, #41.
+- **Bundle A — top bar, filter bar, timeline (#1, #2, #3, #37).**
+  - `Reviewed 0 / 2424 · this scene` (tooltip: "Reviewed boxes in this scene (all its frames): …" —
+    it said "across all frames" while the Export menu beside it counts all scenes).
+  - `Frame 1/41 · 40 boxes` on nuScenes (labels a person drew are not detections; COCO keeps the word).
+  - The three "Reset": `Reset filters` (filter bar), `Clear search` (Explore), `↺ First frame`
+    (timeline). What each does is unchanged.
+  - Evaluate's top bar: `yolov8n  This scene  Precision 77%  Recall 68%` — the report shows 65.7 %
+    (ten scenes) on the same screen.
+  - The widest top bar (four-digit counts, "88 edited", "Not saved"; real and practice) is one line
+    at 13 widths from 1024 to 1536 px, at least 54 px to spare — so "· this scene" is never hidden.
+- **Bundle B — the Review list and panel (#17, #21, #22, #47).**
+  - #17: the list prints the distance with one decimal, rounded UP (`formatListDistance`), so a row
+    and the "≤ N m" filter cannot disagree: at eight filter settings × 40 rows a row is shown
+    exactly when its printed distance is within the filter. The filter itself is untouched (changing
+    it would have broken "an opened frame shows exactly the count in the list" of Explore).
+  - #21: `5 to review · 35 hidden` (amber) and, when the list is done, `List done · 35 hidden by
+    filters` — "0 to review" no longer reads as "this frame is done" (`queueRemainingText`,
+    `queueDoneText`).
+  - #22: the practice score card has a row per scope: `This frame  Found 0 / 4  Missed 0  False
+    alarms 0` / `All frames  Found 0 / 242`.
+  - #47: the download items say what the FILE covers: `all 10 scenes · for tools`, `this scene only
+    · for tools` on the practice set (`exportReach`).
+- **Bundle C — Evaluate (#7, #27, #30, #31, #32, #33, #34, #40).**
+  - #7: `This scene scene-0916 · all classes`, amber `— not filtered` while a class chip is on.
+  - #27: under the 3D legend, `original labels · your 1 box edit is not applied here` when the scene
+    has edits (Evaluate draws and scores the labels as shipped).
+  - #30: `Show only` and a tooltip per chip (the behaviour is unchanged).
+  - #31: the list's tag is `BR photo`, not `BR`.
+  - #32: legend `not scored · select a box for why` (Evaluate only — the panel there says why).
+  - #33: the score slider stops at the file's minimum (0.05); it used to read 0.00 while 0.05 was
+    in effect.
+  - #34: `— same object in BR: found` in amber after the reason, on the same line.
+  - #40: `J / K to step` in the list's footer.
+- **Bundle D — Explore and the sample check, wording (#9, #12, #40, #41, #43, #39).**
+  - #12: Explore's list is `Matches`; Evaluate's stays `Results`.
+  - #40: `J / K to step` in Explore too (it said `K / J`).
+  - #43: `23 labels missed, added over the 6 photos` (was `23 model missed`); the chip keeps its
+    short name.
+  - #9: a preset's tooltip says what a click does (`… Click: replaces the 2 conditions on screen.` /
+    `… Click again: clear the search.`). The click still replaces.
+  - #41: the condition form opens on "Objects of a class" every time; the class and the numbers of
+    the last condition are kept.
+  - #39: `100 of 200 judged · first 100 done` (was `— not final`); `SampleSummary.completeFirst`.
+- **Bundle E — behaviours (#4, #8, #10, #15) and the Esc hints.**
+  - #4: `↺ Reset view` in the 3D view: camera position, look-at point and zoom go back to the
+    scene's first view; frame, selection and filters stay; the canvas is not rebuilt.
+  - #8: in "Selected box is outside CAM_BACK_RIGHT · seen by FR" the camera name is a button that
+    shows that photo, with the box still selected. The order "]" walks in is unchanged.
+  - #15: Escape drops the selection (Review, Evaluate, Explore).
+  - #10: Escape leaves the sample check (`Exit sample check [Esc]`), and leaving returns to where it
+    was entered: scene, frame, selection and camera.
+  - **One press, one thing** (`escapeTarget`): with the Export menu, the scene list, the condition
+    form, the import dialog, the report or the box editor open, Escape closes that and the selection
+    stays; while typing it only leaves the field.
+  - The 3D view's key hints end with `Esc · deselect` (not in the sample check or the editor, where
+    Escape is written on a button).
+- **Deviations from the mock-ups and the plan, and why:**
+  - Evaluate's list keeps the title "Results" (the mock-up's "Photo results" wrapped to two lines at
+    1536 px); the scope went into the tag instead.
+  - The panel's "Frame 1" row was not given "· 6 photos" (the fourth count was pushed out).
+  - #34 stays on the reason's line (a line of its own pushed the row below it out of the panel at
+    1536×700).
+  - #9 is a tooltip, not the label "Replace with" (cut at 1024 px).
+  - The practice menu's first line still says "in all scenes": the mock-up's "in this scene" would
+    have been false — the count is of every practice record.
+  - #17 changes the Review list only; "scripts read list distances in 66 places" (said when
+    choosing) was wrong — two places at most.
+  - "Reset view" is the arrow alone below 1280 px; the footer, the queue bar and the distance column
+    each gave up a word or pixels (Edge_usage-fixes-2, Case 5).
+  - Leaving the sample check also restores the camera (not in the plan; an edge case).
+- **The user's records:** every check ran in a browser started by the script. No saving or deleting
+  code was touched and no storage format changed (#47 is the menu's wording). The judged file in
+  the repository was read by two scripts and is byte-identical afterwards (checked as an item).
+- **Done when — all met on the production build (:3100), final build:**
+  - Regression on the final build, 26 scripts run one at a time (02:01 – 02:59): new checks **179 / 179** (`a` 32, `b` 32, `c` 32, `d` 32, `e` 37, `f` 14), the earlier `fix-usage` checks **169 / 169** (`a` 41, `b` 26, `c` 50, `d` 39, `e` 13 — the items that need the user's own export files were skipped: 3 of `c`, 4 of `d`), `hide.js` **67 / 67**, F8 **545 / 545**, F7.5 **360 / 360**. The first full run had 3 failures, all in the new `a`: bundle A checked "one button with 'reset' in its text" and bundle E added "Reset view". The expectations were corrected and `a` re-run alone, 32 / 32 (`assets/fix-usage-2/2026-11-30_result/regression_summary.txt`). Captures of each bundle looked at by eye.
+  - Tests **1,335** (were 1,294; +41), `tsc --noEmit` 0 errors, CI lint 0 errors (19 warnings, as
+    before), production build passes.
+- **Check scripts that had to change** (listed with reasons in `assets/fix-usage-2/README.md`):
+  renamed texts — F7.5 `c` `d` `edge` `reg` `perf`, F8 `f2`, fix-usage `a` `b` `c` `d` `e`; a changed
+  behaviour — F7.5 `edge` E12 (the slider's floor). One unit test pinned "Escape is not a shortcut"
+  and was changed on purpose.
+- **Found while building (Edge_usage-fixes-2.md):** "Reset view" did nothing while the view was
+  still gliding; leaving the sample check came back to another photo of the same object; a click on
+  the camera name also deselected; a hook below an early return; four places where longer text cut
+  its neighbour (three seen in the captures, not by the scripts).
+- **Not checked:** the user's own browser; a real GPU; the Vercel deployment; tooltips as they look
+  on hover; "4 of 10 scenes" while scenes load and the edit note with several edits (unit tests only).
+- **Not done, by decision:** #23, #36, #18, #48 (already said on screen — see above); the 10 that
+  need layout or design (#5, #11, #16, #24, #25, #26, #28, #29, #38, #42); the 4 recommended against
+  (#6, #13, #14, #49). The design-side alternatives of this round were not taken either: presets
+  that ADD (#9), "]" that skips cameras (#8), two greys (#32). The usage page
+  (`docs/learning/usage/`) was not touched and is out of date where it describes these 25 — listed
+  in the handoff under "순서 ㉡".
+- **Captures:** `docs/plan-feature/assets/fix-usage-2/` (`compare.html`: now ↔ mock-up at three
+  widths, then the result of each bundle).
+- **Edge refs:** `docs/edgecases/Edge_usage-fixes-2.md`.
+
+<!-- KO (move to a localized file)
+## 사용법 세션에서 찾은 것 고치기 — 두 번째: 글자와 표시, 작은 동작 (기능이 아님) ✅ 완료 (2026-11-30)
+- **무엇인가:** 기능이 아니고 F 번호가 없다. 먼저 고친 아홉 가지 뒤에 49가지 가운데 43가지가 남았고, 사용자가 다음에 할 것을
+  정했다: "글자와 표시" 19개와 "작은 동작" 10개, 모두 29가지. 배치나 설계가 필요한 10가지는 나중이다. 설계 문서 없이: 29가지를
+  실제 앱에서 다시 재현 → 표(지금 / 바꿀 것 / 크기)와 추천 → 실제 앱 위의 시안(세 폭) → 사용자가 고름("추천대로") → 묶음 다섯의
+  짧은 계획과 승인 → 묶음마다 배포용 빌드에서 확인해 보이고 "넘어가자"를 받음(다섯 번).
+- **재현해 보니 목록이 바뀌었다:** 29가지 가운데 넷은 화면이 이미 말하고 있어 그대로 두었다(23, 36, 18, 48번). 47번은 절반이
+  이미 있었다. 그래서 **25가지를 고쳤다**: 글자와 표시 1, 2, 3, 7, 12, 21, 22, 27, 31, 32, 34, 37, 39, 40, 43, 47 / 동작 4, 8, 9,
+  10, 15, 17, 30, 33, 41.
+- **묶음 A (1, 2, 3, 37):** `Reviewed 0 / 2424 · this scene`과 툴팁 / `40 boxes` / `Reset filters`, `Clear search`,
+  `↺ First frame` / `This scene Precision 77%`. 맨 위 줄이 가장 빡빡한 경우도 13개 폭에서 한 줄(여유 최소 54px).
+- **묶음 B (17, 21, 22, 47):** 목록의 거리가 소수 한 자리(올림)라 필터와 어긋나지 않는다(8가지 × 40줄에서 일치. 필터는 그대로) /
+  `5 to review · 35 hidden`, `List done · 35 hidden by filters` / 연습 점수 칸의 두 줄 / 내려받기 항목의 범위
+  (`all 10 scenes`, `this scene only`).
+- **묶음 C (7, 27, 30, 31, 32, 33, 34, 40):** `· all classes — not filtered` / `original labels · your 1 box edit is not applied
+  here` / `Show only`와 툴팁 / `BR photo` / `not scored · select a box for why` / 슬라이더가 0.05에서 멈춤 /
+  `— same object in BR: found` / `J / K to step`.
+- **묶음 D (9, 12, 40, 41, 43, 39):** Explore의 목록은 `Matches` / `J / K` / `23 labels missed, added over the 6 photos` /
+  프리셋 툴팁 / 조건 창은 늘 `Objects of a class`로 / `100 of 200 judged · first 100 done`.
+- **묶음 E (4, 8, 10, 15, `Esc` 안내):** `↺ Reset view` / 안내의 카메라 이름이 버튼 / `Esc`로 선택 풀기 / `Esc`로 표본 검수
+  나가기, 나오면 들어가기 전의 장면, 프레임, 선택, 카메라로 / **한 번에 한 가지**(메뉴, 장면 목록, 조건 창, 불러오기 창, 보고서,
+  편집 화면이 열려 있으면 그것만 닫는다) / 3D 안내 상자의 `Esc · deselect`.
+- **시안, 계획과 달라진 점과 이유:** Evaluate 목록 제목은 `Results` 그대로(`Photo results`는 두 줄로 꺾였다) / 패널의 `Frame 1`
+  줄에는 `· 6 photos`를 붙이지 않음(넷째 숫자가 밀려났다) / 34번은 같은 줄에(따로 한 줄이면 아래 줄이 패널 밖으로) / 9번은
+  툴팁만(`Replace with`는 1024px에서 잘렸다) / 연습 메뉴의 첫 줄은 `in all scenes` 그대로(시안대로 쓰면 틀린 말) / 17번은 Review
+  목록만, "스크립트 66곳"은 틀린 말이었다 / `Reset view`는 1280px 미만에서 화살표만 / 표본 검수에서 나올 때 카메라도 되돌린다
+  (계획에 없던 것. 엣지에서 나왔다).
+- **사용자의 기록:** 확인은 전부 스크립트가 띄운 브라우저에서. 저장하고 지우는 코드와 저장 형식은 건드리지 않았다. 저장소의
+  판정 파일은 두 스크립트가 읽기만 했고 전후 바이트가 같다.
+- **완료 기준:** (전체 회귀 결과는 영어 본문) 테스트 1,335개(1,294 + 41), 타입 오류 0, 린트 오류 0(경고 19개 그대로).
+- **함께 고친 확인 스크립트:** 글자를 바꾼 탓 — F7.5 `c` `d` `edge` `reg` `perf`, F8 `f2`, fix-usage `a` `b` `c` `d` `e` / 동작이
+  바뀐 탓 — F7.5 `edge`의 E12. 단위 테스트 한 줄("`Escape`는 단축키가 아니다")은 의도적으로 바꿨다.
+- **만들다 찾은 것(Edge_usage-fixes-2.md):** 미끄러지는 중의 `Reset view`가 듣지 않음 / 표본 검수에서 나오면 같은 물체의 다른
+  사진 / 카메라 이름을 누르면 선택이 풀림 / 일찍 끝나는 줄 아래의 훅 / 글자가 길어져 옆 칸이 잘린 곳 넷(셋은 캡처에서 찾음).
+- **확인하지 않은 것:** 사용자의 실제 브라우저, 실제 GPU, Vercel 배포, 툴팁이 뜨는 모습, 단위 테스트로만 본 두 문장.
+- **하지 않기로 한 것:** 23, 36, 18, 48번 / 배치나 설계가 필요한 10가지 / 고치지 않기를 권한 4가지 / 이번 묶음의 설계 쪽 대안
+  (프리셋을 더하기로, `]`가 건너뛰기, 회색을 두 색으로). 사용법 페이지는 건드리지 않았고 이 25가지에 대해 낡았다(인수인계 "순서 ㉡").
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

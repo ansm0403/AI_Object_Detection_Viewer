@@ -1,0 +1,36 @@
+b · http://localhost:3100 · 32 passed, 0 failed
+
+PASS  B-01 #17 every row of the list prints its distance with one decimal ("22.5 m")  — 22.5 m · 41.4 m · 12.9 m · 28.9 m · 21.0 m
+PASS  B-02 #17 the printed value is the box distance rounded UP to 0.1 m (8 rows, against the centre in the panel)  — 34daad 22.49→22.5 · ca5b3c 41.37→41.4 · 6dafc1 12.81→12.9 · 0cfdfb 48.44→48.5 · 7a770e 10.25→10.3 · fd4862 8.97→9 · ca3f0c 18.81→18.9 · ec5241 29.56→29.6
+PASS  B-03 #17 at eight filter settings: a row is shown exactly when its printed distance is within the filter (40 rows each)  — 10m→2 15m→5 20m→10 25m→19 30m→33 35m→34 40m→35 45m→39
+PASS  B-04 #17 the row that used to read "30 m" and was hidden at 30 m (b82555) now reads more than 30.0 m — and is hidden  — {"id":"b82555","dist":"30.3 m","bright":false,"unreviewed":true,"overlap":false,"name":"person","nameCut":false}
+PASS  B-05 #17 the distance does not run into the id next to it, and the wider number does not cut "person" or "car" short  — cut names: ["bicycle_rack"]
+PASS  B-06 #17 another frame (20), filter 20 m: the same agreement  — 33 of 69 shown
+PASS  B-07 #21 no filter: "40 to review", nothing about hidden boxes  — {"text":"40 to review","title":"Unreviewed boxes in this list (after filters)","amber":null}
+PASS  B-08 #21 filter 15 m (5 listed): "5 to review · 35 hidden", the hidden part in amber  — {"text":"5 to review · 35 hidden","title":"Unreviewed boxes in this list (after filters). 35 more unreviewed boxes of this frame are hidden by the filters.","amber":"rgba(252, 211, 77, 0.9)"}
+PASS  B-09 #21 its tooltip says whose boxes are hidden and by what  — Unreviewed boxes in this list (after filters). 35 more unreviewed boxes of this frame are hidden by the filters.
+PASS  B-10 #21 every listed box approved: "0 to review · 35 hidden"  — 0 to review · 35 hidden
+PASS  B-11 #21 the green line says the LIST is done: "List done · 35 hidden by filters", with "Next frame N", on one line  — {"text":"List done · 35 hidden by filters Next frame N","height":29}
+PASS  B-12 #21 the bar under the list title is still one line and the Order control keeps its width  — {"barHeight":28,"select":87,"countInside":true}
+PASS  B-13 #21 "Reset filters": "35 to review", no hidden part, the green line is gone  — 35 to review · null
+PASS  B-14 #21 a class filter counts the same way (only "car" on)  — 13 to review · 22 hidden · 15 listed
+PASS  B-15 #47 real annotations: the download items say what the file covers — "all 10 scenes · for tools" / "… · for spreadsheets"  — Download JSON all 10 scenes · for tools / Download CSV all 10 scenes · for spreadsheets
+PASS  B-16 #47 the first line still counts the records ("5 reviewed boxes in all scenes · saved in this browser")  — 5 reviewed boxes in all scenes · saved in this browser
+PASS  B-17 #47 the other items are as before; every item is one line; nothing is cut; the menu is inside the window  — Import JSON… a file exported here / Delete all reviews… all scenes · heights 28,28,28,28 · cut []
+PASS  B-18 #47 … and the file does cover 10 scenes  — 10 scenes, practice false
+PASS  B-19 #22 the score card has a row per scope: "This frame Found 0 / 4 Missed 0 False alarms 0"  — This frame Found 0 / 4 Missed 0 False alarms 0
+PASS  B-20 #22 … and "All frames Found 0 / 242"  — All frames Found 0 / 242
+PASS  B-21 #22 the old sentence "This frame · all frames … found" is gone  — PRACTICE SCORE Reveal answers This frame Found 0 / 4 Missed 0 False alarms 0 All frames Found 0 / 242 LiDAR and visibility values still describe the original la
+PASS  B-22 #22 the two rows line up, each is one line, and the last line of the card is in view without scrolling (1536×700, an unreviewed box selected)  — rows 17,17 px · card 102 px · in view true
+PASS  B-23 #22 one planted error (93d56d) rejected: "This frame Found 1 / 4 …", "All frames Found 1 / 242 0 with the matching reason"  — This frame Found 1 / 4 Missed 0 False alarms 0 | All frames Found 1 / 242 0 with the matching reason
+PASS  B-24 #22 on another frame the first row starts over and the second keeps the scene total  — This frame Found 0 / 4 Missed 0 False alarms 0 | All frames Found 1 / 242 0 with the matching reason
+PASS  B-25 #47 practice set: the items say "this scene only · for tools" / "… · for spreadsheets"  — Download JSON this scene only · for tools / Download CSV this scene only · for spreadsheets
+PASS  B-26 #47 the first line counts the practice records; the note about the practice file is still there; nothing cut  — 1 reviewed box in all scenes · saved in this browser · ["The file covers the practice set of the scene on screen only."]
+PASS  B-27 #47 … and the practice file covers one scene  — 1 scene, practice true
+PASS  B-28 no page error  — []
+PASS  B-29 1280px: the list rows hold the longer distance (not cut, not on the id, no row overflow, "person" and "car" in full), the queue bar is one line and its dropdown is at least 80 px wide  — {"queue":"5 to review · 35 hidden","barHeight":28,"select":90,"countInside":true,"distCut":0,"overlap":0,"rowsOverflow":0,"narrowestName":45,"cutNames":["bicycle_rack"],"natural":null,"sideways":false}
+NOTE     1280px: class-name column at its narrowest, and the Order control  — 45 px · select 90 px
+PASS  B-31 1280px: the Export menu with the longer hints is inside the window, one line per item, nothing cut  — {"inside":true,"cut":0,"heights":[28,28,28,28]}
+PASS  B-30 1024px: the list rows hold the longer distance (not cut, not on the id, no row overflow, "person" and "car" in full), the queue bar is one line and its dropdown is at least 80 px wide  — {"queue":"5 to review · 35 hidden","barHeight":28,"select":90,"countInside":true,"distCut":0,"overlap":0,"rowsOverflow":0,"narrowestName":45,"cutNames":["bicycle_rack"],"natural":null,"sideways":false}
+NOTE     1024px: class-name column at its narrowest, and the Order control  — 45 px · select 90 px
+PASS  B-32 1024px: the Export menu with the longer hints is inside the window, one line per item, nothing cut  — {"inside":true,"cut":0,"heights":[28,28,28,28]}

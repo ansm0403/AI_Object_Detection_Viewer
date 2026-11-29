@@ -1,0 +1,170 @@
+
+---- 2026-11-29T14:20:35.777Z · S1,S2,S3,S4,S5,S7,S8
+  distances (first rows, from the panel's box centre) {"34daad":22.49,"ca5b3c":41.37,"6dafc1":12.81,"4591a9":28.84,"e2878e":20.94,"11a08f":29.12,"c8fcea":27.79,"0cfdfb":48.44,"b8bbb0":22.97,"cb5fdf":25.63,"44ee4e":18.76,"65acd0":28.66,"a99167":14.97,"bbe3bc":16.74,"6786ac":40.7,"7a770e":10.25}
+SHOT S1_1536_now
+ MEASURE S1_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":390,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":["bicycle_rack"],"cutInPanelHead":["static_object.bicycle_rack"]}
+SHOT S1_1536_mock
+ MEASURE S1_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":349,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":["bicycle_rack"],"cutInPanelHead":["static_object.bicycle_rack"]}
+SHOT S1_1280_now
+ MEASURE S1_1280 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":134,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":["bicycle_rack"],"cutInPanelHead":["static_object.bicycle_rack"]}
+SHOT S1_1280_mock
+ MEASURE S1_1280 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":93,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":["bicycle_rack"],"cutInPanelHead":["static_object.bicycle_rack"]}
+SHOT S1_1024_now
+ MEASURE S1_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":219,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":["bicycle_rack"],"cutInPanelHead":["static_object.bicycle_rack"]}
+SHOT S1_1024_mock
+ MEASURE S1_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":153,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":["bicycle_rack"],"cutInPanelHead":["static_object.bicycle_rack"]}
+  listed at ≤ 15 m ["6dafc1","a99167","7a770e","fd4862","6f6934"]
+  #21 now {"queue":"0 to review","queueTitle":"Unreviewed boxes in this list (after filters)","review":"REVIEW Frame 1 · 5/40 LiDAR 37 pts Visible 80–100% Seen by BL ✓ Approved A ✕ Reject R Unsure U Approved ✎ Edit box E K prev J next C clear No unreviewed boxes left in this list Next frame N SELECTED Class person Confidence — 2D bbox 672, 406 · 121×287 3D bbox ","top":"Reviewed 5 / 2424 0 rejected 0 unsure","visible":"5/40 visible"}
+SHOT S2_1536_now
+SHOT S2_1536_mock
+  #47 real menu ["2 reviewed boxes in all scenes · saved in this browser","Download JSON for tools","Download CSV for spreadsheets","Import JSON… a file exported here","Delete all reviews… all scenes"]
+SHOT S3_1536_real_menu_now
+SHOT S3_1536_real_menu_mock
+  #47 real file {"name":"review_nuscenes_20261129-2317.json","practice":false,"scenes":["scene-0061","scene-0103","scene-0553","scene-0655","scene-0757","scene-0796","scene-0916","scene-1077","scene-1094","scene-1100"],"reviews":2}
+SHOT S3_1536_practice_card_now
+SHOT S3_1536_practice_card_mock
+  #47 practice menu ["1 reviewed box in all scenes · saved in this browser","The file covers the practice set of the scene on screen only.","Download JSON for tools","Download CSV for spreadsheets","Import JSON… a file exported here","Delete all reviews… all scenes"]
+SHOT S3_1536_practice_menu_now
+SHOT S3_1536_practice_menu_mock
+  #47 practice file {"name":"review_nuscenes-practice_20261129-2317.json","practice":true,"scenes":["scene-1077"],"reviews":1}
+SHOT S4_1536_now
+ MEASURE S4_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":578,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+  NOT APPLIED ["/^Frame (\\d+)$/"]
+SHOT S4_1536_mock
+ MEASURE S4_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":535,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1280_now
+ MEASURE S4_1280 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":322,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+  NOT APPLIED ["/^Frame (\\d+)$/"]
+SHOT S4_1280_mock
+ MEASURE S4_1280 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":279,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_now
+ MEASURE S4_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":290,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+  NOT APPLIED ["/^Frame (\\d+)$/"]
+SHOT S4_1024_mock
+ MEASURE S4_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":221,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S5_1536_now
+SHOT S5_1536_mock
+SHOT S5_1536_minscore_now
+SHOT S7_1536_now
+ MEASURE S7_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":630,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1536_mock
+ MEASURE S7_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":655,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1280_now
+ MEASURE S7_1280 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":374,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1280_mock
+ MEASURE S7_1280 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":399,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1024_now
+ MEASURE S7_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":342,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1024_mock
+ MEASURE S7_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":342,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+  the judged file was only read true
+  #39 now ESTIMATE SO FAR 100 of 200 judged — not final Real objects without a label: 83 of 100 sampled boxes → about 75–89% of all 1,452. A samp
+SHOT S8_1536_now
+ MEASURE S8_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":640,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S8_1536_mock
+ MEASURE S8_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":665,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+  the judged file was only read true
+  #39 now ESTIMATE SO FAR 100 of 200 judged — not final Real objects without a label: 83 of 100 sampled boxes → about 75–89% of all 1,452. A samp
+SHOT S8_1024_now
+ MEASURE S8_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":352,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S8_1024_mock
+ MEASURE S8_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":352,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+
+---- 2026-11-29T14:21:46.698Z · S4
+SHOT S4_1536_now
+ MEASURE S4_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":578,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1536_mock
+ MEASURE S4_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":535,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1280_now
+ MEASURE S4_1280 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":322,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1280_mock
+ MEASURE S4_1280 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":279,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_now
+ MEASURE S4_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":290,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_mock
+ MEASURE S4_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":221,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+
+---- 2026-11-29T14:23:45.959Z · S4
+SHOT S4_1536_now
+ MEASURE S4_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":578,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1536_mock
+ MEASURE S4_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":535,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1280_now
+ MEASURE S4_1280 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":322,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1280_mock
+ MEASURE S4_1280 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":279,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_now
+ MEASURE S4_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":290,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_mock
+ MEASURE S4_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":221,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+
+---- 2026-11-29T14:26:56.066Z · S2,S3,S4,S7
+  listed at ≤ 15 m ["6dafc1","a99167","7a770e","fd4862","6f6934"]
+  #21 now {"queue":"0 to review","queueTitle":"Unreviewed boxes in this list (after filters)","review":"REVIEW Frame 1 · 5/40 LiDAR 37 pts Visible 80–100% Seen by BL ✓ Approved A ✕ Reject R Unsure U Approved ✎ Edit box E K prev J next C clear No unreviewed boxes left in this list Next frame N SELECTED Class person Confidence — 2D bbox 672, 406 · 121×287 3D bbox ","top":"Reviewed 5 / 2424 0 rejected 0 unsure","visible":"5/40 visible"}
+SHOT S2_1536_now
+SHOT S2_1536_mock
+  #47 real menu ["2 reviewed boxes in all scenes · saved in this browser","Download JSON for tools","Download CSV for spreadsheets","Import JSON… a file exported here","Delete all reviews… all scenes"]
+SHOT S3_1536_real_menu_now
+SHOT S3_1536_real_menu_mock
+  #47 real file {"name":"review_nuscenes_20261129-2325.json","practice":false,"scenes":["scene-0061","scene-0103","scene-0553","scene-0655","scene-0757","scene-0796","scene-0916","scene-1077","scene-1094","scene-1100"],"reviews":2}
+SHOT S3_1536_practice_card_now
+SHOT S3_1536_practice_card_mock
+  #47 practice menu ["1 reviewed box in all scenes · saved in this browser","The file covers the practice set of the scene on screen only.","Download JSON for tools","Download CSV for spreadsheets","Import JSON… a file exported here","Delete all reviews… all scenes"]
+SHOT S3_1536_practice_menu_now
+SHOT S3_1536_practice_menu_mock
+  #47 practice file {"name":"review_nuscenes-practice_20261129-2325.json","practice":true,"scenes":["scene-1077"],"reviews":1}
+SHOT S4_1536_now
+ MEASURE S4_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":578,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1536_mock
+ MEASURE S4_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":535,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1280_now
+ MEASURE S4_1280 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":322,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1280_mock
+ MEASURE S4_1280 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":279,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_now
+ MEASURE S4_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":290,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_mock
+ MEASURE S4_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":221,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S7_1536_now
+ MEASURE S7_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":630,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1536_mock
+ MEASURE S7_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":655,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1280_now
+ MEASURE S7_1280 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":374,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1280_mock
+ MEASURE S7_1280 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":399,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1024_now
+ MEASURE S7_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":342,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S7_1024_mock
+ MEASURE S7_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":342,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+
+---- 2026-11-29T14:28:58.707Z · S4,S8
+SHOT S4_1536_now
+ MEASURE S4_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":578,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1536_mock
+ MEASURE S4_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":535,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["not scored"]}
+SHOT S4_1280_now
+ MEASURE S4_1280 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":322,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1280_mock
+ MEASURE S4_1280 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":279,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_now
+ MEASURE S4_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":290,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+SHOT S4_1024_mock
+ MEASURE S4_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":221,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":["1364 of 1778 model boxes matched a label","1364 of 2012 labels in 246 photos were f","not scored"]}
+  the judged file was only read true
+  #39 now ESTIMATE SO FAR 100 of 200 judged — not final Real objects without a label: 83 of 100 sampled boxes → about 75–89% of all 1,452. A samp
+SHOT S8_1536_now
+ MEASURE S8_1536 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":640,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S8_1536_mock
+ MEASURE S8_1536 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":665,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+  the judged file was only read true
+  #39 now ESTIMATE SO FAR 100 of 200 judged — not final Real objects without a label: 83 of 100 sampled boxes → about 75–89% of all 1,452. A samp
+SHOT S8_1024_now
+ MEASURE S8_1024 now {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":352,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+SHOT S8_1024_mock
+ MEASURE S8_1024 mock {"headerHeight":44,"headerLines":1,"spareBetweenHeaderHalves":352,"pageScrollsSideways":false,"cutInHeader":[],"cutInFilterBar":[],"cutInListHead":[],"cutInPanelHead":[]}
+
+---- 2026-11-29T14:29:40.128Z · S5
+SHOT S5_1536_now
+SHOT S5_1536_mock
+SHOT S5_1536_minscore_now

@@ -2089,6 +2089,130 @@ file text ──readJsonExport──▶ { format, data }                      li
 - 확인: `docs/plan-feature/assets/fix-usage/checks/`의 `a` ~ `e`.
 -->
 
+## Wording as data, Escape, Reset view (2026-11-30) — current
+
+The second round of usage-finding fixes (25 findings; `post-mvp-checklist.md` → "Usage findings
+fixed — second round"). No new screen and no new state shape. What it added to the structure:
+
+### Sentences the screen shows are pure functions
+
+Every sentence that had to say WHAT a number counts is produced outside React and tested, like
+`lib/review/reset-text` before it. Components only place the result.
+
+| Function (module) | Says | Used by |
+|---|---|---|
+| `describeProgress` (`lib/review/progress`) | the top bar's tooltip: "Reviewed boxes in this scene (all its frames): n of N — …". Starts with "Reviewed boxes" — the check scripts find the bar by it | `ReviewProgress` |
+| `queueRemainingText`, `queueDoneText` (`lib/review/queue-text`) | "5 to review" + "35 hidden"; "List done · 35 hidden by filters" | `QueueBar`, `ReviewControls` |
+| `exportReach` (`lib/review/export-text`) | what a downloaded file covers: "all 10 scenes", "4 of 10 scenes", "this scene only" | `ExportMenu` |
+| `formatListDistance` (`lib/ui/distance`) | a box's distance in the Review list: one decimal, rounded UP, so the row agrees with `selectIdsWithinDistance` (`distance <= max`) at every whole metre | `ObjectList` |
+| `describeScoreScope`, `describeUnappliedEdits`, `outcomeChipTitle`, `describeOtherViews` (`lib/evaluation/describe`) | "all classes" / "not filtered"; "original labels · your 1 box edit is not applied here"; the outcome chips' tooltips; "same object in BR: found" | `EvaluationPanel`, `Viewer3D` (through the page), `ResultList`, `SelectedResult` |
+| `describeValue(condition, value, photos?)`, `presetTitle` (`lib/search`) | "23 labels missed, added over the 6 photos"; what a click on a preset does | `SearchPanel`, `ExploreResults`, `ExploreBar` |
+| `describeProgress` (`lib/sampling/describe`) with `SampleSummary.completeFirst` | "100 of 200 judged · first 100 done" | `SamplePanel`, `EvaluationReport` |
+
+`SampleSummary.completeFirst` is the one new field: the largest OFFERED sample size below the
+current one whose items are all judged, counted from the start of the drawn order without a gap.
+The sample export is built field by field and does not carry it (`false-alarm-sample@1` unchanged).
+
+The page computes the two numbers these need and that did not exist: `hiddenUnreviewedInFrame`
+(unreviewed boxes of the frame that the queue does not list) and `editsNotApplied`
+(`useEditedSummary` switched on in evaluate mode — in review mode the edits ARE drawn).
+
+### Escape: one press, one thing
+
+`resolveShortcut` now returns `{ type: 'escape' }` (once per press; not with a modifier, not while
+typing). What the press is for is decided by `escapeTarget` (`lib/review/escape`), a pure function
+of what is on screen:
+
+```
+editing a box        → null                (the editor's own handler closes it; the box stays selected)
+sample check         → 'exit-sample-check'
+something selected   → 'deselect'
+otherwise            → null
+```
+
+It only sees a press nobody else took. Who takes Escape first, and how the press is kept from
+travelling on:
+
+| Open | Listens on | Keeps the press by |
+|---|---|---|
+| `RecordsMenu`, `ImportDialog` | `document` | `stopPropagation()` on every key (as before) |
+| `ScenePicker` list, `ExploreBar` condition form | `document` | `stopPropagation()` on Escape (added) |
+| `EvaluationReport` | `window` | the review shortcuts are switched off while it is open (`!reportOn`, as before) |
+| box editor (`useEditShortcuts`) | `window` | `escapeTarget` returns `null` while `editing` |
+| a text field (note, number fields) | the field | `isTypingTarget` — the shortcut resolver ignores it |
+
+`document` listeners run before `window` listeners, which is why stopping the event at `document`
+is enough. A new overlay that closes on Escape must do one of these, or its Escape will also
+deselect.
+
+`escapeHint` (same module) is what the 3D view's hint box prints as its fourth line ("Esc ·
+deselect"); `null` in the sample check and in the editor, where the key is written on a button.
+
+### Leaving the sample check goes back
+
+`page.tsx` keeps, in a ref, where the sample check was entered: scene, frame, selection, camera.
+"Exit sample check" and Escape clear the selection, open that frame through `handleOpenHit` (the
+same path a search hit takes, so another scene is loaded first if needed), and an effect puts the
+camera back once scene, frame and selection are all on screen — a selection picks the camera that
+shows the box best, so the camera has to be restored last. The effect gives up after 3 s. Leaving
+through the mode switch does not go back.
+
+### "Reset view" — the camera, without a new canvas
+
+`Viewer3D` holds a counter (`viewResetKey`) that the button bumps; `Scene` hands it to
+`CameraPlacement`, the component that already re-placed the camera when the scene changes. On a
+change of either key it:
+
+1. lets go of what is left of the last drag — with damping, OrbitControls applies a drag over many
+   frames and the remainder would be applied to the new position (one `update()` with
+   `enableDamping = false` applies and clears it);
+2. sets the camera's position to the framing's;
+3. on a reset, sets `controls.target` to the current target (a pan moves that point, and the
+   `target` prop only reaches the controls when it changes);
+4. calls `controls.update()` and `invalidate()`.
+
+Same Canvas, same WebGL context. The button is not offered while a box is being edited (the view
+follows that box).
+
+### Rules this round adds
+
+- **No hook below the page's early return.** `page.tsx` returns early while there is nothing to show
+  (`error || !frames || …`, about two thirds down). Everything after it must be plain values. The
+  repository's lint has no rules-of-hooks rule, so this is not caught automatically.
+- **A button drawn over the photo stops its click** (`stopPropagation`): the photo's background
+  click deselects.
+- **Widths that were measured, not chosen** (each has a comment where it is set): the list's
+  distance column 36 px; the queue bar drops the word "Order" below 1400 px while a hidden count is
+  shown; the result list's footer drops "boxes" and its title line drops "distance · score" below
+  1400 px; "Reset view" is the arrow alone below 1280 px; the top bar's "· this scene" is shown
+  from 1024 px.
+
+<!-- KO (move to a localized file)
+## 문장은 데이터로, Esc, Reset view (2026-11-30) — 현재
+
+찾은 것 고치기의 두 번째(25가지). 새 화면도, 새 상태 구조도 없다. 구조에 더해진 것:
+
+- **화면의 문장은 순수 함수가 만든다.** "이 숫자가 무엇을 센 것인가"를 말해야 하는 문장은 모두 React 밖에서 만들고 테스트한다
+  (전의 `reset-text`와 같은 방식). 위 표가 함수, 무엇을 말하는지, 쓰는 곳이다. 새 필드는 `SampleSummary.completeFirst` 하나다
+  (지금 크기보다 작은 "고를 수 있는 표본 크기" 가운데, 처음부터 빈 곳 없이 다 판정된 가장 큰 것). 표본 내보내기 파일에는
+  들어가지 않는다(형식 그대로). 페이지는 전에 없던 두 수를 센다: 필터에 가려진 이 프레임의 미검수 박스 수, 평가 모드에서의
+  수정된 박스 수.
+- **Esc는 한 번에 한 가지.** `resolveShortcut`이 `escape`를 돌려주고, 그것이 무엇에 닿는지는 순수 함수 `escapeTarget`이 정한다:
+  편집 중이면 아무것도 아님(편집 화면이 스스로 닫고 박스는 고른 채로 남는다) → 표본 검수면 나가기 → 고른 것이 있으면 풀기.
+  이 함수는 아무도 가져가지 않은 키만 본다. 메뉴와 창이 Esc를 먼저 가져가고 위로 보내지 않는 방법이 위 표다(`document`에서
+  듣는 쪽이 `window`보다 먼저 받으므로 `document`에서 끊으면 된다). **Esc로 닫히는 새 창을 만들면 이 가운데 하나를 해야 한다.
+  아니면 그 Esc가 선택까지 푼다.** `escapeHint`는 3D 안내 상자의 넷째 줄(`Esc · deselect`)이다.
+- **표본 검수에서 나오면 돌아간다.** 들어갈 때의 장면, 프레임, 선택, 카메라를 ref에 적어 두고, 나갈 때 선택을 비우고 그 프레임을
+  연 뒤(검색 결과를 여는 길과 같다), 자리와 선택이 다 돌아온 다음에 카메라를 되돌린다(박스를 고르면 카메라가 자동으로 골라지므로
+  카메라는 맨 나중이어야 한다. 3초가 지나면 포기한다). 모드 버튼으로 떠나면 돌아가지 않는다.
+- **Reset view.** `Viewer3D`의 숫자 하나(`viewResetKey`)를 버튼이 올리고, 장면이 바뀔 때 카메라를 옮기던 `CameraPlacement`가
+  그것도 본다: ① 마지막 끌기의 남은 관성을 비운다(감속을 끈 채 한 번 갱신) ② 카메라 위치를 처음 값으로 ③ 조준점을 지금의
+  목표로(옆으로 민 것을 되돌린다) ④ 갱신. 캔버스와 WebGL 컨텍스트는 그대로다. 박스를 고치는 중에는 버튼이 없다.
+- **이번에 생긴 규칙:** 페이지의 "일찍 끝나는 줄" 아래에는 훅을 두지 않는다(이 저장소의 린트는 잡지 못한다) / 사진 위에 그린
+  버튼은 클릭 전달을 끊는다(사진 바탕 클릭이 선택을 푼다) / 재서 정한 폭들: 목록의 거리 칸 36px, 1400px 미만에서 `Order` 낱말과
+  `boxes` 낱말과 `distance · score`가 자리를 내준다, 1280px 미만에서 `Reset view`는 화살표만, `· this scene`은 1024px부터.
+-->
+
 ## Separation of Concerns
 
 | Layer            | Responsibility                         | Must NOT do                       |

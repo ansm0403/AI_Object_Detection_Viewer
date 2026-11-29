@@ -1,0 +1,67 @@
+repro · production build · 1536x700 · 2026-11-29T14:07:15.133Z
+
+#01  scene scene-0916 7 / 10 ▾: top bar  →  {"text":"Reviewed 0 / 2424 0 rejected 0 unsure","title":"Reviewed boxes across all frames — 0 approved, 0 rejected, 0 unsure"}
+#02  top bar, frame meta  →  Frame 1/41 · 40 detections
+#02  list title  →  OBJECTS40 6 cameras Order Scene order Fewest LiDAR pts By ca
+#01  Export menu  →  Nothing reviewed yet Download JSON for tools Download CSV for spreadsheets Import JSON… a file exported here Delete all reviews… all scenes
+#47  Export menu (real mode), every line  →  ["Nothing reviewed yet","Download JSON for tools","Download CSV for spreadsheets","Import JSON… a file exported here","Delete all reviews… all scenes"]
+#03  buttons with "Reset" in Review  →  ["\"Reset\" [disabled] @x1473,y53","\"↺ Reset\" (title: Reset to first frame) @x166,y654"]
+#15  select ca5b3c → click the same row again → Esc  →  ["ca5b3c","ca5b3c","ca5b3c"]
+#!!  A stopped  →  TimeoutError: locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('section[aria-label="Camera image"] button').filter({ hasText: /FULL/ })[22m
+
+#22  practice score card  →  ["Found 0 / 4","Missed 0","False alarms 0","This frame · all frames 0 / 242 found","LiDAR and visibility values still describe the original labels."]
+#01  practice: top bar  →  {"text":"Reviewed 0 / 2424 0 rejected 0 unsure","title":"Reviewed boxes across all frames — 0 approved, 0 rejected, 0 unsure"}
+#47  Export menu (practice mode), every line  →  ["Nothing reviewed yet","Download JSON for tools","Download CSV for spreadsheets","Import JSON… a file exported here","Delete all reviews… all scenes"]
+#--  page errors (B)  →  []
+#12  Evaluate: list  →  {"head":"RESULTS13 Fdistance · score Show 10 0 3 0 person 19 m — 68d4","badge":"F (title: Results of the CAM_FRONT photo. Pick another camera in the thumbnail row to see its results.)","rows":13,"foot":"+ 27 boxes not in this photo"}
+#31  Evaluate: panel "Frame" row (six photos)  →  Frame 1 23 missed 5 false alarms 21 found 7 not scored
+#31  thumbnail row  →  BL 1 FL 1 F 10 FR 8 BR 1 B 2
+#32  3D view legend  →  LIDAR · MEASURED 3D found by a camera missed by all not evaluated Drag · rotate Scroll · zoom Click · select 3D scene; drag to orbit, scroll to zoom.
+#32  list footnote  →  + 27 boxes not in this photo
+#37  top bar headline  →  {"text":"yolov8n Precision 77% Recall 68%","title":"scene-0916: all 246 evaluated photos (41 frames × 6 cameras), each scored on its own · score ≥ 0.25 · IoU ≥ 0.3 · one scene of one drive — see \"All scenes\" in the panel"}
+#03  buttons with "Reset" in Evaluate  →  ["\"Reset\" [disabled] @x1473,y53","\"↺ Reset\" (title: Reset to first frame) @x166,y654"]
+#40  Evaluate: any step hint on screen  →  []
+#07  class chip "person" clicked: headline before / after  →  ["yolov8n Precision 77% Recall 68%","yolov8n Precision 77% Recall 68%"]
+#07  … panel numbers before / after  →  ["PRECISION 77% 1364 of 1778 model boxes matched a label RECALL 68% 1364 of 2012 labels in 246 photos were found","PRECISION 77% 1364 of 1778 model boxes matched a label RECALL 68% 1364 of 2012 labels in 246 photos were found"]
+#07  … list before / after  →  [{"head":"RESULTS13 Fdistance · score Show 10 0 3 0 person 19 m — 68d4","badge":"F (title: Results of the CAM_FRONT photo. Pick another camera in the thumbnail row to see its results.)","rows":13,"foot":"+ 27 boxes not in this photo"},{"head":"RESULTS13 Fdistance · score Show 10 0 3 0 person 19 m — 68d4","badge":"F (title: Results of the CAM_FRONT photo. Pick another camera in the thumbnail row to see its results.)","rows":13,"foot":"+ 27 boxes not in this photo"}]
+#07  … class chips now  →  ["car=false","person=true","bicycle=false","truck=false","bus=false","motorcycle=false"]
+#30  outcome chips: start  →  ["Missed: 10 pressed=true","False alarm: 0 pressed=true","Found: 3 pressed=true","Not scored: 0 pressed=true"]
+#30  … first chip clicked  →  [["Missed: 10 pressed=true","False alarm: 0 pressed=false","Found: 3 pressed=false","Not scored: 0 pressed=false"],10]
+#30  … second chip clicked too  →  ["Missed: 10 pressed=true","False alarm: 0 pressed=true","Found: 3 pressed=false","Not scored: 0 pressed=false"]
+#30  … both clicked again  →  ["Missed: 10 pressed=true","False alarm: 0 pressed=true","Found: 3 pressed=true","Not scored: 0 pressed=true"]
+#33  slider at 0.05: label / conditions / rows / headline  →  ["MIN SCORE 0.05","yolov8n · no fine-tuning · input 1280 · score ≥ 0.05 · IoU ≥ 0.3",17,"yolov8n Precision 36% Recall 79%"]
+#33  slider at 0.00: label / conditions / rows / headline  →  ["MIN SCORE 0.00","yolov8n · no fine-tuning · input 1280 · score ≥ 0.05 (file minimum) · IoU ≥ 0.3",17,"yolov8n Precision 36% Recall 79%"]
+#33  slider attributes  →  {"min":"0","max":"1","step":"0.01"}
+#34  rows whose panel text names another camera  →  ["CAM_FRONT_RIGHT row 1: EVALUATION 6 cameras · 246 photos Missed truck · 10 m · visible 80–100% closest model box: truck 0.57 · IoU 0.27 — under the IoU 0.3 needed — other camera: BR found yolov8n · no fine-tuning · input 1280 · score ≥ 0.25 · IoU ≥ 0.3 This scene scene-0916 PRECISIO","CAM_FRONT_RIGHT row 2: EVALUATION 6 cameras · 246 photos Missed person · 26 m · visible 60–80% no model box overlaps this label, at any score — other camera: F missed yolov8n · no fine-tuning · input 1280 · score ≥ 0.25 · IoU ≥ 0.3 This scene scene-0916 PRECISION 77% 1364 of 1778 mo","CAM_FRONT_RIGHT row 3: EVALUATION 6 cameras · 246 photos Missed person · 26 m · visible 60–80% closest model box: person 0.36 · IoU 0.48 — already matched to another label — other camera: F missed yolov8n · no fine-tuning · input 1280 · score ≥ 0.25 · IoU ≥ 0.3 This scene scene-0916"]
+#37  report open: header headline  →  {"text":"yolov8n Precision 77% Recall 68%","title":"scene-0916: all 246 evaluated photos (41 frames × 6 cameras), each scored on its own · score ≥ 0.25 · IoU ≥ 0.3 · one scene of one drive — see \"All scenes\" in the panel"}
+#37  report: first lines  →  Evaluation report all 10 scenes · 404 frames · 2,424 photos Close Esc Measured with yolov8n no fine-tuning input 1280 score ≥ 0.25 IoU ≥ 0.3 labels = 3D boxes projected into the photo (approximate) TOTAL Precision 65.7% 6,726 of 10,240 model boxes matched a label Recall 56.0% 6,726 of 12,018 labels were found The 12,018 labels are 654 distinct objects seen again and again (frames are 0.5 s apart), in 8 drives. Observed on this data under these rules — not “the model’s performance”. FALSE ALARMS 1,452 of 3,514 (41%)
+#37  every "Precision NN%" visible at once  →  ["Precision 77%","Precision 66%·Recall 56%"]
+#38  (not in scope, seen in passing) controls inside the report  →  ["Close\nEsc","Check a sample of 100 →"]
+#--  page errors (C)  →  []
+#12  Explore: list head  →  RESULTS404 10 of 10 scenes Order Scene order Largest value first K / J to step scene-0061 
+#40  Explore: step hint  →  ["K / J to step"]
+#03  buttons with "Reset" in Explore  →  ["\"Reset\" [disabled] @x1473,y53","\"↺ Reset\" (title: Reset to first frame) @x166,y654"]
+#41  editor, first time  →  {"kind":"Objects of a class","fields":["Count","Class","Within (m)","At least"],"note":"Distance is measured from the car to the centre of the 3D box."}
+#09  after adding "night" by hand  →  {"conditions":"night scene × + condition","presets":"Crowded=false No-LiDAR boxes ≥ 10=false Night=true Model missed ≥ 15=false Unlabelled? ≥ 3=false","right":""}
+#41  editor, opened again  →  {"kind":"Scene is a night scene","fields":["Count"],"note":"Day / night comes from the scene description — nuScenes has no such field."}
+#09  then preset "Crowded" clicked  →  {"conditions":"person within 20 m ≥ 5 × + condition","presets":"Crowded=true No-LiDAR boxes ≥ 10=false Night=false Model missed ≥ 15=false Unlabelled? ≥ 3=false","right":""}
+#09  then "Crowded" clicked again  →  {"conditions":"no condition — every frame is listed + condition","presets":"Crowded=false No-LiDAR boxes ≥ 10=false Night=false Model missed ≥ 15=false Unlabelled? ≥ 3=false","right":""}
+#09  preset titles  →  ["Crowded: At least 5 pedestrians within 20 m of the car","No-LiDAR boxes ≥ 10: At least 10 boxes with no LiDAR point inside — boxes with no sensor evidence in the frame","Night: Frames of scenes described as night scenes","Model missed ≥ 15: The camera detector missed at least 15 labels in the frame’s photos (score ≥ 0.25)","Unlabelled? ≥ 3: At least 3 model boxes with no label of any class nearby — possibly real objects the dataset did not label"]
+#43  bar with the model preset  →  {"conditions":"model missed ≥ 15 × + condition","presets":"Crowded=false No-LiDAR boxes ≥ 10=false Night=false Model missed ≥ 15=true Unlabelled? ≥ 3=false","right":""}
+#43  panel: This frame + footnote  →  SEARCH all 10 scenes · 404 frames THIS FRAME#1 · 40 boxes 23 model missed(needs ≥ 15) This frame matches the search. MATCHING FRAMES BY SCENE scene-0061 night 34 / 39 scene-0103 night 10 / 40 scene-0553 night 12 / 41 scene-0655 night 0 / 41 scene-0757 night 0 / 41 scene-0796 night 0 / 40 scene-0916 night 26 / 41 scene-1077 night 12 / 41 scene-1094 night 33 / 40 scene-1100 night 8 / 40 The search runs on the same boxes and the same functions the workspace uses, so an opened frame shows exactly the count in the list. Model conditions use the default rules (score ≥ 0.25, IoU ≥ 0.3), counted per photo.
+#43  first result rows  →  RESULTS135 7 of 10 scenes Order Scene order Largest value first K / J to step scene-0061 34 frames #1 27 69 boxes #2 20 78 boxes #3 20 86 boxes #4 24 94 boxes #5 30 103 boxes #6 29 103 boxes #7 34 110 boxes #8 32 118 boxes #9 29 120 boxes #10 27 124 boxes #11 
+#43  value title of the first row  →  27 (title: 27 model missed)
+#43  first hit opened: panel  →  SEARCH all 10 scenes · 404 frames THIS FRAME#1 · 69 boxes 27 model missed(needs ≥ 15) This frame matches the search. MATCHING FRAMES BY SCENE scene-0061 night 34 / 39 scene-0103 night 10 / 40 scene-0553 night 12 / 41 scene-0655 night 0 / 41 scene-0757 night 0 / 41 scene-0796 night 0 / 40 scene-0916 night 26 / 41 scene-1077 night 12 / 41 scene-1094 night 33 / 40 scene-1100 night 8 / 40 The search runs on the same boxes and the same functions the workspace uses, so an opened frame shows exactly th
+#43  same frame in Evaluate: panel Frame row  →  Frame 1 27 missed 6 false alarms 15 found 10 not scored
+#--  page errors (D)  →  []
+#36  sample check: verdict block  →  {"question":"No label of any class is under this box. Is the object really there?","buttons":["A Real object (title: A real vehicle or person is in the box and the dataset has no label for it. (Not a statement that the model named its exact class.))","R Model wrong (title: No such object is there: background, a reflection, a picture of a person, something else.)","U Unclear (title: The photo cannot settle it: too small, too dark, mostly hidden.)"]}
+#40  sample check: step hint  →  ["J / K to step"]
+#39  size 100 after 3 verdicts  →  {"panel":"ESTIMATE SO FAR 3 of 100 judged — not final Real objects without a label: 2 of 3 sampled boxes → about 21–94% of all 1,452. A sample estimate, not a count of all 1,452 boxes. Per box: the same object is often boxed again in the next frame, so the true range is somewhat wider","list":"SAMPLE100 J / K to step 2 1 0 97 to go 1 car 0.37 0757 F 2 car 0.26 06"}
+#39  size 200  →  {"panel":"ESTIMATE SO FAR 3 of 200 judged — not final Real objects without a label: 2 of 3 sampled boxes → about 21–94% of all 1,452. A sample estimate, not a count of all 1,452 boxes. Per box: the same object is often boxed again in the next frame, so the true range is somewhat wider","list":"SAMPLE200 J / K to step 2 1 0 197 to go 1 car 0.37 0757 F 2 car 0.26 0"}
+#39  size buttons  →  ["100 pressed=false (title: Use the first 100 boxes of the same drawn order — verdicts already given are kept)","200 pressed=true (title: The sample is the first 200 boxes of the drawn order)","300 pressed=false (title: Use the first 300 boxes of the same drawn order — verdicts already given are kept)"]
+#10  Esc inside the sample check: still in it?  →  true
+#10  scene before entering / on the last sample / after "Exit sample check"  →  ["scene-0916 7 / 10 ▾","scene-0061 1 / 10 ▾","scene-0061 1 / 10 ▾"]
+#10  after exit: header  →  AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Frame 34/39 · 113 detections Report yolov8n Precision 66% Recall 46%
+#--  page errors (E)  →  []

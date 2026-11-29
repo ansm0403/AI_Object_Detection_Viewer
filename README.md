@@ -181,7 +181,7 @@ nuScenes의 실측 3D 박스에만 동작하며, 3D가 추정값인 COCO에는 �
   객체 아님·기타, 여러 개 선택)와 메모를 붙일 수 있습니다. 같은 객체라도 박스는 프레임마다 따로
   그려진 것이므로 판정의 단위는 **(프레임, 객체)** 쌍입니다
 - **단축키와 대기열** — `A` `R` `U` 판정, `C` 판정 지우기, `J` `K` 이동, `1`~`6` 사유, `N` 다음 프레임,
-  `Z` 사진 전체 ↔ 확대. 승인·판단 불가는
+  `Z` 사진 전체 ↔ 확대, `Esc` 선택 풀기(표본 검수에서는 나가기). 승인·판단 불가는
   다음 미검수 박스로 자동 이동하고 반려는 사유를 고르도록 머뭅니다. 판정은 박스가 화면에 나온 지 0.4초가
   지나야 받습니다(연달아 누른 키가 보지 않은 박스를 승인하지 않도록). 목록은 장면 순서 / LiDAR 점 적은
   순 / 카메라별 / 판단 불가 먼저로 정렬할 수 있습니다
@@ -453,7 +453,7 @@ nuScenes의 공식 탐지 과제는 **3D 박스**를 대상으로 하고, 겹침
 | 2D 오버레이 | SVG (`viewBox` + `<rect>`) | bbox 좌표를 산술 없이 매핑, 브라우저가 스케일링 처리 |
 | 3D 데이터 | nuScenes-mini (+ MVP의 COCO val2017) | 화면은 실측 3D(nuScenes). MVP의 추정 3D(COCO)는 화면에서 숨기고 코드와 테스트로 남김 |
 | 데이터 파이프라인 | Python 3.13 (+ Pillow, 예측에는 ultralytics) | 오프라인 prep 스크립트가 nuScenes 관계형 테이블 → 장면별 정적 JSON으로 평탄화, `.pcd.bin` LiDAR를 `struct`로 디코드, 사진을 줄임 (devkit 미설치) |
-| 테스트 | Vitest | 순수 함수 / Zustand store / 셀렉터 / 좌표변환·투영 / 채점·표본·검색 단위 + 통합 테스트 **1,294개** (2026-11-29). 평가 숫자는 저장소의 실제 파일로 계산해 고정 |
+| 테스트 | Vitest | 순수 함수 / Zustand store / 셀렉터 / 좌표변환·투영 / 채점·표본·검색 단위 + 통합 테스트 **1,335개** (2026-11-30). 평가 숫자는 저장소의 실제 파일로 계산해 고정 |
 | 모노레포 | Nx 22.7 | 단일 워크스페이스에서 client/server 분리 (server는 현재 범위 외) |
 | 배포 | Vercel | Next.js 공식, GitHub 연동 자동 배포. 런타임 백엔드 없이 정적 서빙 유지 |
 
@@ -535,7 +535,7 @@ npm install
 npx nx dev ai_detection_viewer_client
 # → http://localhost:3000
 
-# 3. 테스트 (Vitest, 1,294개)
+# 3. 테스트 (Vitest, 1,335개)
 npx nx test ai_detection_viewer_client
 # 또는 앱 디렉토리에서
 cd apps/ai_detection_viewer_client && npm test

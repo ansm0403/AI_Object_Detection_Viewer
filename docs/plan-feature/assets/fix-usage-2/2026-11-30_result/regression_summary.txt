@@ -1,0 +1,54 @@
+full regression · production build on :3100 · started 2026-11-30 02:01:00 (clock of the shell)
+source: branch fix/usage-text-and-small-behaviors, base 62cb916, working tree with the changes of this round
+
+fix-usage-2/checks/a.js: 29 passed, 3 failed, exit 1, 106 s
+    FAIL  A-05 #3 Review: one button with "reset" in its text, and it is "Reset filters"  — ["Reset filters","↺ Reset view"]
+    FAIL  A-18 #3 Evaluate: the filter bar button is "Reset filters"  — ["Reset filters","↺ Reset view"]
+    FAIL  A-22 #3 Explore: the bar button is "Clear search"; no button reads just "Reset"  — ["Clear search","↺ Reset view"]
+fix-usage-2/checks/b.js: 32 passed, 0 failed, exit 0, 62 s
+fix-usage-2/checks/c.js: 32 passed, 0 failed, exit 0, 94 s
+fix-usage-2/checks/d.js: 32 passed, 0 failed, exit 0, 141 s
+fix-usage-2/checks/e.js: 37 passed, 0 failed, exit 0, 198 s
+fix-usage-2/checks/f.js: 14 passed, 0 failed, exit 0, 149 s
+fix-usage/checks/a.js: 41 passed, 0 failed, exit 0, 125 s
+fix-usage/checks/b.js: 26 passed, 0 failed, exit 0, 77 s
+fix-usage/checks/c.js: 50 passed, 0 failed, exit 0, 116 s
+fix-usage/checks/d.js: 39 passed, 0 failed, exit 0, 107 s
+fix-usage/checks/e.js: 13 passed, 0 failed, exit 0, 78 s
+hide-coco/checks/hide.js: 67 passed, 0 failed, exit 0, 134 s
+F8/checks/b.js: 142 passed, 0 failed, exit 0, 150 s
+F8/checks/c.js: 77 passed, 0 failed, exit 0, 221 s
+F8/checks/d.js: 85 passed, 0 failed, exit 0, 210 s
+F8/checks/e.js: 68 passed, 0 failed, exit 0, 207 s
+F8/checks/f.js: 52 passed, 0 failed, exit 0, 224 s
+F8/checks/f2.js: 14 passed, 0 failed, exit 0, 68 s
+F8/checks/g.js: 73 passed, 0 failed, exit 0, 495 s
+F8/checks/h.js: 34 passed, 0 failed, exit 0, 83 s
+F7.5/checks/b.js: 154 passed, 0 failed, exit 0, 68 s
+F7.5/checks/c.js: 72 passed, 0 failed, exit 0, 43 s
+F7.5/checks/d.js: 51 passed, 0 failed, exit 0, 36 s
+F7.5/checks/edge.js: 48 passed, 0 failed, exit 0, 192 s
+F7.5/checks/reg.js: 30 passed, 0 failed, exit 0, 68 s
+F7.5/checks/perf.js: 5 passed, 0 failed, exit 0, 34 s
+
+finished 2026-11-30 02:59:15
+
+---- after the batch (2026-11-30 03:02) ----
+totals of the batch: 26 scripts, 1317 passed, 3 failed.
+the 3 failures (fix-usage-2 a.js: A-05, A-18, A-22) were a script that had gone stale inside this session, not an app fault:
+bundle A checked "one button with 'reset' in its text" and bundle E added the 3D view's "Reset view". The app was not changed.
+expectations corrected (the three items now list both buttons), a.js re-run alone on the same build: 32 passed, 0 failed.
+
+final: new checks 179 / 179 (a 32, b 32, c 32, d 32, e 37, f 14)
+       earlier fix-usage checks 169 / 169 (a 41, b 26, c 50, d 39, e 13; 3 items of c and 4 of d need the user's own export
+       files as arguments and were skipped)
+       hide-coco 67 / 67
+       F8 545 / 545 (b 142, c 77, d 85, e 68, f 52, f2 14, g 73, h 34)
+       F7.5 360 / 360 (b 154, c 72, d 51, edge 48, reg 30, perf 5)
+unit tests 1,335 passed (run with no browser script running), tsc 0 errors, lint 0 errors / 19 warnings.
+
+earlier in the session (per bundle, on that bundle's build): see the "넘어가자" reports — first-run failures were
+bundle B 1 (card visibility measured with its padding; and two things the captures showed: "pers…", the squeezed dropdown),
+bundle C 1 (script: the title's innerText carries its count), bundle D 10 (all script: joined text, a regex, a wrong element),
+bundle E 4 + 1 (three app faults fixed: the camera button deselected, a model-box selection was not restored, the button over
+the name tag at 1024 px; two script lookups), edge f 2 (both app faults, fixed: Reset view during the glide; the camera on return).
