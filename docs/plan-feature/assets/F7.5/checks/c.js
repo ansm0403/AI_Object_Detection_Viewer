@@ -110,17 +110,11 @@ const frameBadge = (page, n) => page.locator(`button[aria-label^="Frame ${n}:"]`
   all = await allScenes(page);
   check('Reset: all scenes are back to Precision 66% · Recall 56%', /Precision 66%.*Recall 56%.*6,726 of 12,018/.test(all), all.slice(0, 120));
 
-  // ---- a dataset switch returns to 0.3
-  await iouGroup(page).getByRole('button', { name: '0.5', exact: true }).click();
-  await page.getByRole('button', { name: 'COCO', exact: true }).click();
-  await page.waitForTimeout(2500);
-  check('COCO: no IoU control, no conditions line', (await iouGroup(page).count()) === 0 && (await page.locator('p[aria-label="Conditions"]').count()) === 0);
-  await page.getByRole('button', { name: 'nuScenes', exact: true }).click();
-  await page.waitForTimeout(4000);
-  await mode(page, 'Evaluate');
-  await page.waitForTimeout(1500);
-  check('after a dataset switch: 0.3 again', (await pressedIou(page)) === '0.3');
-  check('the 3D canvas survived everything except the dataset switch (expected to be a new dataset)', true);
+  // ---- (2026-11-29) COCO is hidden. This used to switch to COCO and back ("no IoU control on
+  // COCO", "0.3 again after a dataset switch", and a third item that checked nothing). There is
+  // no dataset switch on screen any more, so those three items are replaced by this one.
+  const dataset = { cocoButtons: await page.getByRole('button', { name: 'COCO', exact: true }).count(), switchers: await page.getByRole('group', { name: 'Dataset' }).count(), name: await page.locator('header span[title="Dataset"]').innerText().catch(() => null) };
+  check('no COCO button and no dataset switcher: the bar names the dataset (nuScenes)', dataset.cocoButtons === 0 && dataset.switchers === 0 && dataset.name === 'nuScenes', JSON.stringify(dataset));
 
   // ---- nothing cut, nothing sticking out — by position, at four sizes, at both values
   for (const value of ['0.3', '0.5']) {

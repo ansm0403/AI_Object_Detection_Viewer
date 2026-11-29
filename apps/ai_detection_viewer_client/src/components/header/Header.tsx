@@ -9,8 +9,10 @@ type HeaderProps = {
   frameIndex: number;
   frameCount: number;
   detectionCount: number;
-  // (F2-A) Active dataset + switcher. COCO and nuScenes coexist; the switcher
-  // is an app-level mode, so it lives in the Header (not the per-frame Filters).
+  // (F2-A) Active dataset + switcher. The dataset is an app-level mode, so it
+  // lives in the Header (not the per-frame Filters). Since COCO was hidden only
+  // one dataset is offered and the bar shows its name instead of a switcher
+  // (see DATASETS below).
   datasetId: DatasetId;
   onSelectDataset: (id: DatasetId) => void;
   // (F2-A) Provenance of the current frame's 3D data, surfaced as an
@@ -35,8 +37,13 @@ type HeaderProps = {
   modeSwitch?: ReactNode;
 };
 
+// The datasets OFFERED in the bar. (2026-11-29) COCO — the MVP's estimated-3D
+// mode — is hidden: its parser, estimator, tests and sample data are all kept
+// and the page can still render it, but it is not listed, so nothing on screen
+// leads to it. With a single entry there is nothing to choose, and the bar
+// shows the dataset's name as plain text rather than a one-button control.
+// Listing `{ id: 'coco', label: 'COCO' }` here again brings the switcher back.
 const DATASETS: { id: DatasetId; label: string }[] = [
-  { id: 'coco', label: 'COCO' },
   { id: 'nuscenes', label: 'nuScenes' },
 ];
 
@@ -53,6 +60,7 @@ export function Header({
   onTogglePractice,
   modeSwitch,
 }: HeaderProps) {
+  const datasetLabel = DATASETS.find((d) => d.id === datasetId)?.label;
   const measured = source === 'nuscenes-measured';
   // Only render a badge when we know the provenance.
   const badge = practiceActive
@@ -97,7 +105,8 @@ export function Header({
             bar (measured at 1024px: wraps; at 1040px: wraps once the reviewed
             count has four digits). Of the things that could yield, only the
             name frees enough room for the widest case — every box reviewed plus
-            the "Not saved" warning (42px to spare at 1024px). Below lg the bar
+            the "Not saved" warning (42px to spare at 1024px; 119px since the
+            dataset switcher gave way to the dataset's name). Below lg the bar
             may wrap, so the name is shown again. The page title still carries it.
             (F8) On the practice set the badge is about 92px wider ("Practice ·
             labels modified"), and the bar wrapped at 1280–1320px: the name then
@@ -110,32 +119,42 @@ export function Header({
           AI Detection Viewer
         </span>
 
-        {/* Dataset switcher (segmented control). */}
-        <div
-          role="group"
-          aria-label="Dataset"
-          className="flex items-center rounded-md bg-zinc-800 p-0.5"
-        >
-          {DATASETS.map((d) => {
-            const active = d.id === datasetId;
-            return (
-              <button
-                key={d.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectDataset(d.id)}
-                className={[
-                  'px-2.5 py-1 text-xs rounded transition-colors',
-                  active
-                    ? 'bg-sky-500/20 text-sky-200 ring-1 ring-inset ring-sky-400/40'
-                    : 'text-zinc-400 hover:text-zinc-200',
-                ].join(' ')}
-              >
-                {d.label}
-              </button>
-            );
-          })}
-        </div>
+        {DATASETS.length > 1 ? (
+          // Dataset switcher (segmented control) — only when there is a choice.
+          <div
+            role="group"
+            aria-label="Dataset"
+            className="flex items-center rounded-md bg-zinc-800 p-0.5"
+          >
+            {DATASETS.map((d) => {
+              const active = d.id === datasetId;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelectDataset(d.id)}
+                  className={[
+                    'px-2.5 py-1 text-xs rounded transition-colors',
+                    active
+                      ? 'bg-sky-500/20 text-sky-200 ring-1 ring-inset ring-sky-400/40'
+                      : 'text-zinc-400 hover:text-zinc-200',
+                  ].join(' ')}
+                >
+                  {d.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          // One dataset: its name, not a control. It still says what the
+          // provenance badge next to it is about ("nuScenes · Measured").
+          datasetLabel && (
+            <span title="Dataset" className="text-xs font-medium text-zinc-300">
+              {datasetLabel}
+            </span>
+          )
+        )}
 
         {badge && (
           <span
@@ -180,8 +199,9 @@ export function Header({
         )}
       </div>
 
-      {/* (F3) The header is also shown while loading / on error so the dataset
-          switcher stays usable; there is no frame meta to show then. */}
+      {/* (F3) The header is also shown while loading / on error (so a dataset
+          switcher, when there is one, stays usable); there is no frame meta to
+          show then. */}
       {frameCount > 0 && (
         <div className="flex items-center flex-wrap gap-x-3.5 gap-y-1">
           <span className="text-xs text-zinc-400 tabular-nums">
