@@ -1,0 +1,18 @@
+f · http://localhost:3100 · 14 passed, 0 failed
+
+PASS  F-01 #4 "Reset view" pressed while the view is still gliding from a fast drag: it ends at the first view, not somewhere near it  — {"pos":[11.57,25.12,61.9],"target":[11.57,1.15,-1.21]} vs {"pos":[11.57,25.12,61.9],"target":[11.57,1.15,-1.21]}
+PASS  F-02 #4 a double click on "Reset view" is the same as one click (no error, the first view)  — {"pos":[11.57,25.12,61.9],"target":[11.57,1.15,-1.21]}
+PASS  F-03 #4 during playback: "Reset view" puts the camera back and the frames keep running  — frame 3 → 8 · [11.57,25.12,61.9]
+PASS  F-04 #15 during playback: Escape drops the selection and does not stop the playback  — {"selected":null,"frame":11}
+PASS  F-05 #15 a held Escape (auto-repeat) acts once: the repeats that arrive after a new selection do not drop it  — 6dafc154a9ef43ff8fd680620dc90433
+PASS  F-06 #15 Korean input method: Escape arrives as "Escape" and deselects  — null
+NOTE     … a press the input method swallows (key "Process") does not deselect — as with every key that is not a letter or a digit  — 6dafc1
+PASS  F-07 #15 Explore, a box selected, the condition form open: the first Escape closes the form (the name tag stays), the second drops the selection (the tag goes)  — car LIDAR · MEASURED 3D ↺ Reset view Dra | LIDAR · MEASURED 3D ↺ Reset view Drag · 
+PASS  F-08 #27 an edit shows the note in Evaluate; reverting the edit takes the note away  — original labels · your 1 box edit is not applied here → null
+PASS  F-09 #10 Escape pressed the moment the sample check opens: back on the same frame with the same row selected, no error  — {"sample":false,"frame":7,"same":true}
+PASS  F-10 no page error in this part  — []
+PASS  F-11 #33 the prediction files fail (HTTP 500): Evaluate shows its unavailable state, the slider (if shown) does not break on an unknown floor, no page error  — {"slider":{"min":"0","value":"0.25"},"header":"valuate Frame 1/41 · 40 boxes Report PREDICTIONS UNAVAILABLE","hint":"Esc · deselect"}
+PASS  F-12 the browser refuses storage: the top bar still reads "Reviewed 1 / 2424 · this scene … Not saved"; Escape deselects and leaves the sample check; no page error  —  Reviewed 1 / 2424 · this scene 0 rejected 0 unsure NOT SAVED Export ▼ · left: true · errors 0
+PASS  F-13 #21 two tabs: a box that tab A's filter hides is reviewed in tab B — tab A's "N hidden" drops by one without a reload, and its top bar counts it  — 5 to review · 35 hidden → 5 to review · 34 hidden · Reviewed 1 / 2424 · this scene 0 rejected 0 unsure
+PASS  F-14 390 px (stacked layout): no sideways page scroll in Review (also with the "outside" note and the "N hidden" count), Evaluate with a class filter, Explore with the longest value wording, the sample check  — review false/false/false · evaluate false · explore false · sample false · note inside
+NOTE     390 px: the "Selected box is outside …" note  — inside

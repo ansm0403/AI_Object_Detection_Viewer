@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReviewCounts } from '@/lib/review';
+import { describeProgress, type ReviewCounts } from '@/lib/review';
 
 type Props = {
   counts: ReviewCounts;
@@ -34,6 +34,14 @@ type Props = {
   rejectedEverywhere?: number;
 };
 
+// From which width "· this scene" is shown: the whole fixed layout. Measured on
+// the running app with the widest content the bar can hold (four-digit counts,
+// "88 edited", "Not saved"; real annotations and practice set) at 13 widths
+// from 1024 to 1536 px: one line everywhere, at least 54 px to spare
+// (`docs/plan-feature/assets/fix-usage-2/checks/a.js`, A-28 / A-29). Below lg
+// the bar wraps anyway and the words are in the tooltip.
+const SCOPE_FROM = 'lg:inline';
+
 /**
  * Overall review progress for the top bar (F4): reviewed / total across every
  * frame, a thin bar split by verdict, and the counts that need attention.
@@ -66,17 +74,25 @@ export function ReviewProgress({
       ? 'min-[1536px]:inline'
       : 'min-[1400px]:inline';
   const editedFrom = tight ? 'min-[1536px]:inline' : 'min-[1440px]:inline';
+  const scopeFrom = SCOPE_FROM;
 
   return (
     <div
       className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums"
       // The two counts below are hidden under 1280px (the top bar must stay on
       // one line); the tooltip keeps them reachable there.
-      title={`Reviewed boxes across all frames — ${counts.approved} approved, ${counts.rejected} rejected, ${counts.unsure} unsure${edited > 0 ? ` · ${edited} box${edited === 1 ? '' : 'es'} edited in this scene` : ''}`}
+      title={describeProgress(counts, edited)}
     >
       <span>
         Reviewed <span className="font-semibold text-zinc-100">{counts.reviewed}</span> /{' '}
         {counts.total}
+        {/* The denominator is the scene on screen, not all the data: the Export
+            menu next to it counts "all scenes" (usage finding #1). Shown when
+            the bar has the room for it — see SCOPE_FROM. */}
+        <span data-part="progress-scope" className={`hidden ${scopeFrom} text-zinc-500`}>
+          {' '}
+          · this scene
+        </span>
       </span>
       <span
         role="progressbar"

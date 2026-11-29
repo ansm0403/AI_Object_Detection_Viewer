@@ -9,6 +9,13 @@ type Props = {
   modelName?: string;
   /** Everything the two numbers depend on, for the tooltip. */
   basis?: string;
+  /**
+   * What the two numbers cover, in a word or two ("This scene"), shown before
+   * them. The report and the panel show the all-scenes numbers on the same
+   * screen (65.7% next to this bar's 77%), so the bar says which one it is
+   * (usage finding #37).
+   */
+  scope?: string;
 };
 
 /**
@@ -16,7 +23,7 @@ type Props = {
  * its overall Precision / Recall. It takes the place of the review progress;
  * the breakdown and the conditions are in the Evaluation panel.
  */
-export function EvaluationHeadline({ summary, status, modelName, basis }: Props) {
+export function EvaluationHeadline({ summary, status, modelName, basis, scope }: Props) {
   if (status === 'loading') {
     return <span className="text-xs text-zinc-500">Loading predictions…</span>;
   }
@@ -37,6 +44,7 @@ export function EvaluationHeadline({ summary, status, modelName, basis }: Props)
           {modelName}
         </span>
       )}
+      {scope && <span className="whitespace-nowrap text-zinc-300">{scope}</span>}
       <span>
         Precision{' '}
         <span className="font-semibold text-zinc-100">{formatPercent(summary.precision)}</span>

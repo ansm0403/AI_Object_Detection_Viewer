@@ -21,7 +21,7 @@ export {
   withVerdict,
   withoutReview,
 } from './records';
-export { countFrameReviews, summarizeProgress, verdictsOfFrame } from './progress';
+export { countFrameReviews, describeProgress, summarizeProgress, verdictsOfFrame } from './progress';
 export { WEAK_EVIDENCE_MAX_POINTS, evidenceLevel, isWeakEvidence } from './evidence';
 export type { EvidenceLevel } from './evidence';
 export { getReviewBlock } from './availability';
@@ -74,6 +74,11 @@ export type {
 export { SHORTCUT_KEYS, isTypingTarget, resolveShortcut } from './shortcuts';
 export { MIN_LOOK_MS, lookedLongEnough } from './look';
 export { resetWording } from './reset-text';
+export { queueDoneText, queueRemainingText } from './queue-text';
+export type { QueueCounts } from './queue-text';
+export { exportReach } from './export-text';
+export { escapeHint, escapeTarget } from './escape';
+export type { EscapeState, EscapeTarget } from './escape';
 export {
   REVIEW_IMPORT_FORMATS,
   parseReviewExport,

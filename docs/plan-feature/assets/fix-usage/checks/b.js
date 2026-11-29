@@ -48,7 +48,7 @@ const menuState = (page) => page.evaluate(() => {
   await s.mode('Evaluate');
   await page.locator('button[aria-label="Sample check"]').click(); await wait(4000);
   await page.keyboard.press('a'); await wait(1300);
-  await page.locator('button', { hasText: /^Exit sample check$/ }).click(); await wait(1000);
+  await page.locator('button', { hasText: /^Exit sample check/ }).click(); await wait(1000);
   await s.mode('Review');
   await s.scene('scene-1077');
   await s.rows().first().click(); await wait(600); await page.keyboard.press('a'); await wait(600);
@@ -64,7 +64,7 @@ const menuState = (page) => page.evaluate(() => {
   check('B-03 the delete item is named "Delete all reviews…" and shows "all scenes" before any click', m.lastLines.join(' | ') === 'Delete all reviews… | all scenes', m.lastLines.join(' | '));
   check('B-04 "Reset reviews" is gone from the menu', !/Reset reviews/.test(m.text));
   // (step C added "Import JSON…" between the downloads and the delete item: four items since then)
-  check('B-05 the other items: Download JSON, Download CSV, then Import JSON…; the delete item is last', m.items[0] === 'Download JSON for tools' && m.items[1] === 'Download CSV for spreadsheets' && m.items[2] === 'Import JSON… a file exported here' && m.items.length === 4, m.items.join(' / '));
+  check('B-05 the other items: Download JSON, Download CSV, then Import JSON…; the delete item is last', m.items[0] === 'Download JSON all 10 scenes · for tools' && m.items[1] === 'Download CSV all 10 scenes · for spreadsheets' && m.items[2] === 'Import JSON… a file exported here' && m.items.length === 4, m.items.join(' / '));
   check('B-06 the menu is 300 px wide, inside the window, nothing sticks out or is cut', m.width === 300 && m.inViewport && m.inside && m.cut.length === 0, { width: m.width, cut: m.cut });
   await s.shot('b45_1_menu');
 

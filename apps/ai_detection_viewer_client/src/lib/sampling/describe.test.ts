@@ -35,6 +35,15 @@ describe('wording of a sample result', () => {
     expect(describeProgress(summary(12, false))).toBe('12 of 100 judged — not final');
     expect(describeProgress(summary(100, true))).toBe('100 of 100 judged');
   });
+
+  it('a finished smaller sample inside a larger one is named, not called "not final" (finding #39)', () => {
+    const summary = (size: number, judged: number, completeFirst: number | null) =>
+      ({ size, judged, complete: judged === size, completeFirst }) as SampleSummary;
+    expect(describeProgress(summary(200, 100, 100))).toBe('100 of 200 judged · first 100 done');
+    expect(describeProgress(summary(300, 230, 200))).toBe('230 of 300 judged · first 200 done');
+    expect(describeProgress(summary(200, 100, null))).toBe('100 of 200 judged — not final');
+    expect(describeProgress(summary(200, 200, 100))).toBe('200 of 200 judged');
+  });
 });
 
 describe('sampleAvailability', () => {

@@ -71,6 +71,14 @@ export type SampleSummary = {
   estimates: Record<SampleVerdict, ShareEstimate | null>;
   /** Every item of the sample has a verdict. Until then the estimate is provisional. */
   complete: boolean;
+  /**
+   * The largest OFFERED size below `size` whose items all have a verdict, or
+   * `null`. The sizes are prefixes of one drawn order, so a finished sample of
+   * 100 looked at with the size set to 200 is "100 of 200" — which read as a
+   * half-done sample (usage finding #39). With this the screen can say that the
+   * first 100 are done.
+   */
+  completeFirst: number | null;
 };
 
 /**
@@ -82,15 +90,24 @@ export function summarizeSample(
   sample: readonly SampleKey[],
   records: ReviewMap,
   population: number,
+  sizes: readonly number[] = SAMPLE_SIZES,
 ): SampleSummary {
   const counts: Record<SampleVerdict, number> = { 'real-object': 0, 'model-wrong': 0, unclear: 0 };
   let judged = 0;
+  // How many items from the start are judged without a gap.
+  let judgedFromStart = 0;
+  let gap = false;
   for (const item of sample) {
     const verdict = verdictOfItem(records, item);
-    if (!verdict) continue;
+    if (!verdict) {
+      gap = true;
+      continue;
+    }
     counts[verdict] += 1;
     judged += 1;
+    if (!gap) judgedFromStart += 1;
   }
+  const smallerDone = sizes.filter((size) => size < sample.length && size <= judgedFromStart);
   return {
     population,
     size: sample.length,
@@ -102,6 +119,7 @@ export function summarizeSample(
       unclear: estimateShare(counts.unclear, judged, population),
     },
     complete: sample.length > 0 && judged === sample.length,
+    completeFirst: smallerDone.length > 0 ? Math.max(...smallerDone) : null,
   };
 }
 

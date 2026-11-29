@@ -23,6 +23,8 @@ type Props = {
   framesSearched: number;
   /** A block pinned above the scrolling area: what the selected model box / label is (model conditions). */
   pinned?: ReactNode;
+  /** Photos of the frame on screen: a model condition's value is added over them. */
+  framePhotos?: number;
 };
 
 /**
@@ -42,6 +44,7 @@ export function SearchPanel({
   scenesPending,
   framesSearched,
   pinned,
+  framePhotos,
 }: Props) {
   const usesModel = conditions.some((c) => c.kind === 'model');
   const usesTime = conditions.some((c) => c.kind === 'time');
@@ -86,7 +89,7 @@ export function SearchPanel({
                           ? ok
                             ? describeValue(condition, value)
                             : `not a ${describeValue(condition, value)}`
-                          : describeValue(condition, value)}
+                          : describeValue(condition, value, framePhotos)}
                         {condition.kind !== 'time' && (
                           <span className="ml-1.5 text-zinc-500 tabular-nums">(needs ≥ {condition.min})</span>
                         )}

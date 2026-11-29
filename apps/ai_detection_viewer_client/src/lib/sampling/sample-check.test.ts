@@ -44,6 +44,7 @@ describe('summarizeSample', () => {
   it('starts with nothing judged and no estimate', () => {
     const summary = summarizeSample(sample, {}, 1452);
     expect(summary).toMatchObject({ population: 1452, size: 5, judged: 0, complete: false });
+    expect(summary.completeFirst).toBeNull();
     expect(summary.counts).toEqual({ 'real-object': 0, 'model-wrong': 0, unclear: 0 });
     expect(summary.estimates['real-object']).toBeNull();
   });
@@ -140,5 +141,47 @@ describe('sampleSizeForRecords', () => {
   it('never exceeds the largest offered size', () => {
     expect(sampleSizeForRecords(order, judge({}, order[900], 'approved'))).toBe(100);
     expect(Math.max(...SAMPLE_SIZES)).toBe(300);
+  });
+});
+
+describe('summarizeSample · completeFirst (usage finding #39)', () => {
+  // Offered sizes 2 and 4 of a drawn order of five: a sample of 5 holds both.
+  const sizes = [2, 4];
+
+  it('names the largest offered size whose items are ALL judged, from the start', () => {
+    let records = judge({}, item(1), 'approved');
+    expect(summarizeSample(sample, records, 1452, sizes).completeFirst).toBeNull();
+    records = judge(records, item(2), 'rejected');
+    expect(summarizeSample(sample, records, 1452, sizes).completeFirst).toBe(2);
+    records = judge(records, item(3), 'approved');
+    records = judge(records, item(4), 'unsure');
+    expect(summarizeSample(sample, records, 1452, sizes).completeFirst).toBe(4);
+  });
+
+  it('a gap breaks it: four verdicts that are not the first four are not "the first 4 done"', () => {
+    let records = judge({}, item(1), 'approved');
+    records = judge(records, item(2), 'approved');
+    records = judge(records, item(4), 'approved');
+    records = judge(records, item(5), 'approved');
+    const summary = summarizeSample(sample, records, 1452, sizes);
+    expect(summary.judged).toBe(4);
+    expect(summary.completeFirst).toBe(2);
+  });
+
+  it('is null for the sample itself: a finished sample is `complete`, not "first N done"', () => {
+    let records: ReviewMap = {};
+    for (const key of sample.slice(0, 4)) records = judge(records, key, 'approved');
+    const exactlyFour = summarizeSample(sample.slice(0, 4), records, 1452, sizes);
+    expect(exactlyFour.complete).toBe(true);
+    expect(exactlyFour.completeFirst).toBe(2);
+    expect(summarizeSample(sample.slice(0, 2), records, 1452, sizes).completeFirst).toBeNull();
+  });
+
+  it('uses the offered sizes of the app by default (100 / 200 / 300)', () => {
+    const big = Array.from({ length: 200 }, (_, i) => item(i + 1));
+    let records: ReviewMap = {};
+    for (const key of big.slice(0, 100)) records = judge(records, key, 'approved');
+    const summary = summarizeSample(big, records, 1452);
+    expect(summary).toMatchObject({ size: 200, judged: 100, complete: false, completeFirst: 100 });
   });
 });

@@ -12,6 +12,9 @@ const KIND_LABELS: Record<PracticeErrorKind, string> = {
   class: 'class',
 };
 
+// The name at the start of each score row; a fixed width so the two rows align.
+const SCORE_ROW_LABEL = 'w-[4.25rem] shrink-0 text-[11px] text-zinc-400';
+
 type Props = {
   /** Score of the current frame. */
   frameScore: PracticeScore;
@@ -62,21 +65,41 @@ export function PracticeScoreCard({
           {revealed ? 'Hide answers' : 'Reveal answers'}
         </button>
       </div>
-      <dl className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-zinc-400 tabular-nums">
-        <Stat label="Found" title="Planted errors you rejected">
-          {frameScore.found} / {frameScore.planted}
-        </Stat>
-        <Stat label="Missed" title="Planted errors you approved">
-          {frameScore.missed}
-        </Stat>
-        <Stat label="False alarms" title="Boxes you rejected that were not planted errors">
-          {frameScore.falseAlarms}
-        </Stat>
-      </dl>
-      <p className="mt-1 text-[11px] text-zinc-500 tabular-nums">
-        This frame · all frames {overallScore.found} / {overallScore.planted} found
-        {overallScore.found > 0 && ` (${overallScore.foundWithReason} with the matching reason)`}
-      </p>
+      {/* Two rows, each named for what it counts. They used to be three numbers
+          followed by "This frame · all frames 0 / 242 found", which read as one
+          sentence (usage finding #22). */}
+      <div className="flex flex-col gap-y-0.5 text-xs text-zinc-400 tabular-nums">
+        <div data-part="score-frame" className="flex items-baseline gap-x-3">
+          <span className={SCORE_ROW_LABEL}>This frame</span>
+          <dl className="flex flex-wrap gap-x-4 gap-y-0.5">
+            <Stat label="Found" title="Planted errors of this frame that you rejected">
+              {frameScore.found} / {frameScore.planted}
+            </Stat>
+            <Stat label="Missed" title="Planted errors of this frame that you approved">
+              {frameScore.missed}
+            </Stat>
+            <Stat
+              label="False alarms"
+              title="Boxes of this frame you rejected that were not planted errors"
+            >
+              {frameScore.falseAlarms}
+            </Stat>
+          </dl>
+        </div>
+        <div data-part="score-scene" className="flex items-baseline gap-x-3">
+          <span className={SCORE_ROW_LABEL}>All frames</span>
+          <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
+            <Stat label="Found" title="Planted errors you rejected, in every frame of this scene">
+              {overallScore.found} / {overallScore.planted}
+            </Stat>
+          </dl>
+          {overallScore.found > 0 && (
+            <span className="text-[11px] text-zinc-500">
+              {overallScore.foundWithReason} with the matching reason
+            </span>
+          )}
+        </div>
+      </div>
       <p className="mt-0.5 text-[11px] text-zinc-600">
         LiDAR and visibility values still describe the original labels.
       </p>

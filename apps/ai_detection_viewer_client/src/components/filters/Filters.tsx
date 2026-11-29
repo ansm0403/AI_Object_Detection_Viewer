@@ -26,6 +26,8 @@ type Props = {
   // to the plain confidence filter, so the COCO bar is unchanged.
   thresholdLabel?: string;
   thresholdTitle?: string;
+  /** The lowest value of the threshold slider (default 0). */
+  thresholdMin?: number;
   /** The threshold's resting value — what Reset returns to and compares with. */
   defaultThreshold?: number;
   /** (F5) What the count on the right counts: "40/40 visible" (default) or "26/26 results". */
@@ -56,6 +58,7 @@ export function Filters({
   filterMode,
   thresholdLabel,
   thresholdTitle,
+  thresholdMin,
   defaultThreshold = 0,
   countNoun = 'visible',
   maxDistance,
@@ -93,6 +96,7 @@ export function Filters({
             onChange={onChangeThreshold}
             label={thresholdLabel}
             title={thresholdTitle}
+            min={thresholdMin}
           />
         )}
       </div>
@@ -124,9 +128,12 @@ export function Filters({
           type="button"
           onClick={onReset}
           disabled={isDefault}
-          className="text-xs px-2 py-0.5 rounded border border-zinc-800 text-zinc-400 hover:border-sky-400/40 hover:text-zinc-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="text-xs px-2 py-0.5 rounded border border-zinc-800 text-zinc-400 whitespace-nowrap hover:border-sky-400/40 hover:text-zinc-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Reset
+          {/* Named for what it resets: the timeline has its own button ("First
+              frame") and Explore's bar clears a search — three different things
+              used to share the one word "Reset" (usage finding #3). */}
+          Reset filters
         </button>
       </div>
     </div>

@@ -160,7 +160,9 @@ export function Timeline({
               {/* Monochrome glyph (U+21BA) to match the ◎ / ▶ transport
                   buttons — ⏮ rendered as a color emoji and stood out. */}
               <span aria-hidden="true">↺</span>
-              Reset
+              {/* Says where it goes: it stops playback and shows frame 1. It
+                  does not touch the filters or the 3D view (usage finding #3). */}
+              First frame
             </button>
           )}
         </div>

@@ -244,6 +244,18 @@ describe('describing conditions', () => {
     expect(describeValue(PEOPLE_20M, 20)).toBe('20 person within 20 m');
     expect(describeValue({ kind: 'model', what: 'missed', min: 15 }, null)).toBe('not evaluated');
     expect(describeValue({ kind: 'time', night: true }, 1)).toBe('night scene');
+    // (usage finding #43) A model condition's value is a sum over the photos, and says so.
+    const missed = { kind: 'model', what: 'missed', min: 15 } as const;
+    expect(describeValue(missed, 23, 6)).toBe('23 labels missed, added over the 6 photos');
+    expect(describeValue(missed, 1, 6)).toBe('1 label missed, added over the 6 photos');
+    expect(describeValue(missed, 23)).toBe('23 labels missed, added over the frame’s photos');
+    expect(describeValue(missed, 4, 1)).toBe('4 labels missed in the photo');
+    expect(describeValue({ kind: 'model', what: 'false-alarm', min: 1 }, 5, 6)).toBe(
+      '5 false alarms, added over the 6 photos',
+    );
+    expect(describeValue({ kind: 'model', what: 'unlabelled', min: 3 }, 3, 6)).toBe(
+      '3 false alarms with no label nearby, added over the 6 photos',
+    );
   });
 });
 

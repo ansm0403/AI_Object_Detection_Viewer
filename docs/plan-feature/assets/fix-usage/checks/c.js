@@ -56,7 +56,7 @@ fs.mkdirSync(TMP, { recursive: true });
   // ---- the menu item
   await menuBtn.click(); await wait(300);
   const items = await page.evaluate(() => [...document.querySelectorAll('[role="menu"] button')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
-  check('C-01 the menu has "Import JSON…" between the downloads and the delete item', items.join(' / ') === 'Download JSON for tools / Download CSV for spreadsheets / Import JSON… a file exported here / Delete all reviews… all scenes', items.join(' / '));
+  check('C-01 the menu has "Import JSON…" between the downloads and the delete item', items.join(' / ') === 'Download JSON all 10 scenes · for tools / Download CSV all 10 scenes · for spreadsheets / Import JSON… a file exported here / Delete all reviews… all scenes', items.join(' / '));
   const menuFit = await page.evaluate(() => { const m = document.querySelector('[role="menu"]'); const r = m.getBoundingClientRect(); return { w: Math.round(r.width), cut: [...m.querySelectorAll('span, p, button')].filter((el) => el.scrollWidth > el.clientWidth + 1).length }; });
   check('C-02 the menu is still 300 px wide and nothing in it is cut', menuFit.w === 300 && menuFit.cut === 0, menuFit);
   await s.shot('c44_1_menu');
@@ -99,7 +99,7 @@ fs.mkdirSync(TMP, { recursive: true });
   const h1 = await header();
   check('C-20 the screen shows them at once (scene-1077: Reviewed 1 / 909)', /Reviewed 1 \/ 909/.test(h1), h1);
   await s.load();
-  check('C-21 …and they are still there after a reload (scene-0916: Reviewed 3 / 2424 · 1 rejected · 1 unsure · 1 edited)', /Reviewed 3 \/ 2424 1 rejected 1 unsure 1 edited/.test(await header()) && (await real()) === ORIGINAL, await header());
+  check('C-21 …and they are still there after a reload (scene-0916: Reviewed 3 / 2424 · 1 rejected · 1 unsure · 1 edited)', /Reviewed 3 \/ 2424 · this scene 1 rejected 1 unsure 1 edited/.test(await header()) && (await real()) === ORIGINAL, await header());
 
   // ---- add vs replace when both sides have something
   await verdict('34daad', 'u'); // was approved in the file
@@ -197,7 +197,7 @@ fs.mkdirSync(TMP, { recursive: true });
     await e.dialogButton('Import').click(); await e.wait(500);
     const sc = await e.scopes();
     const head = (await e.text('header', 400)).replace(/^.*Practice /, '');
-    check('C-44 …and the whole file arrives: 4 reviews, 1 edit; the top bar shows scene-0916\'s 3 and "1 edited"', sc.reviews.nuscenes === 4 && sc.edits.nuscenes === 1 && (await e.scopeJson(REVIEW_KEY, 'reviews', 'nuscenes')) === ORIGINAL && /Reviewed 3 \/ 2424 1 rejected 1 unsure 1 edited/.test(head), head);
+    check('C-44 …and the whole file arrives: 4 reviews, 1 edit; the top bar shows scene-0916\'s 3 and "1 edited"', sc.reviews.nuscenes === 4 && sc.edits.nuscenes === 1 && (await e.scopeJson(REVIEW_KEY, 'reviews', 'nuscenes')) === ORIGINAL && /Reviewed 3 \/ 2424 · this scene 1 rejected 1 unsure 1 edited/.test(head), head);
     await e.dialogButton('Close').last().click(); await e.wait(300);
     await e.row('e2878e').click(); await e.wait(700);
     const rowText = await e.page.evaluate(() => document.querySelector('section[aria-label="Objects"] li[data-selected="true"]').innerText.replace(/\s+/g, ' '));

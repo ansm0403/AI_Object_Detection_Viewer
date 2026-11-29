@@ -39,7 +39,7 @@ const frameBadge = (page, n) => page.locator(`button[aria-label^="Frame ${n}:"]`
   let all = await allScenes(page);
   check('default: all scenes Precision 66% · Recall 56%, 6,726 of 12,018', /Precision 66%.*Recall 56%.*6,726 of 12,018/.test(all), all.slice(0, 160));
   check('default: day 64% 5,711/8,916 · night 33% 1,015/3,102', /Day .*64% 5,711\/8,916/.test(all) && /Night .*33% 1,015\/3,102/.test(all), all.slice(-420, -260));
-  check('default: Reset is disabled (everything is at rest)', await page.getByRole('button', { name: 'Reset', exact: true }).first().isDisabled());
+  check('default: Reset is disabled (everything is at rest)', await page.getByRole('button', { name: 'Reset filters', exact: true }).first().isDisabled());
 
   // ---- the conditions line
   const cond = (await conditions(page)).replace(/\s+/g, ' ');
@@ -67,7 +67,7 @@ const frameBadge = (page, n) => page.locator(`button[aria-label^="Frame ${n}:"]`
   await page.screenshot({ path: path.join(SHOTS, 'c3_iou05_all_scenes.png') });
   const notes = await text(page, DETAILS);
   check('0.5: the notes say "IoU ≥ 0.5" and why 0.5 is strict here', /overlapping the label with IoU ≥ 0\.5/.test(notes) && /usual benchmark value/.test(notes));
-  check('0.5: Reset is enabled', !(await page.getByRole('button', { name: 'Reset', exact: true }).first().isDisabled()));
+  check('0.5: Reset is enabled', !(await page.getByRole('button', { name: 'Reset filters', exact: true }).first().isDisabled()));
   check('the 3D canvas was not re-created by the IoU change', await canvasKept());
 
   // a missed label at 0.5 explains itself with the threshold in effect
@@ -104,7 +104,7 @@ const frameBadge = (page, n) => page.locator(`button[aria-label^="Frame ${n}:"]`
   check('after the sample check: 0.5 is still chosen', (await pressedIou(page)) === '0.5');
 
   // ---- Reset returns to 0.3
-  await page.getByRole('button', { name: 'Reset', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Reset filters', exact: true }).first().click();
   await page.waitForTimeout(900);
   check('Reset: back to 0.3', (await pressedIou(page)) === '0.3');
   all = await allScenes(page);

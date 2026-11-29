@@ -1,0 +1,36 @@
+d · http://localhost:3100 · 32 passed, 0 failed
+
+PASS  D-01 #12 Explore's list is "Matches 404"; Evaluate's keeps "Results N" — two names for two kinds of list  — MATCHES404 · RESULTS13
+PASS  D-02 #40 both lists say "J / K to step" (Explore used to say "K / J")  — J / K to step · J / K to step
+PASS  D-03 #40 … and the keys do that: J opens the next frame of the list, K the one before  — frame 1 → J scene-0916 #2 → J #3 → K #2
+PASS  D-04 #9 no condition on screen: a preset's tooltip is what it searches for, nothing more  — At least 5 pedestrians within 20 m of the car
+PASS  D-05 #41 the form opens on "Objects of a class" with its three fields  — {"kind":"Objects of a class","fields":["Count","Class","Within (m)","At least"],"cls":"person","inputs":["20","5"]}
+PASS  D-06 #41 after adding "night scene" it opens on "Objects of a class" again (it used to open on the night kind, with one field)  — {"kind":"Objects of a class","fields":["Count","Class","Within (m)","At least"],"cls":"person","inputs":["20","5"]}
+PASS  D-07 #41 the class and the numbers of the last condition are kept (they are what changes between two similar conditions)  — {"kind":"Objects of a class","fields":["Count","Class","Within (m)","At least"],"cls":"car","inputs":["30","2"]}
+PASS  D-08 #41 a kind chosen and then abandoned (Esc) is not remembered either  — Objects of a class
+PASS  D-09 #9 two conditions on screen ("night scene", "car within 30 m ≥ 2"): the tooltip says a click replaces them  — night scene × AND car within 30 m ≥ 2 × | At least 5 pedestrians within 20 m of the car. Click: replaces the 2 conditions on screen.
+PASS  D-10 #9 (as before) the click replaced them — and the active preset's tooltip now says what a second click does  — person within 20 m ≥ 5 × | At least 5 pedestrians within 20 m of the car. Click again: clear the search.
+PASS  D-11 #9 the other presets say they would replace the one condition  — Frames of scenes described as night scenes. Click: replaces the condition on screen.
+PASS  D-12 #9 (as before) the second click cleared the search
+PASS  D-13 #43 "Model missed ≥ 15", scene-0916 frame 1: the panel says "23 labels missed, added over the 6 photos (needs ≥ 15)"  — 23 labels missed, added over the 6 photos (needs ≥ 15)
+PASS  D-14 #43 … on one line, inside the panel, not cut; the chip keeps its short name  — 16px · model missed ≥ 15 ×
+PASS  D-15 #43 a row of the list shows the number and its tooltip says what it adds up  — 27 | 27 labels missed, added over the frame’s photos
+PASS  D-16 #43 the same number is Evaluate's "Frame 1 … missed" for the six photos  — Frame 1 23 missed
+PASS  D-17 #43 the longest wording ("N false alarms with no label nearby, added over the 6 photos") stays inside the panel and is not cut (it may take two lines)  — 1 false alarm with no label nearby, added over the 6 photos (needs ≥ 3) · 32px
+PASS  D-18 #43 a condition about boxes is worded as before ("N person within 20 m")  — 4 person within 20 m (needs ≥ 5)
+PASS  D-19 no page error (Explore)  — []
+PASS  D-20 #39 three verdicts: "3 of 100 judged — not final", and at size 200 "3 of 200 judged — not final" (nothing is finished)  — 3 of 100 judged — not final | 3 of 200 judged — not final
+PASS  D-21 #39 the judged file of the repository (100 verdicts) was read, not changed
+PASS  D-22 #39 all 100 judged: "100 of 100 judged"  — 100 of 100 judged
+PASS  D-23 #39 the same verdicts at size 200: "100 of 200 judged · first 100 done" (it used to say "— not final")  — 100 of 200 judged · first 100 done · 17px
+PASS  D-24 #39 … and at 300: "100 of 300 judged · first 100 done"  — 100 of 300 judged · first 100 done
+PASS  D-25 #39 one of the first hundred cleared: "99 of 200 judged — not final" (the first 100 are no longer done)  — 99 of 200 judged — not final
+PASS  D-26 #39 judged again: back to "100 of 200 judged · first 100 done"  — 100 of 200 judged · first 100 done
+PASS  D-27 no page error (sample check)  — []
+PASS  D-28 1280px Explore: the title line ("Matches N · n of 10 scenes") and the Order line with "J / K to step" are one line each; the longest value wording is inside the panel  — {"head":"MATCHES189 9 of 10 scenes","headHeight":32,"orderHeight":32,"hint":"J / K to step","value":"1 false alarm with no label nearby, added over the 6 photos (needs ≥ 3)","valueLines":2,"valueInside":true,"sideways":false}
+NOTE     1280px: the longest value wording takes  — 2 line(s)
+PASS  D-30 1280px sample check: "ESTIMATE SO FAR 100 of 200 judged · first 100 done" is one line, not cut  — {"text":"ESTIMATE SO FAR 100 of 200 judged · first 100 done","height":17,"cut":false}
+PASS  D-29 1024px Explore: the title line ("Matches N · n of 10 scenes") and the Order line with "J / K to step" are one line each; the longest value wording is inside the panel  — {"head":"MATCHES189 9 of 10 scenes","headHeight":32,"orderHeight":32,"hint":"J / K to step","value":"1 false alarm with no label nearby, added over the 6 photos (needs ≥ 3)","valueLines":2,"valueInside":true,"sideways":false}
+NOTE     1024px: the longest value wording takes  — 2 line(s)
+PASS  D-31 1024px sample check: "ESTIMATE SO FAR 100 of 200 judged · first 100 done" is one line, not cut  — {"text":"ESTIMATE SO FAR 100 of 200 judged · first 100 done","height":17,"cut":false}
+PASS  D-32 the judged file is still byte-identical at the end

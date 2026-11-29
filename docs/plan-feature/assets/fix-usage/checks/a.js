@@ -77,7 +77,7 @@ const { REPO, SEL, REVIEW_KEY, PRACTICE_KEY, check, note, finish, launch, open, 
     await s.frame(3); await wait(900);
     await page.locator(`${SEL.frames} button`, { hasText: /Follow/ }).click(); await wait(400);
     await page.locator(`${SEL.frames} button`, { hasText: /Follow/ }).click(); await wait(400);
-    await page.locator(`${SEL.frames} button`, { hasText: /Reset$/ }).click(); await wait(900);
+    await page.locator(`${SEL.frames} button`, { hasText: /First frame$/ }).click(); await wait(900);
     await s.rows().nth(2).click(); await wait(600);
     await page.keyboard.press('z'); await wait(300); await page.keyboard.press('z'); await wait(300);
     await page.keyboard.press(']'); await wait(400); await page.keyboard.press('['); await wait(400);
@@ -238,7 +238,7 @@ const { REPO, SEL, REVIEW_KEY, PRACTICE_KEY, check, note, finish, launch, open, 
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 160, box.y + box.height / 2 + 40, { steps: 8 }); await page.mouse.up(); await wait(2500);
     const c1 = await cam();
     await s.frame(5); await wait(900);
-    await page.locator(`${SEL.frames} button`, { hasText: /Reset$/ }).click(); await wait(2500);
+    await page.locator(`${SEL.frames} button`, { hasText: /First frame$/ }).click(); await wait(2500);
     const c2 = await cam();
     const near = (a, b) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= 0.2);
     check('doc-1 (app) the timeline Reset goes to frame 1 and leaves the 3D camera where it was', !near(c0, c1) && near(c1, c2) && /Frame 1\//.test(await s.text('header', 400)), { start: c0, turned: c1, afterReset: c2 });

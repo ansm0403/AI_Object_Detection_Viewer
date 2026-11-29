@@ -4,7 +4,7 @@ import { parseNuScenes, parseSceneCatalog } from '@/lib/nuscenes';
 import { readPublicJson } from '@/lib/nuscenes/test-helpers';
 import type { Detection3D, Frame } from '@/lib/types';
 import { conditionBoxIds, type SearchCondition } from './conditions';
-import { SEARCH_PRESETS, searchScenes, sortHits, stepHit, type SearchScene } from './search';
+import { SEARCH_PRESETS, presetTitle, searchScenes, sortHits, stepHit, type SearchScene } from './search';
 
 const box = (id: string, cls: string, metres: number): Detection3D => ({
   id,
@@ -203,5 +203,28 @@ describe('search over the shipped scenes (the numbers the design doc measured)',
       expect(result.hits.length, preset.id).toBeGreaterThan(0);
       expect(result.hits.length, preset.id).toBeLessThan(404);
     }
+  });
+});
+
+describe('presetTitle (usage finding #9)', () => {
+  const crowded = SEARCH_PRESETS[0];
+
+  it('with nothing on screen it is just what the preset searches for', () => {
+    expect(presetTitle(crowded, { active: false, conditionsOnScreen: 0 })).toBe(crowded.hint);
+  });
+
+  it('with conditions on screen it says a click REPLACES them', () => {
+    expect(presetTitle(crowded, { active: false, conditionsOnScreen: 1 })).toBe(
+      `${crowded.hint}. Click: replaces the condition on screen.`,
+    );
+    expect(presetTitle(crowded, { active: false, conditionsOnScreen: 3 })).toBe(
+      `${crowded.hint}. Click: replaces the 3 conditions on screen.`,
+    );
+  });
+
+  it('on the active preset it says a second click clears the search', () => {
+    expect(presetTitle(crowded, { active: true, conditionsOnScreen: 1 })).toBe(
+      `${crowded.hint}. Click again: clear the search.`,
+    );
   });
 });

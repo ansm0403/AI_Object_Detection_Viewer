@@ -177,7 +177,11 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     // narrower. Every width above reads 78 px more (1024:219 1279:474 1280:134 1300:154 1320:174
     // 1400:254 1440:294 1536:390), so the three pinned values are step D's plus 78. The point of the
     // item is unchanged: making the count a button did not cost the bar any room.
-    check('F2 · the room left is what step D measured with the count as plain text (one digit: "4 rejected" vs "1 rejected"), plus the 78 px the hidden dataset switcher freed — 134 px at 1280, 390 px at 1536', out.includes('1280:134') && out.includes('1536:390') && out.includes('1024:219(hidden)'), out.join(' '));
+    // (2026-11-29, usage findings #1 / #2) The bar now says "Reviewed n / N · this scene" (66 px more, at
+    // every width of the fixed layout) and "40 boxes" instead of "40 detections" (25 px less, from
+    // 1280 px, where the box count is shown). So below 1280 px every value reads 66 px less and from
+    // 1280 px 41 px less: 1024:153 1279:408 1280:93 1300:113 1320:133 1400:213 1440:253 1536:349.
+    check('F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280) — 93 px at 1280, 349 px at 1536', out.includes('1280:93') && out.includes('1536:349') && out.includes('1024:153(hidden)'), out.join(' '));
     await context.close();
   }
 

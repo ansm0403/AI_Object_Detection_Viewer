@@ -1,6 +1,6 @@
 'use client';
 
-import { QUEUE_ORDERS, type QueueOrder } from '@/lib/review';
+import { QUEUE_ORDERS, queueRemainingText, type QueueOrder } from '@/lib/review';
 
 const ORDER_LABELS: Record<QueueOrder, string> = {
   scene: 'Scene order',
@@ -16,18 +16,29 @@ type Props = {
   onChangeOrder: (order: QueueOrder) => void;
   /** Unreviewed boxes left in the queue (the filtered, ordered list). */
   remaining: number;
+  /**
+   * Unreviewed boxes of the frame that the filters hide. With any, the count
+   * says so: "0 to review" alone read as "this frame is done" (finding #21).
+   */
+  hiddenInFrame?: number;
 };
 
 /**
  * The thin bar under the object-list title (F4): how the list — and with it
  * the review queue walked by J / K — is ordered, and how many boxes are left.
  */
-export function QueueBar({ order, onChangeOrder, remaining }: Props) {
+export function QueueBar({ order, onChangeOrder, remaining, hiddenInFrame = 0 }: Props) {
+  const wording = queueRemainingText({ remaining, hiddenInFrame });
   return (
     <div className="shrink-0 flex items-center justify-between gap-2 h-7 px-3 border-b border-zinc-800 text-[11px] text-zinc-500">
       <label className="flex items-center gap-1.5 min-w-0">
-        Order
+        {/* Below 1400px the list column is 240px: with the "N hidden" part the
+            count is twice as long, and the word gives its 36px to the dropdown
+            (measured: the dropdown fell to 55px and read "Scene"). The options
+            name themselves ("Scene order", "By camera"). */}
+        <span className={wording.hidden ? 'hidden min-[1400px]:inline' : undefined}>Order</span>
         <select
+          aria-label="Order"
           value={order}
           onChange={(e) => {
             onChangeOrder(e.target.value as QueueOrder);
@@ -44,8 +55,14 @@ export function QueueBar({ order, onChangeOrder, remaining }: Props) {
           ))}
         </select>
       </label>
-      <span className="shrink-0 tabular-nums" title="Unreviewed boxes in this list (after filters)">
-        {remaining} to review
+      <span className="shrink-0 tabular-nums" title={wording.title}>
+        {wording.text}
+        {wording.hidden && (
+          <span data-part="queue-hidden" className="text-amber-300/90">
+            {' '}
+            · {wording.hidden}
+          </span>
+        )}
       </span>
     </div>
   );

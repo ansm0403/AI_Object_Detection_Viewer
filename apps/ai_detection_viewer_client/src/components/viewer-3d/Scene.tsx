@@ -33,6 +33,10 @@ type Props = {
   // CHANGES (a different scene), see `CameraPlacement`.
   cameraPosition?: readonly [number, number, number];
   placementKey?: string;
+  // (usage finding #4) A counter the "Reset view" button bumps: when it changes
+  // the camera goes back to `cameraPosition` and looks at `target` again,
+  // although the framing (`placementKey`) is the same.
+  viewResetKey?: number;
 };
 
 // Roughly the midpoint of MIN_Z..MAX_Z in bbox-estimator.ts. Both the camera
@@ -56,6 +60,7 @@ export function Scene({
   boxColors,
   cameraPosition,
   placementKey,
+  viewResetKey = 0,
 }: Props) {
   const visibleDetections3D = visibleIds
     ? frame.detections3D.filter((d) => visibleIds.has(d.id))
@@ -143,7 +148,12 @@ export function Scene({
       })}
 
       {cameraPosition && (
-        <CameraPlacement position={cameraPosition} placementKey={placementKey} />
+        <CameraPlacement
+          position={cameraPosition}
+          placementKey={placementKey}
+          target={target}
+          resetKey={viewResetKey}
+        />
       )}
       <OrbitControls
         target={target}
@@ -174,22 +184,54 @@ export function Scene({
 function CameraPlacement({
   position,
   placementKey,
+  target,
+  resetKey,
 }: {
   position: readonly [number, number, number];
   placementKey: string | undefined;
+  /** Where the view looks (the framing's target, or the followed box). */
+  target: readonly [number, number, number];
+  /** Bumped by "Reset view": put the camera back although the framing is the same. */
+  resetKey: number;
 }) {
   const camera = useThree((state) => state.camera);
-  const controls = useThree((state) => state.controls) as { update?: () => void } | null;
+  const controls = useThree((state) => state.controls) as {
+    update?: () => void;
+    target?: { set: (x: number, y: number, z: number) => void };
+    enableDamping?: boolean;
+  } | null;
   const invalidate = useThree((state) => state.invalidate);
   const applied = useRef(placementKey);
+  const appliedReset = useRef(resetKey);
   const [x, y, z] = position;
+  const [tx, ty, tz] = target;
   useEffect(() => {
-    if (applied.current === placementKey) return;
+    const newFraming = applied.current !== placementKey;
+    const reset = appliedReset.current !== resetKey;
+    if (!newFraming && !reset) return;
     applied.current = placementKey;
+    appliedReset.current = resetKey;
+    // First let go of what is left of the last drag. With damping the controls
+    // apply a drag over many frames: right after a fast drag most of its
+    // rotation is still pending, and it would be applied to the position set
+    // below — "Reset view" pressed while the view was still gliding ended where
+    // the drag had been heading, as if nothing had been pressed (Edge case of
+    // the second usage-fix round, measured). One update with damping off
+    // applies the remainder at once and clears it.
+    if (controls && controls.enableDamping) {
+      controls.enableDamping = false;
+      controls.update?.();
+      controls.enableDamping = true;
+    }
     camera.position.set(x, y, z);
+    // (usage finding #4) "Reset view" must also undo a PAN. Orbiting and
+    // zooming move the camera, which the line above puts back; panning moves
+    // the point the controls look at, and that point only follows the `target`
+    // prop when the prop changes — it has not, so it is set by hand.
+    if (reset) controls?.target?.set(tx, ty, tz);
     controls?.update?.();
     invalidate();
-  }, [placementKey, x, y, z, camera, controls, invalidate]);
+  }, [placementKey, resetKey, x, y, z, tx, ty, tz, camera, controls, invalidate]);
   return null;
 }
 

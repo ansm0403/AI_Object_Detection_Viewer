@@ -30,7 +30,7 @@ const overlap = (value: number): string => `IoU ${value.toFixed(2)}`;
 const VIEW_WORD = { found: 'found', missed: 'missed', 'not-scored': 'not scored' } as const;
 
 /**
- * (F6) What the OTHER cameras made of the same object, e.g. "other camera: F
+ * (F6) What the OTHER cameras made of the same object, e.g. "same object in F:
  * missed" — or `null` when no other camera has a result for it.
  *
  * An object in the overlap of two cameras is scored once per photo, and the
@@ -45,9 +45,48 @@ export function describeOtherViews(
   const others = (outcome?.views ?? []).filter((view) => view.camera !== camera);
   if (others.length === 0) return null;
   const list = others
-    .map((view) => `${cameraShortName(view.camera)} ${VIEW_WORD[view.kind]}`)
+    .map((view) => `${cameraShortName(view.camera)}: ${VIEW_WORD[view.kind]}`)
     .join(', ');
-  return `other camera${others.length === 1 ? '' : 's'}: ${list}`;
+  // "same object in …": the words say WHAT is being compared. It used to read
+  // "other camera: BR found", grey, at the end of the reason — easy to take for
+  // part of the reason itself (usage finding #34).
+  return `same object in ${list}`;
+}
+
+/**
+ * What the two headline numbers of the panel cover, as far as the class chips
+ * are concerned (usage finding #7): Precision and Recall are over every
+ * evaluated class, whatever the chips show — the chips only narrow the list and
+ * the photo. `warn` is set while a class filter is on, when the numbers and the
+ * list visibly disagree.
+ */
+export function describeScoreScope(classFilterOn: boolean): { text: string; warn: string | null } {
+  return { text: 'all classes', warn: classFilterOn ? 'not filtered' : null };
+}
+
+/**
+ * The note under the 3D legend in evaluate mode when the scene on screen has
+ * box edits: the evaluation — and the boxes drawn — are the dataset's labels as
+ * shipped, so an edited box is shown where it was BEFORE the edit (usage
+ * finding #27). `null` when there is nothing to say.
+ */
+export function describeUnappliedEdits(editedBoxes: number): string | null {
+  if (!(editedBoxes > 0)) return null;
+  return editedBoxes === 1
+    ? 'original labels · your 1 box edit is not applied here'
+    : `original labels · your ${editedBoxes} box edits are not applied here`;
+}
+
+/**
+ * Tooltip of one outcome chip above the result list (usage finding #30). The
+ * chips look like count badges but are a filter, and the first click does not
+ * hide the chip clicked — it shows ONLY that outcome.
+ */
+export function outcomeChipTitle(label: string, state: { allShown: boolean; active: boolean }): string {
+  if (state.allShown) return `Click: show only "${label}". Click another to add it.`;
+  return state.active
+    ? `"${label}" is shown. Click: hide it.`
+    : `"${label}" is hidden. Click: show it too.`;
 }
 
 /** Why the result is what it is, as one line. */

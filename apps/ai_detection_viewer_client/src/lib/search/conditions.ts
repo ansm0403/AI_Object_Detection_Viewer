@@ -211,10 +211,36 @@ export function describeCondition(condition: SearchCondition): string {
   return condition.kind === 'time' ? subject : `${subject} ≥ ${condition.min}`;
 }
 
-/** A frame's value as text next to a hit: "20 person within 20 m". */
-export function describeValue(condition: SearchCondition, value: number | null): string {
+// What a MODEL condition's number counts, in words. The value is the sum over
+// the frame's photos — an object that two cameras see and both miss is two —
+// so it must not read as a number of objects (usage finding #43).
+const MODEL_VALUE: Record<Extract<SearchCondition, { kind: 'model' }>['what'], [string, string]> = {
+  missed: ['label missed', 'labels missed'],
+  'false-alarm': ['false alarm', 'false alarms'],
+  unlabelled: ['false alarm with no label nearby', 'false alarms with no label nearby'],
+};
+
+/**
+ * A frame's value as text next to a hit: "20 person within 20 m".
+ *
+ * For a model condition it names what was added up: "23 labels missed, added
+ * over the 6 photos" (`photos`: how many photos the frame has; without it,
+ * "over the frame's photos").
+ */
+export function describeValue(
+  condition: SearchCondition,
+  value: number | null,
+  photos?: number,
+): string {
   if (condition.kind === 'time') return conditionSubject(condition);
   if (value === null) return 'not evaluated';
+  if (condition.kind === 'model') {
+    const [one, many] = MODEL_VALUE[condition.what];
+    const over = photos && photos > 1 ? `the ${photos} photos` : photos === 1 ? 'the photo' : 'the frame’s photos';
+    return photos === 1
+      ? `${value} ${value === 1 ? one : many} in ${over}`
+      : `${value} ${value === 1 ? one : many}, added over ${over}`;
+  }
   return `${value} ${conditionSubject(condition)}`;
 }
 

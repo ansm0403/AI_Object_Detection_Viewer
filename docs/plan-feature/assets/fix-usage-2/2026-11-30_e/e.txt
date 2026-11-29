@@ -1,0 +1,40 @@
+e · http://localhost:3100 · 37 passed, 0 failed
+
+PASS  E-01 #4 the 3D view has a "Reset view" button (top right), with a tooltip that says what it leaves alone  — ↺
+Reset view
+PASS  E-02 #4 after orbiting, zooming and panning the camera and its look-at point have both moved  — {"pos":[11.57,25.12,61.9],"target":[11.57,1.15,-1.21]} → {"pos":[-40.35,5.59,38.12],"target":[16.62,6.21,5.85]}
+PASS  E-03 #4 (as before) the timeline's "First frame" does not bring the view back  — {"pos":[-40.34,5.59,38.12],"target":[16.62,6.22,5.85]}
+PASS  E-04 #4 "Reset view" puts the camera back where it started and looks at the same point again (position, pan and zoom)  — {"pos":[11.57,25.12,61.9],"target":[11.57,1.15,-1.21]} vs start {"pos":[11.57,25.12,61.9],"target":[11.57,1.15,-1.21]}
+PASS  E-05 #4 … and changes nothing else: the same box selected, the same frame, the same filter  — {"selected":"ca5b3ca5aea745ee8fe12b0f74d77f8e","frame":3,"visible":"19/49 visible"}
+PASS  E-06 #4 … in the same canvas (no remount) and without keeping the keyboard focus
+PASS  E-07 #4 with Follow on: reset returns to the start position and looks at the followed box (not at the scene's first target)  — {"pos":[11.57,25.12,61.9],"target":[31.33,0.53,-23.81]} · follow target [31.33,0.53,-23.81]
+PASS  E-08 #4 another scene: reset goes to THAT scene's first view  — {"pos":[-9.32,31.55,87.14],"target":[-9.32,-0.19,-0.8]} vs {"pos":[-9.32,31.55,87.14],"target":[-9.32,-0.19,-0.8]}
+PASS  E-09 #8 (as before) "]" goes on to a camera that does not show the box, and the note says where it is  — {"camera":"CAM_BACK_RIGHT","note":"Selected box is outside CAM_BACK_RIGHT · seen by FR","buttons":["FR"]}
+PASS  E-10 #8 the camera name in the note is a button now  — FR
+PASS  E-11 #8 one click on it shows the photo the box is in; the box is still selected, the note is gone  — {"camera":"CAM_FRONT_RIGHT","note":null,"buttons":[]}
+PASS  E-12 #8 a box two cameras see: the note lists both, each a button  — {"camera":"CAM_BACK","note":"Selected box is outside CAM_BACK · seen by BR, FR","buttons":["BR","FR"]}
+PASS  E-13 #8 … and the second one goes to the second camera
+PASS  E-14 #8 the rest of the note still lets clicks through to the photo  — the click goes through
+PASS  E-15 the key hints of the 3D view now end with "Esc · deselect"  — Esc · deselect
+PASS  E-16 #15 Review: Escape drops the selection ("No box selected"); a second press does nothing; frame and records untouched  — null · frame 1
+PASS  E-17 #15 with the Export menu open, Escape closes the menu and the box stays selected
+PASS  E-18 #15 with the scene list open, Escape closes the list and the box stays selected
+PASS  E-19 #15 in the box editor, Escape closes the editor ("Done Esc") and the box stays selected
+PASS  E-20 #15 while typing a note, Escape only leaves the field (as before): the box stays selected  — {"selected":"ca5b3c","focusInNote":false}
+PASS  E-21 #15 with the import dialog open, Escape closes the dialog and the box stays selected
+PASS  E-22 #15 with Follow on, Escape deselects and nothing breaks
+PASS  E-23 #15 Evaluate: with the report open, Escape closes the report and the result stays selected  — {"report":false,"row":true}
+PASS  E-24 #15 Evaluate: the next Escape drops the selection ("No result selected"); the hint is there too
+PASS  E-25 #10 the exit button reads "Exit sample check Esc" (its name for assistive tech is still "Exit sample check")  — {"text":"Exit sample check Esc","kbd":true,"height":24}
+PASS  E-26 the sample check: no "Esc · deselect" hint (Escape leaves here), and the 3D legend does not promise "select a box for why"  — null · LIDAR · MEASURED 3D found by a camera missed by all not scored ↺ Reset view Drag · rotate 
+PASS  E-27 #10 with the sample menu open, Escape closes the menu — the sample check stays
+PASS  E-28 #10 Escape leaves the sample check — and returns to where it was entered (scene-0916 frame 5), not to the last sample (scene-0916 frame 9)  — {"scene":"scene-0916","frame":5,"sample":false}
+PASS  E-29 #10 … with the result that was selected there selected again  — truck — 0.30 model → truck — 0.30 model
+PASS  E-30 #10 the two verdicts given in between are kept  — {"nuscenes":0,"nuscenes-practice":0,"nuscenes-false-alarms":2}
+PASS  E-31 #10 entered from the report on frame 9, left with the button: back on scene-0916 frame 9, nothing selected (nothing was)  — {"scene":"scene-0916","frame":9,"sample":false,"selected":false}
+PASS  E-32 #10 leaving through the mode switch (a deliberate move) stays on the sample's scene, as before  — scene-0916 → scene-0916
+PASS  E-33 #15 Explore: Escape closes the condition form; the hint reads "Esc · deselect"; no page error in the whole run  — []
+PASS  E-34 1536px, practice set with an edited box (the longest name tag): while editing the 3D view offers no "Reset view" and no Esc hint; afterwards the button does not touch the tag (400 px apart) and the hint box (4 lines) is inside the view  — {"ed":{"reset":false,"hint":false,"canvas":true},"m":{"label":"LIDAR MEASURED · BOXES MODIFIED (PRACTICE) · 1 EDITED","labelRight":627,"buttonLeft":1027,"gap":400,"buttonInside":true,"buttonHeight":24,"hintInside":true,"hintLines":4,"sideways":false}}
+PASS  E-36 1536px: the sample bar with "Exit sample check Esc" is one line inside the window  — {"inside":true,"height":24,"rowHeight":40,"sideways":false}
+PASS  E-35 1024px, practice set with an edited box (the longest name tag): while editing the 3D view offers no "Reset view" and no Esc hint; afterwards the button does not touch the tag (22 px apart) and the hint box (4 lines) is inside the view  — {"ed":{"reset":false,"hint":false,"canvas":true},"m":{"label":"LIDAR MEASURED · BOXES MODIFIED (PRACTICE) · 1 EDITED","labelRight":595,"buttonLeft":618,"gap":22,"buttonInside":true,"buttonHeight":24,"hintInside":true,"hintLines":4,"sideways":false}}
+PASS  E-37 1024px: the sample bar with "Exit sample check Esc" is one line inside the window  — {"inside":true,"height":24,"rowHeight":40,"sideways":false}

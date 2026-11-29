@@ -211,7 +211,10 @@ export function Header({
                 "OBJECTS n" title of the list). Without review content it stays. */}
             <span className={children ? 'hidden xl:inline' : undefined}>
               {' '}
-              · {detectionCount} detections
+              {/* nuScenes boxes are labels a person drew, not what a model
+                  detected — "detections" is kept for COCO, whose boxes are
+                  model output (usage finding #2). */}
+              · {detectionCount} {datasetId === 'coco' ? 'detections' : 'boxes'}
             </span>
           </span>
           {/* (F4) Review progress / actions for datasets that are reviewed. */}

@@ -62,7 +62,9 @@ export function ExploreResults({
 
   return (
     <div className={`flex h-full flex-col ${PANEL_CLASS}`}>
-      <PanelHeader title="Results" count={hits.length}>
+      {/* "Matches", not "Results": Evaluate's list is called Results and holds
+          scored boxes; this one holds frames (usage finding #12). */}
+      <PanelHeader title="Matches" count={hits.length}>
         <span className="text-[11px] text-zinc-500 tabular-nums">
           {scenesWithMatches} of {scenesSearched} scene{scenesSearched === 1 ? '' : 's'}
         </span>

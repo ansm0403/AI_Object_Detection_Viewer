@@ -18,6 +18,12 @@ type Props = {
   editedCount?: number;
   /** (F7) What the count covers, e.g. "in all scenes". Shown next to it. */
   scope?: string;
+  /**
+   * What a downloaded FILE covers, in a few words (`exportReach`): "all 10
+   * scenes", "this scene only" on the practice set. Shown on the download
+   * items — the first line counts records, not what the file holds (finding #47).
+   */
+  reach?: string;
   /** (F7) A caveat about the export, e.g. scenes that are not loaded yet. */
   exportNote?: string;
   onExport: (type: ReviewExportFileType) => void;
@@ -49,6 +55,7 @@ export function ExportMenu({
   reviewedCount,
   editedCount = 0,
   scope,
+  reach,
   exportNote,
   onExport,
   onImportFile,
@@ -63,6 +70,8 @@ export function ExportMenu({
     ? `Nothing reviewed yet${editedText ? ` · ${editedText}` : ''}`
     : `${reviewedCount} reviewed box${reviewedCount === 1 ? '' : 'es'}${scope ? ` ${scope}` : ''}${editedText ? ` · ${editedText}` : ''} · saved in this browser`;
 
+  const withReach = (purpose: string) => (reach ? `${reach} · ${purpose}` : purpose);
+
   return (
     <RecordsMenu
       ariaLabel="Export reviews"
@@ -70,8 +79,8 @@ export function ExportMenu({
       head={head}
       note={exportNote && !empty ? exportNote : undefined}
       downloads={[
-        { label: 'Download JSON', hint: 'for tools', disabled: empty, onSelect: () => onExport('json') },
-        { label: 'Download CSV', hint: 'for spreadsheets', disabled: empty, onSelect: () => onExport('csv') },
+        { label: 'Download JSON', hint: withReach('for tools'), disabled: empty, onSelect: () => onExport('json') },
+        { label: 'Download CSV', hint: withReach('for spreadsheets'), disabled: empty, onSelect: () => onExport('csv') },
       ]}
       importItem={{ hint: 'a file exported here', onFile: onImportFile }}
       reset={reset}

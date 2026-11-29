@@ -114,7 +114,7 @@ const camera = (page) => page.locator('[aria-label="Cameras"] button[aria-presse
   await page.waitForTimeout(900);
   const strict = await header(page);
   check('F5: raising Min score to 0.50 raises precision and lowers recall', Number(strict.match(/Precision (\d+)%/)?.[1]) > 77 && Number(strict.match(/Recall (\d+)%/)?.[1]) < 68, strict.slice(-60));
-  await page.getByRole('button', { name: 'Reset', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Reset filters', exact: true }).first().click();
   await page.waitForTimeout(600);
   check('F5: Reset returns the score to 0.25 (77% / 68%)', /Precision 77%/.test(await header(page)) && (await page.locator('input[type="range"]').inputValue()) === '0.25');
   await mode(page, 'Review');

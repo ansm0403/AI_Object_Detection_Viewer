@@ -15,6 +15,7 @@ export {
 } from './conditions';
 export {
   SEARCH_PRESETS,
+  presetTitle,
   searchScenes,
   sortHits,
   stepHit,

@@ -47,7 +47,9 @@ describe('resolveShortcut — key map', () => {
   });
 
   it('returns null for keys that are not shortcuts', () => {
-    for (const key of ['x', 'Enter', ' ', 'Escape', 'ArrowDown', 'Tab', 'Shift']) {
+    // ("Escape" was in this list until 2026-11-30: it is a shortcut now — see
+    // the Escape block at the end of this file.)
+    for (const key of ['x', 'Enter', ' ', 'ArrowDown', 'Tab', 'Shift']) {
       expect(press(key)).toBeNull();
     }
   });
@@ -163,5 +165,25 @@ describe('resolveShortcut — camera keys (F6)', () => {
     expect(press(']', { code: 'BracketRight' })).toEqual({ type: 'camera', direction: 1 });
     // While the IME reports "Process", punctuation is never guessed from the key code.
     expect(press('Process', { code: 'BracketRight' })).toBeNull();
+  });
+});
+
+describe('resolveShortcut — Escape (usage findings #15, #10)', () => {
+  it('is an action of its own, once per press', () => {
+    expect(press('Escape')).toEqual({ type: 'escape' });
+    expect(press('Escape', { repeat: true })).toBeNull();
+  });
+
+  it('is left alone with a modifier and while typing (Escape in the note field only leaves the field)', () => {
+    expect(press('Escape', { ctrlKey: true })).toBeNull();
+    expect(press('Escape', { altKey: true })).toBeNull();
+    expect(press('Escape', { target: { tagName: 'INPUT', type: 'text' } })).toBeNull();
+    expect(press('Escape', { target: { tagName: 'INPUT', type: 'number' } })).toBeNull();
+    expect(press('Escape', { target: { tagName: 'SELECT' } })).toBeNull();
+  });
+
+  it('still works with the focus on a slider or a button (they do not take typed text)', () => {
+    expect(press('Escape', { target: { tagName: 'INPUT', type: 'range' } })).toEqual({ type: 'escape' });
+    expect(press('Escape', { target: { tagName: 'BUTTON' } })).toEqual({ type: 'escape' });
   });
 });

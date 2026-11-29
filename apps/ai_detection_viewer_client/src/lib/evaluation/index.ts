@@ -94,7 +94,14 @@ export {
   type ResultFilter,
 } from './list';
 export { buildOverlay, unionBox, type OverlayOptions } from './overlay';
-export { describeOtherViews, describeResult, visibilityText } from './describe';
+export {
+  describeOtherViews,
+  describeResult,
+  describeScoreScope,
+  describeUnappliedEdits,
+  outcomeChipTitle,
+  visibilityText,
+} from './describe';
 export { boxOutcomeColors } from './box-colors';
 export {
   CONTEXT_COLOR,

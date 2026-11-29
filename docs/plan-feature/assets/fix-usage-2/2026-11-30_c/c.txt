@@ -1,0 +1,34 @@
+c · http://localhost:3100 · 32 passed, 0 failed
+
+PASS  C-01 #27 (as before) Evaluate draws the edited box where it was BEFORE the edit
+PASS  C-02 #27 … and now says so under the legend: "original labels · your 1 box edit is not applied here", in amber  — original labels · your 1 box edit is not applied here · rgb(252, 211, 77)
+PASS  C-03 #27 the note is below the legend, inside the 3D view, on one line  — {"text":"car LIDAR · MEASURED 3D found by a camera missed by all not scored · select a box for why original labels · your 1 box edit is not applied here ↺ Reset view Drag · rotate Scroll · zoom Click · select Esc · deselect 3D scene; drag to orbit, scroll to zoom.","note":"original labels · your 1 box edit is not applied here","noteColor":"rgb(252, 211, 77)","noteInside":true,"noteLines":19,"legendHeight":19,"legendInside":true,"noteBelowLegend":true}
+PASS  C-04 #32 the legend reads "found by a camera · missed by all · not scored · select a box for why" on one line  — car LIDAR · MEASURED 3D found by a camera missed by all not scored · select a box for why original labels · your 1 box e · 19px
+PASS  C-05 #31 the list title keeps "Results" and its tag reads "BR photo"  — RESULTS14 · BR photo
+PASS  C-06 #31 at 1536 px the title line still names the two columns ("distance · score") and is one line  — 32px
+PASS  C-07 #30 the chip row reads "Show only …", one line  — Show only 1 3 5 5 · 28px
+PASS  C-08 #40 the list footer has "J / K to step" next to "+ N boxes not in this photo", one line  — + 29 boxes not in this photo J / K to step · 30px
+PASS  C-09 #40 … and the keys do what it says: J goes one row down, K back up  — 0 → 1 → 0
+PASS  C-10 #30 every chip has a tooltip; with all shown it says a click shows ONLY that outcome  — Click: show only "Missed". Click another to add it.
+PASS  C-11 #30 (as before) one click on "Found" shows only the found rows  — Missed: 1=false False alarm: 3=false Found: 5=true Not scored: 5=false · 5 rows
+PASS  C-12 #30 the tooltips now say which are shown and which hidden  — "Found" is shown. Click: hide it. | "Missed" is hidden. Click: show it too.
+PASS  C-13 #30 clicking it again shows everything
+PASS  C-14 #7 no class filter: "This scene scene-0916 · all classes", not amber, one line  — {"text":"This scene scene-0916 · all classes","color":"rgb(113, 113, 122)","lines":1,"numbers":"77% / 68%"}
+PASS  C-15 #7 only "person" on: the line says "· all classes — not filtered" in amber, still one line  — {"text":"This scene scene-0916 · all classes — not filtered","color":"rgb(252, 211, 77)","lines":1,"numbers":"77% / 68%"}
+PASS  C-16 #7 (as before) Precision and Recall did not move  — yolov8n This scene Precision 77% Recall 68% · 77% / 68%
+PASS  C-17 #7 "Reset filters" takes the amber away
+PASS  C-18 #34 a truck missed in FR and found in BR: the reason is followed by "— same object in BR: found"  — closest model box: truck 0.57 · IoU 0.27 — under the IoU 0.3 needed — same object in BR: found
+PASS  C-19 #34 that part is amber, the reason before it is not; the block is still two lines high; the tooltip has the whole sentence  — rgb(252, 211, 77) vs rgb(161, 161, 170) · 32px
+PASS  C-20 #34 the same box seen from a camera that does not show it: "not in the CAM_FRONT_LEFT photo — same object in …", the second part amber  — not in the CAM_FRONT_LEFT photo — same object in FR: missed, BR: found
+PASS  C-21 #32 … and selecting a not-scored box does say why (what the legend promises)  — tos Not scored car · 48 m · visible 0–40% less than 40% visible — left out of the score yolov8n · no fine-tuning · input 1280 · sc
+PASS  C-22 #33 the score slider starts at 0.25 and its lowest value is the file minimum, 0.05  — {"value":"0.25","min":"0.05","shown":"MIN SCORE 0.25"}
+PASS  C-23 #33 held all the way left: the slider reads 0.05, not 0.00  — MIN SCORE 0.05
+PASS  C-24 #33 … and the conditions line names the same value, without "(file minimum)"  — yolov8n · no fine-tuning · input 1280 · score ≥ 0.05 · IoU ≥ 0.3
+PASS  C-25 #33 the Home key cannot go below it either; the numbers are those of 0.05  — 0.05 · yolov8n This scene Precision 36% Recall 79%
+PASS  C-26 #33 "Reset filters" returns to 0.25
+PASS  C-27 Review is untouched: no note in the 3D view (the edit IS drawn there), the distance slider keeps its own range  — {"note":false,"ranges":1,"min":"0"}
+PASS  C-28 #32 Explore (model condition): the legend says "not scored" without "select a box for why" (no such panel there), and no edit note  — car LIDAR · MEASURED 3D found by a camera missed by all not scored ↺ Reset view Drag · rotate Scroll · zoom Cl
+PASS  C-29 no page error  — []
+PASS  C-30 1536px (no edit: no note): legend, note, list title, "Show only" row and footer are each one line inside their box, the footer not cut (also not by an ellipsis); "distance · score" shown; the amber score line is one line  — {"note":null,"noteInside":null,"noteHeight":null,"legendHeight":19,"legendInside":true,"headHeight":32,"showHeight":28,"footHeight":30,"badge":"F photo","columns":true,"scoreLine":"This scene scene-0916 · all classes — not filtered","scoreLineHeight":17,"cut":[],"footCut":false,"footText":"+ 27 boxes not in this photo J / K to step","sideways":false}
+PASS  C-31 1280px (one edit): legend, note, list title, "Show only" row and footer are each one line inside their box, the footer not cut (also not by an ellipsis); "distance · score" gives way; the amber score line is one line  — {"note":"original labels · your 1 box edit is not applied here","noteInside":true,"noteHeight":19,"legendHeight":19,"legendInside":true,"headHeight":32,"showHeight":28,"footHeight":30,"badge":"BR photo","columns":false,"scoreLine":"This scene scene-0916 · all classes — not filtered","scoreLineHeight":17,"cut":[],"footCut":false,"footText":"+ 29 not in this photo J / K to step","sideways":false}
+PASS  C-32 1024px (one edit): legend, note, list title, "Show only" row and footer are each one line inside their box, the footer not cut (also not by an ellipsis); "distance · score" gives way; the amber score line is one line  — {"note":"original labels · your 1 box edit is not applied here","noteInside":true,"noteHeight":19,"legendHeight":19,"legendInside":true,"headHeight":32,"showHeight":28,"footHeight":30,"badge":"BR photo","columns":false,"scoreLine":"This scene scene-0916 · all classes — not filtered","scoreLineHeight":17,"cut":[],"footCut":false,"footText":"+ 29 not in this photo J / K to step","sideways":false}

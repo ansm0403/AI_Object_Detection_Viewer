@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { describeOtherViews, describeResult, visibilityText } from './describe';
+import {
+  describeOtherViews,
+  describeResult,
+  describeScoreScope,
+  describeUnappliedEdits,
+  outcomeChipTitle,
+  visibilityText,
+} from './describe';
 import type { EvalResult, EvaluationRules, FalseAlarmRelation, MissReason } from './types';
 
 const RULES: EvaluationRules = { minScore: 0.25, iouThreshold: 0.3 };
@@ -107,23 +114,60 @@ describe('describeOtherViews (F6)', () => {
   };
 
   it('says what the other camera made of the same object', () => {
-    expect(describeOtherViews(outcome, 'CAM_FRONT_RIGHT')).toBe('other camera: F missed');
-    expect(describeOtherViews(outcome, 'CAM_FRONT')).toBe('other camera: FR found');
+    expect(describeOtherViews(outcome, 'CAM_FRONT_RIGHT')).toBe('same object in F: missed');
+    expect(describeOtherViews(outcome, 'CAM_FRONT')).toBe('same object in FR: found');
   });
 
   it('lists every other camera when the photo on screen is none of them', () => {
-    expect(describeOtherViews(outcome, 'CAM_BACK')).toBe('other cameras: F missed, FR found');
-    expect(describeOtherViews(outcome, null)).toBe('other cameras: F missed, FR found');
+    expect(describeOtherViews(outcome, 'CAM_BACK')).toBe('same object in F: missed, FR: found');
+    expect(describeOtherViews(outcome, null)).toBe('same object in F: missed, FR: found');
   });
 
   it('spells "not scored" out', () => {
     const hidden = { kind: 'not-scored' as const, views: [{ camera: 'CAM_BACK_RIGHT', kind: 'not-scored' as const }] };
-    expect(describeOtherViews(hidden, 'CAM_FRONT')).toBe('other camera: BR not scored');
+    expect(describeOtherViews(hidden, 'CAM_FRONT')).toBe('same object in BR: not scored');
   });
 
   it('is null when no other camera has a result for it', () => {
     const single = { kind: 'missed' as const, views: [{ camera: 'CAM_BACK', kind: 'missed' as const }] };
     expect(describeOtherViews(single, 'CAM_BACK')).toBeNull();
     expect(describeOtherViews(undefined, 'CAM_BACK')).toBeNull();
+  });
+});
+
+describe('describeScoreScope (usage finding #7)', () => {
+  it('always says the numbers are over all classes', () => {
+    expect(describeScoreScope(false)).toEqual({ text: 'all classes', warn: null });
+  });
+
+  it('warns while a class filter is on: the numbers are not narrowed by it', () => {
+    expect(describeScoreScope(true)).toEqual({ text: 'all classes', warn: 'not filtered' });
+  });
+});
+
+describe('describeUnappliedEdits (usage finding #27)', () => {
+  it('is null without edits', () => {
+    expect(describeUnappliedEdits(0)).toBeNull();
+    expect(describeUnappliedEdits(Number.NaN)).toBeNull();
+  });
+
+  it('says the labels are the original ones and how many edits are left out', () => {
+    expect(describeUnappliedEdits(1)).toBe('original labels · your 1 box edit is not applied here');
+    expect(describeUnappliedEdits(12)).toBe('original labels · your 12 box edits are not applied here');
+  });
+});
+
+describe('outcomeChipTitle (usage finding #30)', () => {
+  it('with every outcome shown, a click shows ONLY the one clicked', () => {
+    expect(outcomeChipTitle('Missed', { allShown: true, active: true })).toBe(
+      'Click: show only "Missed". Click another to add it.',
+    );
+  });
+
+  it('with a filter on, says whether this outcome is shown and what a click does', () => {
+    expect(outcomeChipTitle('Found', { allShown: false, active: true })).toBe('"Found" is shown. Click: hide it.');
+    expect(outcomeChipTitle('Found', { allShown: false, active: false })).toBe(
+      '"Found" is hidden. Click: show it too.',
+    );
   });
 });

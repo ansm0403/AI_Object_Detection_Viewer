@@ -18,6 +18,20 @@ export type ReviewProgress = {
   byFrame: Map<string, ReviewCounts>;
 };
 
+/**
+ * What the top bar's "Reviewed n / total" counts, in words — the bar's tooltip.
+ *
+ * The counts are of the scene on screen (every frame of it), while the Export
+ * menu beside it counts all scenes; the tooltip used to say "across all
+ * frames", which read as "everything" (usage finding #1). It starts with
+ * "Reviewed boxes" on purpose: the check scripts find the bar by that.
+ */
+export function describeProgress(counts: ReviewCounts, edited = 0): string {
+  const verdicts = `${counts.approved} approved, ${counts.rejected} rejected, ${counts.unsure} unsure`;
+  const edits = edited > 0 ? ` · ${edited} box${edited === 1 ? '' : 'es'} edited in this scene` : '';
+  return `Reviewed boxes in this scene (all its frames): ${counts.reviewed} of ${counts.total} — ${verdicts}${edits}`;
+}
+
 const emptyCounts = (): ReviewCounts => ({
   total: 0,
   reviewed: 0,
