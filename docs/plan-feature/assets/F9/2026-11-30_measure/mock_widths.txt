@@ -1,0 +1,74 @@
+FACT box bottoms in frame 20 (render y, the car's origin is 0): min -0.31 · median 0.24 · max 2.96 m (69 boxes)
+  3D: lines 2, dot sets 2, points object found: true
+  1536px before: {"before":{"controlsWidth":264,"frameCellWidth":30.2},"controlsWidth":324,"frameCellWidth":28.7,"buttonWidth":54,"oneLine":true}
+  1536px legend: {"chipWidths":[202,241],"rows":1,"viewWidth":832,"allInsideView":true,"blockUnderNameTagHeight":19}
+  1536px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1536
+  1536px 3D button: {"buttonLeft":974,"nameTagRight":429,"gapToNameTag":545,"wide":true}
+  1536px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1536
+  3D: lines 2, dot sets 2, points object found: true
+  1280px before: {"before":{"controlsWidth":264,"frameCellWidth":23.9},"controlsWidth":324,"frameCellWidth":22.5,"buttonWidth":54,"oneLine":true}
+  1280px legend: {"chipWidths":[202,241],"rows":1,"viewWidth":648,"allInsideView":true,"blockUnderNameTagHeight":19}
+  1280px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1280
+  1280px 3D button: {"buttonLeft":758,"nameTagRight":397,"gapToNameTag":361,"wide":true}
+  1280px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1280
+  3D: lines 2, dot sets 2, points object found: true
+  1024px before: {"before":{"controlsWidth":264,"frameCellWidth":17.7},"controlsWidth":324,"frameCellWidth":16.2,"buttonWidth":54,"oneLine":true}
+  1024px legend: {"chipWidths":[202,241],"rows":2,"viewWidth":392,"allInsideView":true,"blockUnderNameTagHeight":42}
+  1024px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1024
+  1024px 3D button: {"buttonLeft":596,"nameTagRight":397,"gapToNameTag":199,"wide":false}
+  1024px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1024
+  3D: lines 2, dot sets 2, points object found: true
+  1024px practice, 3D button: {"buttonLeft":596,"nameTagRight":536,"gapToNameTag":60,"wide":false}
+  1024px practice legend: {"chipWidths":[202,241],"rows":2,"viewWidth":392,"allInsideView":true,"blockUnderNameTagHeight":42}
+SHOT F3_switch_in_3d_view_1024_practice
+  1024px practice, timeline button: {"before":{"controlsWidth":264,"frameCellWidth":17.7},"controlsWidth":324,"frameCellWidth":16.2,"buttonWidth":54,"oneLine":true}
+SHOT F4_switch_in_timeline_1024_practice
+  3D: lines 2, dot sets 2, points object found: true
+  1024px evaluate, lines under the name tag: {"chipWidths":[202,241],"rows":2,"viewWidth":392,"allInsideView":true,"blockUnderNameTagHeight":65}
+SHOT H1_evaluate_legend_1024
+  3D: lines 2, dot sets 2, points object found: true
+  1536px evaluate, lines under the name tag: {"chipWidths":[202,241],"rows":1,"viewWidth":832,"allInsideView":true,"blockUnderNameTagHeight":42}
+SHOT H1_evaluate_legend_1536
+  3D: lines 2, dot sets 3, points object found: true
+  hovered dot at [774,478]
+SHOT G1_dot_under_the_pointer
+FACT box bottoms in frame 20 (render y, the car's origin is 0): min -0.31 · median 0.24 · max 2.96 m (69 boxes)
+  3D: lines 2, dot sets 2, points object found: true
+  1536px before: {"before":{"controlsWidth":264,"frameCellWidth":30.2},"controlsWidth":324,"frameCellWidth":28.7,"buttonWidth":54,"oneLine":true}
+  1536px legend: {"chipWidths":[202,241],"rows":1,"viewWidth":832,"allInsideView":true,"blockUnderNameTagHeight":19}
+  1536px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1536
+  1536px 3D button: {"buttonLeft":974,"nameTag":"LIDAR · MEASURED 3D","nameTagWidth":132,"nameTagRight":429,"gapToNameTag":545,"wide":true}
+  1536px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1536
+  3D: lines 2, dot sets 2, points object found: true
+  1280px before: {"before":{"controlsWidth":264,"frameCellWidth":23.9},"controlsWidth":324,"frameCellWidth":22.5,"buttonWidth":54,"oneLine":true}
+  1280px legend: {"chipWidths":[202,241],"rows":1,"viewWidth":648,"allInsideView":true,"blockUnderNameTagHeight":19}
+  1280px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1280
+  1280px 3D button: {"buttonLeft":758,"nameTag":"LIDAR · MEASURED 3D","nameTagWidth":132,"nameTagRight":397,"gapToNameTag":361,"wide":true}
+  1280px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1280
+  3D: lines 2, dot sets 2, points object found: true
+  1024px before: {"before":{"controlsWidth":264,"frameCellWidth":17.7},"controlsWidth":324,"frameCellWidth":16.2,"buttonWidth":54,"oneLine":true}
+  1024px legend: {"chipWidths":[202,241],"rows":2,"viewWidth":392,"allInsideView":true,"blockUnderNameTagHeight":42}
+  1024px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1024
+  1024px 3D button: {"buttonLeft":596,"nameTag":"LIDAR · MEASURED 3D","nameTagWidth":132,"nameTagRight":397,"gapToNameTag":199,"wide":false}
+  1024px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1024
+  3D: lines 2, dot sets 2, points object found: true
+  1024px practice, 3D button: {"buttonLeft":596,"nameTag":"LIDAR MEASURED · BOXES MODIFIED (PRACTICE)","nameTagWidth":271,"nameTagRight":536,"gapToNameTag":60,"wide":false}
+  1024px practice legend: {"chipWidths":[202,241],"rows":2,"viewWidth":392,"allInsideView":true,"blockUnderNameTagHeight":42}
+SHOT F3_switch_in_3d_view_1024_practice
+  1024px practice + 1 edit, 3D button: {"buttonLeft":596,"nameTag":"LIDAR MEASURED · BOXES MODIFIED (PRACTICE) · 1 EDITED","nameTagWidth":330,"nameTagRight":595,"gapToNameTag":1,"wide":false}
+  1024px practice + 1 edit legend: {"chipWidths":[202,241],"rows":2,"viewWidth":392,"allInsideView":true,"blockUnderNameTagHeight":42}
+SHOT F5_switch_in_3d_view_1024_practice_edited
+  1024px practice, timeline button: {"before":{"controlsWidth":264,"frameCellWidth":17.7},"controlsWidth":324,"frameCellWidth":16.2,"buttonWidth":54,"oneLine":true}
+SHOT F4_switch_in_timeline_1024_practice

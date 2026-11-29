@@ -1,0 +1,70 @@
+FACT box bottoms in frame 20 (render y, the car's origin is 0): min -0.31 · median 0.24 · max 2.96 m (69 boxes)
+camera (default view): {"position":[11.6,25.1,61.9],"target":[11.6,1.1,-1.2]}
+SHOT A0_now
+  3D: lines 1, dot sets 1, points object found: true
+SHOT A1_selected_only
+  3D: lines 69, dot sets 1, points object found: true
+SHOT A2_all_in_frame
+  3D: lines 69, dot sets 1, points object found: true
+SHOT A3_selected_bright_others_faint
+  3D: lines 3, dot sets 1, points object found: true
+SHOT A4_ego_car_path
+  3D: lines 4, dot sets 2, points object found: true
+SHOT A5_selected_plus_ego
+FACT box bottoms in frame 20 (render y, the car's origin is 0): min -0.31 · median 0.24 · max 2.96 m (69 boxes)
+  3D: lines 1, dot sets 1, points object found: true
+SHOT B1_one_look
+  3D: lines 2, dot sets 2, points object found: true
+SHOT B2_behind_bright_ahead_dim
+SHOT C0_top_view_now
+  top view: past 12 points, future 30
+  3D: lines 2, dot sets 2, points object found: true
+SHOT C1_top_view_with_path
+  top view (split): past 12 points, future 30
+SHOT C2_split_view_both
+SHOT D0_now_no_car
+  3D: lines 1, dot sets 0, points object found: true
+SHOT D1_car_marker_only
+  3D: lines 3, dot sets 1, points object found: true
+SHOT D2_car_marker_and_its_path
+camera: {"position":[25.2,16,34.9],"target":[25.2,0,12.9]}
+  3D: lines 2, dot sets 2, points object found: true
+SHOT E1_path_through_the_dataset_positions
+  3D: lines 2, dot sets 2, points object found: true
+SHOT E2_path_through_the_edited_position
+camera: {"position":[7.1,13,41.7],"target":[7.1,0,28.7]}
+SHOT R0_car_48a9d2_now
+  3D: lines 2, dot sets 2, points object found: true
+SHOT R1_car_48a9d2_path
+  3D: lines 2, dot sets 2, points object found: true
+  1536px before: {"controlsWidth":324,"frameCellWidth":28.7,"oneLine":true}
+  1536px legend (long): {"legendWidth":358,"viewWidth":832,"fits":true}
+  1536px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1536
+  1536px 3D button: {"buttonLeft":974,"nameTagRight":429,"gapToNameTag":545,"wide":true}
+  1536px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1536
+  3D: lines 2, dot sets 2, points object found: true
+  1280px before: {"controlsWidth":324,"frameCellWidth":22.5,"oneLine":true}
+  1280px legend (long): {"legendWidth":358,"viewWidth":648,"fits":true}
+  1280px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1280
+  1280px 3D button: {"buttonLeft":758,"nameTagRight":397,"gapToNameTag":361,"wide":true}
+  1280px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1280
+  3D: lines 2, dot sets 2, points object found: true
+  1024px before: {"controlsWidth":324,"frameCellWidth":16.2,"oneLine":true}
+  1024px legend (long): {"legendWidth":358,"viewWidth":392,"fits":true}
+  1024px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F1_switch_in_timeline_1024
+  1024px 3D button: {"buttonLeft":596,"nameTagRight":397,"gapToNameTag":199,"wide":false}
+  1024px cut / scroll: {"pageScrollsSideways":false,"cutInTimeline":[],"cutIn3D":["3D scene; drag to orbit, scroll to zoom."]}
+SHOT F2_switch_in_3d_view_1024
+  3D: lines 2, dot sets 2, points object found: true
+  1024px practice, 3D button: {"buttonLeft":596,"nameTagRight":536,"gapToNameTag":60,"wide":false}
+SHOT F3_switch_in_3d_view_1024_practice
+  1024px practice, timeline button: {"controlsWidth":324,"frameCellWidth":16.2,"oneLine":true}
+SHOT F4_switch_in_timeline_1024_practice
+  3D: lines 2, dot sets 3, points object found: true
+  hovered dot at [774,478]
+SHOT G1_dot_under_the_pointer

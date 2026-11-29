@@ -44,8 +44,9 @@ Post-MVP 기능을 **구현하기 전에** 쓰는 설계 문서 모음이다. �
 | (번호 없음) | COCO 모드를 화면에서 숨김 (기능이 아니라 화면 정리) | 없음 (작은 변경이라 짧은 계획을 대화에서 승인받았다) | **완료 (2026-11-29).** 결과는 체크리스트의 "COCO mode hidden" 항목, 구조는 `architecture.md`의 "COCO mode hidden". 시안과 결과 캡처와 확인 스크립트는 [assets/hide-coco/](assets/hide-coco/README.md) |
 | (번호 없음) | 사용법 세션에서 찾은 것 고치기 — 먼저 아홉 가지 (기능이 아니다: 연습 모드 기억, 0.4초 규칙, 지우는 항목의 글자, 내보낸 파일 불러오기, 표본 판정 전부 지우기, 문서 3건) | 없음 (아홉 가지를 실제 앱에서 재현해 선택지와 추천을 보이고 대화에서 승인받았다. 화면이 바뀌는 것은 시안을 먼저 보였다) | **완료 (2026-11-29).** 결과는 체크리스트의 "Usage findings fixed" 항목, 구조는 `architecture.md`의 "Records in and out", 경계 사례는 `docs/edgecases/Edge_usage-fixes.md`. 시안, 결과 캡처, 확인 스크립트(176항목)는 [assets/fix-usage/](assets/fix-usage/)(`compare.html`). 찾은 것의 목록과 번호별 표시는 [HANDOFF.md](HANDOFF.md) 10장 |
 | (번호 없음) | 사용법 세션에서 찾은 것 고치기 2 — 글자와 표시, 작은 동작 (기능이 아니다: 29가지를 다시 재현해 25가지를 고침. 숫자가 무엇을 센 것인지 말하는 글자, `Reset` 셋의 이름, 목록의 거리, `Esc`로 선택 풀기와 표본 검수 나가기, `Reset view`) | 없음 (재현 → 표와 추천 → 실제 앱 위의 시안 → 묶음 다섯의 짧은 계획을 대화에서 승인받았다) | **완료 (2026-11-30).** 결과는 체크리스트의 "Usage findings fixed — second round" 항목, 구조는 `architecture.md`의 "Wording as data, Escape, Reset view", 경계 사례는 `docs/edgecases/Edge_usage-fixes-2.md`. 시안과 결과 캡처와 확인 스크립트(179항목)는 [assets/fix-usage-2/](assets/fix-usage-2/README.md) |
+| F9 | 궤적 보기 (고른 물체가 프레임을 따라 움직인 길을 3D 화면과 편집 화면에 선으로) | [F9_trajectory_view.md](F9_trajectory_view.md) | **승인됨 (2026-11-30), 구현 중.** 사용자: "전부 추천대로 진행하자". 시안과 단계별 캡처와 확인 스크립트는 [assets/F9/](assets/F9/compare.html) |
 
-**다음 기능은 궤적 보기다 (사용자, 2026-11-30). 설계 문서는 아직 없다. 그 뒤의 순서는 정해지지 않았다.** 후보를 두고 다른 세션에서 나눈 대화의 기록이 [candidates_2026-11-30.md](candidates_2026-11-30.md)에 원문 그대로 있다(설계 문서가 아니다: 사용자가 정한 것이 없다). 정리와 먼저 물을 것은 `HANDOFF.md` 4장의 "다음 기능 후보".
+**지금 하는 기능은 F9 궤적 보기다 (사용자, 2026-11-30). 그 뒤의 순서는 정해지지 않았다.** 후보를 두고 다른 세션에서 나눈 대화의 기록이 [candidates_2026-11-30.md](candidates_2026-11-30.md)에 원문 그대로 있다(설계 문서가 아니다: 사용자가 정한 것이 없다). 정리와 먼저 물을 것은 `HANDOFF.md` 4장의 "다음 기능 후보".
 
 **F4 이후 문서를 지금 쓰지 않는 이유:** 뒤 기능의 설계는 앞 기능의 결과에 달려 있다.
 예를 들어 F4의 검수 버튼이 어디에 놓일지는 F3의 화면 배치가 확정돼야 정할 수 있다. 미리 쓰면
