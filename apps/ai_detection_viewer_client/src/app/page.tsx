@@ -566,16 +566,6 @@ export default function Index() {
         : currentFrame,
     [currentFrame, framePointList],
   );
-  // (F9) The selected object's path in the frame on screen. Built from `frames`
-  // — the frames as this mode draws them (edits laid over in review, the
-  // dataset's boxes in evaluate / explore) — and from `currentFrame`, so a box
-  // being dragged in the top view takes its path along.
-  const selectedPath = useSelectedPath({
-    enabled: showPath && tracksAcrossFrames,
-    frames,
-    currentFrame,
-    selectedObjectId,
-  });
 
   // In evaluate mode the store's `confidenceThreshold` is the MODEL's minimum
   // score (set on entering, see `handleSelectMode`). It must not filter the
@@ -628,6 +618,18 @@ export default function Index() {
     () => (currentFrame ? visibleIds3DOf(currentFrame) : new Set<string>()),
     [currentFrame, visibleIds3DOf],
   );
+  // (F9) The selected object's path in the frame on screen. Built from `frames`
+  // — the frames as this mode draws them (edits laid over in review, the
+  // dataset's boxes in evaluate / explore) — and from `currentFrame`, so a box
+  // being dragged in the top view takes its path along. `visibleIds3DOf`: a
+  // box the filters hide gets no path either.
+  const selectedPath = useSelectedPath({
+    enabled: showPath && tracksAcrossFrames,
+    frames,
+    currentFrame,
+    selectedObjectId,
+    visibleIdsOf: visibleIds3DOf,
+  });
 
   // (F7) The scene on screen and the one on its way, by name.
   const shownSceneName = sceneOnScreen?.info.name ?? null;

@@ -120,6 +120,21 @@ export function trackOf(frames: readonly Frame[], objectId: string): Track {
   return { objectId, points };
 }
 
+/**
+ * The point of the track that is nearest in time to a frame: the object's box
+ * in that frame if it has one, else in the closest frame it is in (the earlier
+ * one on a tie). `null` for an empty track.
+ */
+export function nearestPoint(track: Track, frameIndex: number): TrackPoint | null {
+  let best: TrackPoint | null = null;
+  for (const point of track.points) {
+    if (best === null || Math.abs(point.frameIndex - frameIndex) < Math.abs(best.frameIndex - frameIndex)) {
+      best = point;
+    }
+  }
+  return best;
+}
+
 /** A global point in the render frame of the frame whose car pose is `egoPose`. */
 export function globalToRender(global: Vec3, egoPose: Pose): Vec3 {
   return egoToThree(globalToEgo(global, egoPose));

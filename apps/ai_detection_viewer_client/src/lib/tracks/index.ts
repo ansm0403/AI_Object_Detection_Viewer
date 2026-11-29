@@ -1,6 +1,7 @@
 export {
   bottomCentreOf,
   globalToRender,
+  nearestPoint,
   pathOf,
   trackOf,
   type Path,

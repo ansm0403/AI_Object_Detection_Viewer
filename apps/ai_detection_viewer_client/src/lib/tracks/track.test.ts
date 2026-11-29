@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Pose, Vec3 } from '@/lib/geometry/transforms';
 import { boxInFrame, type GlobalBoxGeometry } from '@/lib/nuscenes/box-views';
 import type { Frame } from '@/lib/types';
-import { bottomCentreOf, globalToRender, pathOf, trackOf } from './track';
+import { bottomCentreOf, globalToRender, nearestPoint, pathOf, trackOf } from './track';
 
 /** A car pose: somewhere on the map, heading `yaw`, and not level (pitch / roll) when asked. */
 function pose(x: number, y: number, yaw: number, tilt = 0): Pose {
@@ -180,6 +180,26 @@ describe('pathOf', () => {
 
   it('is empty for an empty track', () => {
     expect(pathOf({ objectId: 'x', points: [] }, pose(0, 0, 0), 0)).toEqual({ objectId: 'x', points: [], segments: [] });
+  });
+});
+
+describe('nearestPoint', () => {
+  it('is the box of the frame itself when the object is in it', () => {
+    const track = trackOf(drive(), 'mover');
+    expect(nearestPoint(track, 2)?.frameIndex).toBe(2);
+  });
+
+  it('is the closest frame the object is in, before or after', () => {
+    const frames = drive().map((f, i) => (i === 1 || i === 2 ? f : { ...f, detections3D: [] }));
+    const track = trackOf(frames, 'mover'); // in frames 1 and 2 only
+    expect(nearestPoint(track, 0)?.frameIndex).toBe(1);
+    expect(nearestPoint(track, 3)?.frameIndex).toBe(2);
+  });
+
+  it('takes the earlier frame on a tie, and is null for an empty track', () => {
+    const frames = drive().map((f, i) => (i === 0 || i === 2 ? f : { ...f, detections3D: [] }));
+    expect(nearestPoint(trackOf(frames, 'mover'), 1)?.frameIndex).toBe(0);
+    expect(nearestPoint({ objectId: 'x', points: [] }, 1)).toBeNull();
   });
 });
 

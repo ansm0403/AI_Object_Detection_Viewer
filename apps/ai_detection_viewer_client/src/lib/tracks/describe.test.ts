@@ -22,6 +22,14 @@ describe('pathStatusOf', () => {
     expect(pathStatusOf('a', null)).toEqual({ kind: 'not-in-scene' });
   });
 
+  it('draws none for a box the filters hide — whatever its track', () => {
+    expect(pathStatusOf('a', track(41), true)).toEqual({ kind: 'hidden' });
+    expect(pathStatusOf('a', track(1), true)).toEqual({ kind: 'hidden' });
+    // nothing selected / not in the scene: there is no box that could be hidden
+    expect(pathStatusOf(null, null, true)).toEqual({ kind: 'no-selection' });
+    expect(pathStatusOf('a', track(0), true)).toEqual({ kind: 'not-in-scene' });
+  });
+
   it('never draws a path for a model box, whatever the track says', () => {
     const id = predictionId('frame-token', 'CAM_FRONT', 3);
     expect(pathStatusOf(id, null)).toEqual({ kind: 'model-box' });
@@ -39,6 +47,7 @@ describe('describeNoPath', () => {
     expect(describeNoPath({ kind: 'one-frame' })).toBe('this box is in one frame only — no path');
     expect(describeNoPath({ kind: 'model-box' })).toBe('model boxes have no path — they are not followed across frames');
     expect(describeNoPath({ kind: 'not-in-scene' })).toBe('no path — the selected box is not in this scene');
+    expect(describeNoPath({ kind: 'hidden' })).toBe('the selected box is hidden by the filters — no path');
   });
 });
 

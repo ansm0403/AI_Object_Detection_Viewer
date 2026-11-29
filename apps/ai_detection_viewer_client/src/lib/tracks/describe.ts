@@ -30,13 +30,24 @@ export type PathStatus =
   /** The object is in one frame only: there is nothing to join. */
   | { kind: 'one-frame' }
   /** The selected id has no box in this scene's frames. */
-  | { kind: 'not-in-scene' };
+  | { kind: 'not-in-scene' }
+  /** The selected box is filtered out of the 3D view (class / distance): a path without its box explains nothing. */
+  | { kind: 'hidden' };
 
-export function pathStatusOf(selectedObjectId: string | null, track: Track | null): PathStatus {
+/**
+ * @param hidden  The selected box is not drawn because of the filters (decided
+ *                by the caller, with the same rule that hides the box).
+ */
+export function pathStatusOf(
+  selectedObjectId: string | null,
+  track: Track | null,
+  hidden = false,
+): PathStatus {
   if (selectedObjectId === null) return { kind: 'no-selection' };
   if (isPredictionId(selectedObjectId)) return { kind: 'model-box' };
   const frames = track?.points.length ?? 0;
   if (frames === 0) return { kind: 'not-in-scene' };
+  if (hidden) return { kind: 'hidden' };
   if (frames === 1) return { kind: 'one-frame' };
   return { kind: 'shown', frames };
 }
@@ -54,6 +65,8 @@ export function describeNoPath(status: PathStatus): string | null {
       return 'this box is in one frame only — no path';
     case 'not-in-scene':
       return 'no path — the selected box is not in this scene';
+    case 'hidden':
+      return 'the selected box is hidden by the filters — no path';
   }
 }
 

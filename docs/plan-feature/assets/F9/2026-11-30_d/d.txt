@@ -1,0 +1,41 @@
+d · http://localhost:3100 · 39 passed, 0 failed
+
+PASS  D-01 · (setup) the bus is selected in frame 12 and its path is drawn
+PASS  D-02 · the class filter ("car" only) hides the bus (its row is dimmed, the panel says "Hidden by filters", its box is not in the 3D view): its path is not left behind on its own, and the view says why  — {"panel":"Hidden by filters · reset filters to review K prev J next SELECTED Class bus Confidence — 2D bbox 550, 400 · 469×213 3D bbox c [1","objects":0,"note":"the selected box is hidden by the filters — no path","legend":null}
+PASS  D-03 · the class back on: the path is back
+PASS  D-04 · the distance filter at its smallest hides the bus (18 m away): no path either, same note  — {"objects":0,"note":"the selected box is hidden by the filters — no path","slider":"0"}
+PASS  D-05 · Reset filters: the path is back
+PASS  D-06 · the truck b5b922 (in frames 24 – 31 only), in its first frame: 7 dots, 7 steps, all ahead  — {"ok":true,"worst":9.14e-7,"dots":7,"segments":7,"brightDots":0,"brightSegments":0,"dotsRight":true,"segmentsRight":true}
+PASS  D-07 · frame 10, before the truck appears: it stays selected and its whole path is drawn, all ahead (8 dots — no box here to stand in for one)  — {"ok":true,"worst":0.00000122,"dots":8,"segments":7,"brightDots":0,"brightSegments":0,"dotsRight":true,"segmentsRight":true}
+PASS  D-08 · frame 35, after it has left: the whole path lies behind (8 bright dots)  — {"ok":true,"worst":0.00000115,"dots":8,"segments":7,"brightDots":8,"brightSegments":7,"dotsRight":true,"segmentsRight":true}
+PASS  D-09 · … and with the trucks filtered out ("car" only), no path of a truck is drawn in a frame it is not even in  — {"objects":0,"note":"the selected box is hidden by the filters — no path"}
+PASS  D-10 · A with a path on screen: the bus is approved, the next box is selected, and the path is the NEXT box's  — {"reviews":{"nuscenes":1,"nuscenes-practice":0,"nuscenes-false-alarms":0},"next":"ec5241","path":true}
+PASS  D-11 · a double click on the switch: two presses, so it is on again — and what is drawn agrees with what the switch says  — {"pressed":"true","objects":2}
+PASS  D-12 · the switch pressed twice while the 3D view is still gliding after a drag: the path is there and right, and still right once the view has stopped
+PASS  D-13 · J five times without waiting: the path is the box that ends up selected, not one passed on the way  — ec2a55, largest difference 0.00000186 m
+PASS  D-14 · while playing: switch off, J, switch on, all at once — after pausing, the switch is on and the path is the selected box's in the paused frame  — {"frame":13,"id":"ec5241","path":true,"worst":5.03e-7}
+PASS  D-15 · the switch stores nothing: the storage keys are the ones the app had before it was pressed (plus the review just made)  — {"local":["ai-detection-viewer.review"],"session":[]}
+PASS  D-16 · after a reload the switch is off again (a view setting, not remembered) and nothing is drawn  — {"text":"⌇ Path","pressed":"false","label":"Show the path of the selected box","title":"Path of the selected box through this scene: one dot per frame it is in, joined by straight lines. The dots are box positions; the lines are not measured. Bright = behind it, dim = ahead.","focused":false,"width":54}
+PASS  D-17 · no page errors in all of the above
+PASS  D-20 · (setup) the bus's box of frame 12 is edited (moved), and in review the path goes through the EDITED position  — 2.82 m from the file's position
+PASS  D-21 · evaluate: the same bus, the same frame — the path goes through the DATASET's position (evaluate draws the labels as shipped)  — largest difference from the file 0.00000104 m
+PASS  D-22 · … next to the line that already says so ("original labels · your 1 box edit is not applied here"), and the legend is inside the view  — {"note":"original labels · your 1 box edit is not applied here","legend":1}
+PASS  D-23 · explore: the dataset's position as well; the legend is inside the view  — largest difference 0.00000104 m
+PASS  D-24 · back in review: the edited position again  — 2.82 m from the file's position
+PASS  D-25 · the sample check (a MODEL box is selected): no path — a prediction is one box in one photo — and the view says so  — {"text":"model boxes have no path — they are not followed across frames","inside":true,"cut":false}
+PASS  D-26 · a verdict in the sample check still works with the switch on (U → the next sampled box), and still no path
+PASS  D-27 · no page errors
+PASS  D-30 · practice set, frame 11, the car 219705 (which the practice set moved 1.5 m): its path goes through the MOVED position, not the dataset’s  — 1.50 m off the dataset's position
+PASS  D-31 · … while its other frames are where the dataset has them (seen from above): the moved frame stands out on the line  — 33 of 33 other frames unchanged
+PASS  D-32 · practice: the legend is inside the view, under the longer name tag  — {"chips":["box position in each frame (~0.5 s apart)","straight line between frames — not measured"],"rows":1,"inside":true,"cut":false}
+PASS  D-33 · no page errors
+PASS  D-40 · data in which the bus is missing from frame 6: frames 5 and 7 are NOT joined — 39 dots, 38 steps instead of 40  — {"ok":true,"worst":0.00000104,"dots":39,"segments":38,"brightDots":10,"brightSegments":9,"dotsRight":true,"segmentsRight":true}
+PASS  D-41 · in frame 6 itself (no box of the bus here): the path is drawn with the gap around the frame on screen — 5 dots behind, 35 ahead  — {"ok":true,"worst":7.16e-7,"dots":40,"segments":38,"brightDots":5,"brightSegments":4,"dotsRight":true,"segmentsRight":true}
+PASS  D-42 · no page errors
+PASS  D-50 · another scene opened while a path is on screen: once it is there, nothing of the bus is left — no path, and the note asks for a selection  — {"selected":null,"objects":0,"note":"select a box to see its path","during":[0,0,0,0,0,0]}
+PASS  D-51 · a box of the new scene: its path, in the new scene's coordinates  — bd26c2 frame 1: {"ok":true,"worst":0.00000402,"dots":36,"segments":36,"brightDots":0,"brightSegments":0,"dotsRight":true,"segmentsRight":true}
+PASS  D-52 · the 3D canvas was not re-created by any of it; no page errors
+PASS  D-60 · 1024px, sample check: the longest note ("model boxes have no path …") is inside the 392 px view and not cut  — {"note":{"text":"model boxes have no path — they are not followed across frames","inside":true,"cut":false},"view":392}
+PASS  D-61 · 390px (far below the supported width): turning the path on does not make the page any wider  — 390 → 390 px, legend rows 2, inside true
+PASS  D-70 · on, select, off, on, deselect, off: 41 draw calls on the 40-box frame and no path object left behind  — 41 calls, 0 objects
+PASS  D-71 · the switch pressed 30 times with a box selected: the number of geometries on the GPU is what it was (the path's buffers are disposed)  — {"before":41,"after":41,"pressed":"false"}

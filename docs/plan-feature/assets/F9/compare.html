@@ -164,6 +164,28 @@
   doneC(R3, '1024px 나란히', 'C7_split_1024',
     '<b>1024px, 나란히 보기. 가장 좁은 경우다: 두 화면이 316px씩.</b> 편집 화면의 범례는 줄이 접혀 네 줄이 되고, 3D 화면의 범례는 두 줄이다. 모두 각자의 화면 안에 있고 가로 스크롤이 없다. 볼 것: 범례가 편집 화면의 왼쪽 아래를 꽤 차지한다.');
 
+  // ---- results: step D, the other modes and the edge conditions (2026-11-30, build of 05:10 KST) ----
+  const doneD = (g, label, file, say) => SCREENS.push({ g, kind: 'done', label, img: `2026-11-30_d/${file}.jpg`, say, pick: false });
+  const R4 = '결과 D — 모드와 경계 (만든 것)';
+  doneD(R4, '필터로 가려진 박스', 'D1_selected_box_filtered_out',
+    '<b>실제 앱. 버스를 고르고 길을 켠 뒤 클래스 필터를 <code>car</code>만으로 한 화면.</b> 버스의 박스가 3D 화면에서 사라지고(목록의 줄은 흐려지고 패널은 <code>Hidden by filters</code>) <b>길도 함께 사라진다.</b> 범례 자리에 <code>the selected box is hidden by the filters — no path</code>. <b>고치기 전에는 길만 빈 곳에 남았다</b>(엣지 스크립트가 찾은 진짜 문제. Edge_F#9 Case 1). 박스를 가리는 것과 같은 규칙을 길에도 쓰게 고쳤다.');
+  doneD(R4, '이 프레임에 없는 물체', 'D2_object_not_in_this_frame',
+    '<b>트럭 <code>b5b922</code>(24 ~ 31번 프레임에만 나온다)를 고른 채 10번 프레임으로 온 화면.</b> 이 프레임에 트럭의 박스는 없지만 선택은 남아 있고, 길 전체가 "앞으로 갈 길"로 흐리게 그려진다(점 8개). 35번 프레임으로 가면 전부 밝아진다.');
+  doneD(R4, 'Review: 고친 자리', 'D3_review_path_through_the_edit',
+    '<b>Review, 버스의 12번 프레임 박스를 2.8m 옮긴 뒤.</b> 길이 고친 자리를 지난다(스크립트가 읽은 값: 파일의 자리에서 2.82m). 이 각도에서는 꺾임이 작게 보인다. 다음 그림(Evaluate)과 번갈아 보면 상자와 길의 그 점이 함께 옮겨진 것이 보인다.');
+  doneD(R4, 'Evaluate: 원본 자리', 'D4_evaluate_path_through_the_label',
+    '<b>같은 버스, 같은 프레임, Evaluate.</b> 길이 데이터의 원래 자리를 지난다(곧다). 장면 파일의 위치와 0.000001m 안에서 같다. 그 위의 노란 줄 <code>original labels · your 1 box edit is not applied here</code>가 같은 말을 한다. Explore도 같다.');
+  doneD(R4, '표본 검수: 모델 박스', 'D6_sample_check_model_box',
+    '<b>표본 검수(고른 것이 모델의 박스).</b> 길을 그리지 않고 <code>model boxes have no path — they are not followed across frames</code>. 모델의 박스는 사진 한 장의 것이고 프레임을 넘어 이어지는 ID가 없다. 판정 키(<code>U</code>)는 그대로 동작한다.');
+  doneD(R4, '연습 세트: 옮겨진 박스 (위에서)', 'D7b_practice_moved_box_top_view',
+    '<b>연습 모드, 11번 프레임의 차 <code>219705</code>, 편집 화면.</b> 연습 세트가 이 박스를 1.5m 옮겨 놓았다. 볼 것: 왼쪽에 뭉친 점들이 다른 33프레임의 자리(주차된 차라 한 곳이다)이고, <b>흰 상자만 그 점들에서 1.5m 떨어져 있다.</b> 선이 그 둘을 잇는다. 확인: 다른 33프레임은 모두 데이터의 자리 그대로다. 이 기능이 틀린 박스를 드러내는 방식이다.');
+  doneD(R4, '연습 세트: 3D', 'D7_practice_moved_box_on_the_path',
+    '<b>같은 차의 3D 화면.</b> 멀리서 보면 주차된 차의 길은 작아서 잘 보이지 않는다(가까이 가거나 편집 화면에서 본다).');
+  doneD(R4, '빈 프레임이 있는 데이터', 'D8_gap_in_the_data',
+    '<b>버스가 6번 프레임에서 빠진 데이터(확인용으로 바꿔 끼운 것. 실려 있는 데이터에는 이런 물체가 없다).</b> 5번과 7번을 잇지 않는다: 선이 끊겨 있다(점 39개, 이은 선 38개). 없는 프레임의 자리를 지어내지 않는다.');
+  doneD(R4, '1024px 표본 검수', 'D9_1024_sample_check_note',
+    '<b>1024px, 표본 검수.</b> 가장 긴 안내 문구가 392px 화면 안에 있고 잘리지 않는다.');
+
   // ---- page ----
   const groupsEl = document.getElementById('groups');
   const img = document.getElementById('img');
