@@ -167,7 +167,7 @@
 - (끝남) 결정 12(박스 선 합치기): 문턱을 글자 그대로는 넘었지만 합치지 않기로 했다. 후속 작업으로 적어 두었다(4장 F7).
 
 **커밋 상태 (2026-11-29, COCO 숨기기 세션)**
-- 브랜치 **`feat/hide-coco-mode`**(최신 `main` `114e9f2`에서 만듦). 세션 끝에 커밋할지 물었고 사용자가 "커밋해줘"라고 해서, 권한 대로 둘로 나눠 커밋했다: ① `feat:` COCO 모드를 화면에서 숨김(`Header.tsx`, `page.tsx`, 확인 스크립트 여섯 곳, 새 스크립트 `hide.js`) ② `docs:` 그 기록(README, CLAUDE.md, 체크리스트, architecture, 이 문서, `plan-feature/README.md`, 두 `checks/README.md`, 시안과 캡처). 해시는 `git log main..feat/hide-coco-mode`로 본다(이 문서가 든 커밋이라 여기에 적지 못한다). **push는 하지 않았다**(요청받지 않았다. 커밋, push, PR은 사용자가 요청할 때만 한다).
+- 브랜치 **`feat/hide-coco-mode`**(최신 `main` `114e9f2`에서 만듦). 세션 끝에 커밋할지 물었고 사용자가 "커밋해줘"라고 해서, 권한 대로 둘로 나눠 커밋했다: ① `feat:` COCO 모드를 화면에서 숨김(`Header.tsx`, `page.tsx`, 확인 스크립트 여섯 곳, 새 스크립트 `hide.js`) ② `docs:` 그 기록(README, CLAUDE.md, 체크리스트, architecture, 이 문서, `plan-feature/README.md`, 두 `checks/README.md`, 시안과 캡처). 해시는 `git log main..feat/hide-coco-mode`로 본다(이 문서가 든 커밋이라 여기에 적지 못한다). 이어서 사용자가 "따로 하자. push 하고 새 세션 프롬프트 만들어줘"라고 해서, 이 줄을 고친 `docs:` 커밋 하나를 더하고 **브랜치를 `origin`에 push했다**(커밋은 모두 셋이다). **PR은 COCO 숨기기만으로 따로 만든다(사용자 결정).** 사용자가 "COCO 숨기기와 고치기는 같은 결의 작업이니 PR 하나로 묶을까"를 물었고, 내 의견(따로: 끝나고 확인까지 마친 작은 변경을 크기가 정해지지 않은 일과 묶지 않는다. squash로 합치면 커밋이 하나라 따로 되돌릴 수 없다. F8과 F8 후속도 PR #17, #18로 나눴다)을 들은 뒤 "따로 하자"고 정했다. 그래서 10장의 찾은 것 고치기는 이 브랜치가 합쳐진 `main`에서 새 브랜치로 시작한다.
 - 바뀐 것: 코드 2개(`Header.tsx`, `page.tsx`의 주석), 확인 스크립트 5개와 그 `README.md` 2개, `README.md`, `CLAUDE.md`, `.claude/docs/`의 문서 2개, `docs/plan-feature/`의 이 문서와 `README.md`, 새 폴더 `docs/plan-feature/assets/hide-coco/`(시안 12장, 결과 캡처 18장, 확인 스크립트, 넘겨 보는 페이지. 약 1MB). `docs/learning/usage/`, `PROJECT_DESIGN.md`, `mvp-checklist.md`는 건드리지 않았다.
 - PR은 사용자가 GitHub 화면에서 만든다(`gh` 없음). 합쳐졌는지는 다음 세션에서 `git log`로 확인한다.
 
