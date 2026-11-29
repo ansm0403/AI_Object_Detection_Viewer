@@ -387,11 +387,11 @@ async function scenario(name, run) {
     // one rejected box only (the car) → reject two more so there is a walk, then N without pause
     await leave(page);
     await page.locator(`${LIST} li`).nth(2).click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
     await page.keyboard.press('r');
     await gotoFrame(page, 14);
     await page.locator(`${LIST} li`).nth(1).click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
     await page.keyboard.press('r');
     await page.waitForTimeout(300);
     await enter(page);
@@ -497,7 +497,7 @@ async function scenario(name, run) {
     await gotoFrame(page, best.frame);
     await page.locator(`${LIST} li`).nth(best.index).scrollIntoViewIfNeeded();
     await page.locator(`${LIST} li`).nth(best.index).click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
     await page.keyboard.press('r');
     await enter(page);
     await page.waitForTimeout(400);

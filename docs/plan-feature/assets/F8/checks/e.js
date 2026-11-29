@@ -110,7 +110,7 @@ const topBar = (page) => page.evaluate(() => {
     const { context, page } = await open(browser);
     await page.waitForTimeout(4000); // the other scenes arrive in the background
     let menu = await openMenu(page);
-    check('E · nothing reviewed, nothing edited: the menu says "Nothing reviewed yet" and offers no download', menu.text === 'Nothing reviewed yet' && menu.disabled.every(Boolean), `${menu.text} · ${JSON.stringify(menu.disabled)}`);
+    check('E · nothing reviewed, nothing edited: the menu says "Nothing reviewed yet" and offers no download', menu.text === 'Nothing reviewed yet' && menu.disabled.join() === 'true,true,false,true', `${menu.text} · ${JSON.stringify(menu.disabled)}`);
     await closeMenu(page);
 
     // ---- an edit without a verdict ---------------------------------------------------
@@ -130,7 +130,7 @@ const topBar = (page) => page.evaluate(() => {
     const reviewsBefore = await rawStorage(page, REVIEW_KEY);
     const editsBefore = await rawStorage(page, EDIT_KEY);
     menu = await openMenu(page);
-    check('E · one box edited, none reviewed: the menu says "Nothing reviewed yet · 1 box edited"; the downloads are offered, Reset is not', menu.text === 'Nothing reviewed yet · 1 box edited' && menu.disabled.join() === 'false,false,true', `${menu.text} · ${JSON.stringify(menu.disabled)}`);
+    check('E · one box edited, none reviewed: the menu says "Nothing reviewed yet · 1 box edited"; the downloads are offered, Reset is not', menu.text === 'Nothing reviewed yet · 1 box edited' && menu.disabled.join() === 'false,false,false,true', `${menu.text} · ${JSON.stringify(menu.disabled)}`);
     await shot(page, 'e1_menu_edit_only', { x: 1536 - 420, y: 0, width: 420, height: 240 });
     await closeMenu(page);
     await waitAllScenes(page);
@@ -168,11 +168,11 @@ const topBar = (page) => page.evaluate(() => {
     await page.keyboard.press('3');
     await page.waitForTimeout(300);
     await page.locator(`${SEL.list} li`).nth(2).click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
     await page.keyboard.press('a');
     await page.waitForTimeout(400);
     menu = await openMenu(page);
-    check('E · two reviewed, one edited: "2 reviewed boxes in all scenes · 1 box edited · saved in this browser"', menu.text === '2 reviewed boxes in all scenes · 1 box edited · saved in this browser' && menu.disabled.join() === 'false,false,false', menu.text);
+    check('E · two reviewed, one edited: "2 reviewed boxes in all scenes · 1 box edited · saved in this browser"', menu.text === '2 reviewed boxes in all scenes · 1 box edited · saved in this browser' && menu.disabled.join() === 'false,false,false,false', menu.text);
     await closeMenu(page);
     const second = JSON.parse((await download(page, 'json')).text);
     const edited = second.reviews.find((x) => x.objectId === CAR);
@@ -212,10 +212,11 @@ const topBar = (page) => page.evaluate(() => {
 
     // ---- reset reviews keeps the edits ----------------------------------------------------------
     await page.getByRole('button', { name: /^Export/ }).click();
-    await page.getByRole('menuitem', { name: /Reset reviews/ }).click();
+    // (2026-11-29) The item was "Reset reviews…"; it is now named for what it does.
+    await page.getByRole('menuitem', { name: /Delete all reviews/ }).click();
     await page.waitForTimeout(200);
     const armed = await page.evaluate(() => document.querySelector('[role="menu"][aria-label="Export reviews"]').innerText.replace(/\s+/g, ' '));
-    check('E · "Reset reviews…" armed: it says the box edits are kept', /Click again to delete all 2/.test(armed) && /box edits are kept/.test(armed), armed.slice(-90));
+    check('E · "Delete all reviews…" armed: it says the box edits are kept', /Click again to delete all 2 reviews/.test(armed) && /kept: [^\n]*box edits/.test(armed), armed.slice(-150));
     const fits = await page.evaluate(() => { const m = document.querySelector('[role="menu"][aria-label="Export reviews"]').getBoundingClientRect(); return [...document.querySelectorAll('[role="menu"][aria-label="Export reviews"] *')].every((el) => { const r = el.getBoundingClientRect(); return r.width === 0 || (r.left >= m.left - 0.5 && r.right <= m.right + 0.5); }); });
     check('E · … and every text of the armed menu is inside the menu (by position)', fits);
     await shot(page, 'e2_menu_reset_armed', { x: 1536 - 420, y: 0, width: 420, height: 260 });
@@ -368,7 +369,7 @@ const topBar = (page) => page.evaluate(() => {
       const out = await page.evaluate(() => ({ rows: document.querySelectorAll('section[aria-label="Objects"] [data-edited]').length, count: document.querySelector('header [data-part="edited-count"]'), tag: /edited/i.test(document.querySelector('section[aria-label="3D view"]').innerText), card: !!document.querySelector('[data-part="closeness"]') }));
       check('E · practice off: no mark, no count, no closeness block — the practice edits are not laid over the real boxes', out.rows === 0 && out.count === null && !out.tag && !out.card, JSON.stringify(out));
       const menu2 = await openMenu(page);
-      check('E · practice off: the export menu is back to "Nothing reviewed yet" (practice edits are not in the real file)', menu2.text === 'Nothing reviewed yet' && menu2.disabled.every(Boolean), menu2.text);
+      check('E · practice off: the export menu is back to "Nothing reviewed yet" (practice edits are not in the real file)', menu2.text === 'Nothing reviewed yet' && menu2.disabled.join() === 'true,true,false,true', menu2.text);
       await closeMenu(page);
       await page.getByRole('button', { name: /practice/i }).first().click();
       await page.waitForTimeout(2600);
@@ -387,7 +388,7 @@ const topBar = (page) => page.evaluate(() => {
     await page.getByRole('button', { name: /practice/i }).first().click();
     await page.waitForTimeout(2600);
     await page.locator(`${SEL.list} li`).first().click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(600); // (2026-11-29) 0.6 s: a verdict is accepted only 0.4 s after the box appeared
     await page.keyboard.press('r');
     const WIDTHS = [1024, 1100, 1200, 1279, 1280, 1300, 1320, 1340, 1360, 1380, 1399, 1400, 1420, 1439, 1440, 1460, 1500, 1535, 1536];
     const sweep = async (label, widen, countFrom) => {

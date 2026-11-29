@@ -62,6 +62,12 @@ type EditActions = {
   removeEdit: (scope: EditScope, frameId: string, objectId: string) => void;
   /** Delete every edit of one scope (the other scope is untouched). */
   resetScope: (scope: EditScope) => void;
+  /**
+   * Put `edits` in place of one scope's edits — how an imported file is applied
+   * (`planReviewImport` builds the set). Validated like stored data, since it
+   * comes from a file; the stored format is unchanged.
+   */
+  replaceScope: (scope: EditScope, edits: EditMap) => void;
 };
 
 export type EditStore = EditState & EditActions;
@@ -107,6 +113,14 @@ export function createEditStore(backend: StorageBackend = browserBackend) {
         resetScope: (scope) =>
           set((state) =>
             inScope(state, scope, (map) => (Object.keys(map).length === 0 ? map : {})),
+          ),
+        replaceScope: (scope, edits) =>
+          set((state) =>
+            inScope(state, scope, (map) => {
+              if (edits === map) return map; // the edits already there
+              const next = sanitizeEdits({ [scope]: edits })[scope];
+              return Object.keys(next).length === 0 && Object.keys(map).length === 0 ? map : next;
+            }),
           ),
       }),
       {

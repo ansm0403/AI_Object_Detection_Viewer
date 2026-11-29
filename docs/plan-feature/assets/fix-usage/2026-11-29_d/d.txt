@@ -1,0 +1,45 @@
+d · http://localhost:3100 · 43 passed, 0 failed
+
+PASS  D-00 set-up: 5 sample verdicts (3 real object, 1 model wrong, 1 unclear); 1 real review and 1 box edit beside them  — {"approved":3,"rejected":1,"unsure":1}
+PASS  D-01 the bar ends with "Export ▼" and "Exit sample check" — no extra buttons in the row  — SAMPLE CHECK False alarms with no label nearby random 100 of 1,452 Sample size 100 200 300 same boxes every time · fixed rules: score ≥ 0.25 Export ▼ Exit sample check
+PASS  D-02 no page scroll
+PASS  D-03 the menu says what it acts on: "5 of 100 sampled boxes judged · saved in this browser"  — 5 of 100 sampled boxes judged · saved in this browser
+PASS  D-04 its items: Download JSON / Import JSON… / Clear all verdicts… (with "this sample check")  — Download JSON sample + verdicts / Import JSON… a sample file exported here / Clear all verdicts… this sample check
+PASS  D-05 the menu is 300 px wide, inside the window, on top of the camera image (not clipped), nothing cut  — {"width":300,"onTop":true,"cut":[]}
+PASS  D-06 Download JSON downloads the same file as before: false-alarm-sample_….json, format @1, 100 items, 5 judged  — false-alarm-sample_20261129-2112.json judged 5
+PASS  D-07 armed: "Click again to clear all 5 verdicts" / "sample-check verdicts · no undo" / "kept: your reviews · practice reviews · box edits"  — Click again to clear all 5 verdicts | sample-check verdicts · no undo | kept: your reviews · practice reviews · box edits
+PASS  D-08 the armed item fits the menu  — []
+PASS  D-09 the first click cleared nothing
+PASS  D-10 a stray "A" while the menu is open judges nothing
+PASS  D-11 Esc closes the menu, nothing cleared
+PASS  D-12 the second click clears every sample verdict
+PASS  D-13 …and nothing else: the real review and the box edit are exactly as before
+PASS  D-14 the screen follows: the estimate is back to "0 of 100 judged"  — 52 boxes. Per box: the same object is often boxed again in the next frame, so the true range is somewhat wider. 0 real object, label missing 0 model is wrong 0 
+PASS  D-15 with nothing judged, "Clear all verdicts…" is disabled; the head reads "0 of 100 sampled boxes judged"  — 0 of 100 sampled boxes judged · saved in this browser
+PASS  D-16 choosing the file opens "Import sample-check verdicts": seed, 100 of 1,452, and that it is this app's sample  — false-alarm-sample@1 · exported 2026-11-29 21:12 · seed 20261127 · 100 of 1,452 — the seed this app draws its sample with
+PASS  D-17 the table: Verdicts 0 | 5 (3 real object · 1 model wrong · 1 unclear), on the same box 0, cannot be used 0  — Verdicts|0|5|3 real object · 1 model wrong · 1 unclear ; On the same box||0|judged in this browser AND in the file ; Cannot be used||0|items that are unreadable or about a box this app does not sample from
+PASS  D-18 nothing here yet → one choice, "Load the file"; inside the window, nothing cut; nothing written yet  — This browser holds no sample-check verdict yet. Loads the 5 verdicts of the file.
+PASS  D-19 "A" while the dialog is open judges nothing
+PASS  D-20 THE VERDICTS ARE BACK EXACTLY: equal to what was stored before the clear (verdict and time of each)  — Added 5 verdicts. The sample check now holds 5 verdicts. Your reviews, practice reviews and box edits were not touched.
+PASS  D-21 the estimate shows them again: "5 of 100 judged"
+PASS  D-22 the repository's judged file: Verdicts 5 | 100 (83 real object · 5 model wrong · 12 unclear), 5 on the same box, 0 unusable  — Verdicts|5|100|83 real object · 5 model wrong · 12 unclear ; On the same box||5|judged in this browser AND in the file ; Cannot be used||0|items that are unreadable or about a box this app does not sample from
+PASS  D-23 two choices now; "add" keeps the 5 here and adds 95  — Keeps the 5 verdicts in this browser and adds the 95 verdicts that are only in the file. On the 5 boxes that are in both, this browser’s verdict stays. / Clears the 5 verdicts in this browser, then loads the 100 verdicts of the file. No undo — export this browser’s verdicts first if you may want them back.
+PASS  D-24 "replace": the scope is the file — 100 verdicts, 83 / 5 / 12, each with the file's verdict and time  — {"approved":83,"rejected":5,"unsure":12} / Cleared 5 verdicts, then loaded the file. The sample check now holds 100 verdicts. Your reviews, practice reviews and box edits were not touched.
+PASS  D-25 the screen shows the finished sample: "100 of 100 judged" and "83 of 100 sampled boxes"  — of 100 sampled boxes → about 75–89% of all 1,452. A sample estimate, not a count of all 1,452 boxes. Per box: the same object is often boxed again in the next frame, so the true range is somewhat wider. 83 real object, label missing 5 model is wrong 12 unclear
+PASS  D-26 (the loop) armed with the real hundred: "Click again to clear all 100 verdicts"  — Click again to clear all 100 verdicts
+PASS  D-27 (the loop) cleared, then three practice verdicts given
+PASS  D-28 (the loop) replace-import of the exported file: the hundred verdicts are exactly as before the practice
+PASS  D-29 "add" on a box both sides judged keeps this browser's verdict  — file approved, here rejected, after rejected
+PASS  D-30 a label-review export is refused here and pointed to Review  — Nothing was imported. This is a label-review export (verdicts on labels). Import it in Review → Export.
+PASS  D-31 a file that is not JSON is refused  — Nothing was imported. This is not a JSON file. Only the JSON export can be read back — the CSV file is for spreadsheets and does not hold what a box was edited from.
+PASS  D-32 the refused files changed nothing
+PASS  D-33 a sample file about other boxes: "Nothing can be imported … none of the file's 5 verdicts is about a box this app samples from"; only Close  —  items that are unreadable or about a box this app does not sample from Nothing can be imported: none of the file's 5 verdicts is about a box this app samples from. Close
+PASS  D-34 with Sample size 200 the head counts against 200: "100 of 200 sampled boxes judged"  — 100 of 200 sampled boxes judged · saved in this browser
+PASS  D-35 thumbnails, list rows, J / K, Z, sample size, Exit: no page error; back on the Evaluate bar
+PASS  D-36 back in Review the real review and the edit are still exactly as at the start
+PASS  D-37 1024px: the sample bar is one line inside the window, no page scroll; the armed menu fits, on top, nothing cut  — {"barBox":{"oneLine":true,"inside":true,"scroll":false},"cut":[]}
+PASS  D-38 while the sample cannot be drawn yet, "Export ▼" is disabled (no download, no import, no clear)  — buttons: 1
+PASS  D-39 the user's exported sample file opens: Verdicts 0 | 100 (83 · 5 · 12), nothing unusable  — Verdicts|0|100|83 real object · 5 model wrong · 12 unclear ; On the same box||0|judged in this browser AND in the file ; Cannot be used||0|items that are unreadable or about a box this app does not sample from
+PASS  D-40 …and imports into an empty browser: every verdict with its own time  — stored 100
+PASS  D-41 exported again, the file has the same items, summary and population as the user's file (only the export time differs)
+PASS  D-42 the user's file itself was not changed (byte for byte)

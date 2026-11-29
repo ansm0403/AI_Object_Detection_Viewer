@@ -2245,6 +2245,208 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
 - 엣지: 없다(경계 사례가 나오지 않았다. 로딩, 받기 실패, 좁은 창, 연습 모드, 편집 화면, 표본 검수를 위와 같이 확인했다).
 -->
 
+## Usage findings fixed — the nine that came first (not a feature) ✅ Done (2026-11-29)
+- **What this is:** not a feature and it has no F number. The usage session (2026-11-29) drove the
+  whole app and wrote down 49 "confusing / awkward" findings and three wrong sentences in documents
+  (`HANDOFF.md` chapter 10). The user decided to fix those before choosing more features, starting
+  with the six that can lose or mis-record real review records (group 가: #19, #35, #44, #45, #46,
+  #20) and the three document errors. No design doc: each of the nine was first reproduced on the
+  real app, shown with "now / what changes / options and size" and a recommendation, and the user
+  chose ("너의 추천대로 전부 진행하라"); screens that change were drawn on the real app first
+  (`assets/fix-usage/compare.html`) and approved ("시안대로 진행하라. 연습 파일은 추천대로").
+- **Order (as recommended):** documents → #19 → #20 → #45 → #44 → #35 / #46.
+- **#19 — a reload keeps practice mode.**
+  - Before (reproduced): Practice on, "A" → practice record; reload → badge `MEASURED`, toggle off,
+    nothing on screen says practice had been on; the next "A" went into the REAL records.
+  - Now: the toggle is remembered per tab (sessionStorage key `ai-detection-viewer.practice`,
+    value "1"). A reload stays in practice; a new tab starts on the real annotations. The review
+    records and their storage format are not involved.
+  - Code: `lib/review/practice-flag` (pure read / write that never throws), `usePracticeMode`
+    (reads after mount, like the records). On a reload the practice set is the first data to reach
+    the screen: the real boxes are never shown under a `MEASURED` badge in between (checked by
+    polling the badge during the reload).
+  - Touches finding #11 (a reload resets mode, scene, filters) for practice mode only.
+- **#20 — a verdict is accepted only after the box was on screen for 0.4 s.**
+  - Before (reproduced): thirty "A" presses with no pause approved thirty boxes (2.5 s); "A" then
+    "R" typed ahead rejected the box that had just appeared. A HELD key was already ignored.
+  - Now: the sample check's rule (`MIN_LOOK_MS`, Edge_F#7.5 Case 1) is shared —
+    `lib/review/look` (`lookedLongEnough`) — and `handleVerdict` in `page.tsx` asks it, for the keys
+    and for the buttons alike. "Shown" = the (frame, box) pair became the selection, so a frame
+    switch with the same object selected counts as a new box. Reasons, clearing ("C") and stepping
+    are not held back.
+  - Thirty presses in 1.2 s now approve 3. The sample check's controller uses the shared function
+    (its behaviour is unchanged).
+- **#45 — the delete item of the Export menu says what it does.**
+  - Before: `Reset reviews…`; only the small print after the first click said `in all scenes`,
+    while the top bar beside it counts the scene on screen (`Reviewed 1 / 909` vs 33 deleted).
+  - Now: `Delete all reviews…` with `all scenes` shown before any click. Armed, three lines:
+    `Click again to delete all N reviews` / `your real reviews · in all 10 scenes · no undo` /
+    `kept: practice reviews · sample-check verdicts · box edits` (in practice mode the record sets
+    swap). Wording is data (`lib/review/reset-text`, tested). **What a click deletes is unchanged.**
+    The menu is 300 px wide (was 256). One of the three "Reset" of finding #3 is renamed by this.
+- **#44 — an exported review file can be read back.**
+  - Before: the menu had two downloads and the delete; no file input anywhere; `export.ts` said
+    "it never reads an export back". Cleared site data could not be restored inside the app.
+  - Now: Export ▾ → `Import JSON…` → a dialog → `Import`. Choosing a file writes NOTHING: the
+    dialog shows the file (format, local export minute, scenes, real or practice), a table (reviews
+    and box edits in this browser / in the file, boxes with a record on both sides, rows that cannot
+    be used) and the ways to bring it in: `Add what is missing` (default; the browser's records
+    win) or `Replace with the file` (red; deletes the browser's records in the file's scenes first).
+    An empty browser gets one choice, `Load the file`.
+  - Reads `review@1`, `@2`, `@3` (JSON only; CSV is refused with the reason — it does not hold what
+    a box was edited from). Every record goes through the SAME validators as the browser storage
+    (`sanitizeReviews`, `sanitizeEdits`); a row about a box that is not in the data is left out and
+    counted. A practice file goes only into the practice records, only with Practice on, only on
+    its scene; a real file only with Practice off — the two never mix.
+  - Round trip (locked by tests and on the real app): reviews come back field for field; an edit
+    within the file's rounding (six decimals: 1e-6 m / rad). After delete → import the stored value
+    equals the original string.
+  - Code: `lib/review/import` (`readJsonExport`, `parseReviewExport`, `reviewImportBlock`,
+    `planReviewImport`), `lib/review/import-text` (the dialog's sentences as data),
+    `useReviewImport`, `ImportDialog`, `RecordsMenu`. Stores: one new action each, `replaceScope`.
+    **The storage format did not change** (`STORAGE_VERSION` 1 in both stores; lock tests load a
+    literal value written by the earlier build and compare the envelope written back).
+- **#35 / #46 — the sample check's verdicts can be cleared and restored.**
+  - Before: the sample bar had `Export` and `Exit sample check`; verdicts could only be cleared
+    one by one ("C"), and never restored. So a browser holding the real 100 verdicts could not be
+    used to practise the sample check.
+  - Now: the bar's `Export` is the same menu as the label review's: `Download JSON` /
+    `Import JSON…` / `Clear all verdicts…` (two clicks; armed: `Click again to clear all N
+    verdicts` / `sample-check verdicts · no undo` / `kept: your reviews · practice reviews · box
+    edits`). A menu instead of three buttons keeps the bar's width (one line at 1024 px).
+  - Import reads `false-alarm-sample@1`; a verdict is usable when its box is in the app's drawn
+    order. The judged file kept in the repository
+    (`docs/evaluation/false-alarm-sample_20261127-1018.json`) reads back as 100 verdicts, 83 / 5 /
+    12, none unusable — locked in `shipped-sample.test.ts`.
+  - The loop "export → clear → practise → import (replace)" ends in exactly the stored value it
+    started from (checked on the real app).
+  - Code: `lib/sampling/import`, `import-text`, `clear-text`, `useSampleImport`; `SampleBar` uses
+    `RecordsMenu`.
+- **Documents (all three were still wrong when re-checked):**
+  - `assets/F8/steps.html` (screen "H4") said the timeline's Reset brings the 3D view back to its
+    first position. Re-checked: it goes to frame 1 and leaves the camera where it was. Corrected.
+  - `assets/F8/checks/README.md` said clicking the selected row again deselects. Re-checked on the
+    Review list: it stays selected (Evaluate list: by code only). Corrected.
+  - `README.md`: the shortcut list lacked `C` and `Z`; the test count was 989 / 386 / 1,195 in three
+    places. Corrected (one number, 1,294; the sentence that said 386 no longer carries one).
+- **The user's records:** every check ran in a browser started by the script (its own storage).
+  The user's 3000 tab was closed for the steps that changed saving and deleting code (asked first).
+  Two real exports of the user were READ only (byte-identical before and after): the review backup
+  (0 reviews, 1 box edit) imports and re-exports to the same rows; the sample export of 2026-11-29
+  20:42 equals the repository file verdict for verdict, time for time.
+- **Done when — all met on the production build (:3100):**
+  - New checks `assets/fix-usage/checks/`: `a` (#19, #20, documents) **41 / 41**, `b` (#45)
+    **26 / 26**, `c` (#44) **53 / 53**, `d` (#35 / #46) **43 / 43**, `e` (edge cases) **13 / 13** —
+    176 items. Captures looked at by eye.
+  - Regression on the final build: new checks **176 / 176** (`a` 41, `b` 26, `c` 53, `d` 43, `e` 13), `hide.js` **67 / 67**, F8 **545 / 545** (`b` `c` `d` `e` `f` `f2` `g` `h`), F7.5 **360 / 360** (`b` `c` `d` `edge` `reg` `perf`) — each script's last run on the final build. The first full run on that build had 6 failures (new `b` 1, F8 `e` 4, F8 `g` 1), every one a script that no longer matched a deliberate change (see Check
+  - Tests **1,294** (were 1,195; +99), `tsc --noEmit` 0 errors, CI lint 0 errors (19
+    warnings, as before), production build passes.
+- **Check scripts that had to change** (their READMEs say so) — three reasons, each a deliberate
+  change of this work:
+  - The delete item's new name: F8 `e.js` (found by the new name; the armed text).
+  - The menu has a fourth item, `Import JSON…`, always enabled: F8 `e.js` (four items compared the
+    items' enabled / disabled state as a list of three) and the new `b.js` (B-05). **Found only on
+    the final build** — 5 failures.
+  - The 0.4 s look rule: ten places waited 0.4 s or less between selecting a row and a verdict key
+    (under 0.4 s: F8 `f.js` ×2, `f2.js`, `g.js` ×2; exactly 0.4 s: `f.js` ×2, `e.js` ×2, `g.js`).
+    They passed the first regression only because a click takes time; on the final build `g.js`
+    failed one item (a reject in its set-up was not taken). All ten now wait 0.6 s.
+  - The sample check's download is one click further, inside the menu: F7.5 `b.js`.
+- **Deviations from the plan, and why:**
+  - The 0.4 s rule moved from the sample check's controller into `lib/review/look`, so that file
+    changed although #20 is about the review screen (one rule, two callers).
+  - `ExportMenu` became a thin wrapper around a new `RecordsMenu` shared with the sample check —
+    the mock-up had already put the same menu on both screens.
+  - The import dialog shows ONE choice when the browser holds nothing in the file's scenes (the
+    mock-up always showed two): with nothing to keep or delete there is nothing to decide.
+  - "Replace" clears the browser's records in the scenes the file COVERS, not the whole record set
+    (the mock-up's sentence did not say): a practice file covers one scene, and a real export made
+    while scenes were still loading covers fewer than ten.
+  - A check script was edited while a regression batch was running and the batch then ran the new
+    script against the old build (F8 `e` stopped after 19 items). Not an app fault; re-run on the
+    next build 68 / 68. Scripts are no longer touched while a batch runs.
+  - After the look rule (#20) went in, the first regression passed and it was SAID that no old
+    script presses a verdict key within 0.4 s. Not checked, and wrong: ten places waited 0.4 s or
+    less and had passed by the time a click takes. The final-build run failed one of them. The
+    scripts were corrected (0.6 s); the app was not changed.
+- **Found while building (Edge_usage-fixes.md):** a double click on `Import` closed the dialog
+  before its result could be read (two causes); the dialog's column heads wrapped (seen in the
+  capture, not by the script); a literal byte-order mark in source failed lint.
+- **Not checked:** the user's own browser (never read or written); a real GPU (software rendering
+  only); the Vercel deployment; a tab running an OLDER build next to this one; an import of
+  thousands of rows (largest tried: 100 verdicts); Ctrl+Z in the box editor after a "replace" that
+  changed the box being edited (the import itself was checked with the editor open).
+- **Not done, by decision:** the other 43 findings (groups 나 – 차: 49 minus the six of group 가; earlier notes say "40", which wrongly subtracted the three document errors too); a "this scene only" delete
+  (option (b) of #45); a practice scope for the sample check (option (b) of #35); CSV import. The
+  usage page (`docs/learning/usage/`, outside the repository) was not touched and is now out of
+  date where it describes these nine — listed in the handoff under "순서 ㉡".
+- **Captures:** `docs/plan-feature/assets/fix-usage/` (`compare.html`: step results and mock-ups).
+- **Edge refs:** `docs/edgecases/Edge_usage-fixes.md`.
+
+<!-- KO (move to a localized file)
+## 사용법 세션에서 찾은 것 고치기 — 먼저 고친 아홉 가지 (기능이 아님) ✅ 완료 (2026-11-29)
+- 무엇인가: 기능이 아니고 F 번호도 없다. 사용법 세션(2026-11-29)에서 앱 전체를 눌러 보며 "헷갈리는 것 / 불편한 것" 49가지와
+  문서의 틀린 문장 셋을 적어 두었다(`HANDOFF.md` 10장). 사용자가 추가 기능을 고르기 전에 그것부터 고치기로 했고, 실제 기록을
+  잃거나 잘못 남길 수 있는 여섯(가 묶음: 19, 35, 44, 45, 46, 20번)과 문서 3건이 먼저였다. 설계 문서는 없다: 아홉 가지를 하나씩
+  실제 앱에서 다시 재현해 "지금 / 바뀌는 것 / 선택지와 크기"와 추천을 보였고 사용자가 골랐다("너의 추천대로 전부 진행하라").
+  화면이 바뀌는 것은 실제 앱 위에 시안을 먼저 그려 승인받았다("시안대로 진행하라. 연습 파일은 추천대로").
+- 순서(추천대로): 문서 → 19 → 20 → 45 → 44 → 35 · 46.
+- 19번, 새로 고침해도 연습 모드가 남는다. 전(재현): 연습 중에 새로 고치면 배지가 `MEASURED`로 돌아가고 다음 `A`가 실제 기록에
+  들어갔다. 지금: 연습 여부를 탭 단위로 기억한다(sessionStorage `ai-detection-viewer.practice`). 새로 고침하면 연습 그대로, 새 탭은
+  실제 모드. 검수 기록과 그 저장 형식은 건드리지 않는다. 새로 고치는 동안 `MEASURED` 배지 아래에 실제 박스가 뜨는 순간이 없다
+  (배지를 계속 읽어 확인). 11번(새로 고침하면 모드, 장면, 필터가 처음으로) 가운데 연습 모드만 함께 바뀐다.
+- 20번, 박스가 화면에 나온 지 0.4초가 지나야 판정을 받는다. 전(재현): `A` 30번 → 30개 승인, `A` 다음 바로 `R` → 방금 나온
+  박스에 반려. 지금: 표본 검수의 규칙을 `lib/review/look`으로 옮겨 두 화면이 함께 쓴다. 키와 버튼 모두 같다. 같은 물체를 고른 채
+  프레임을 바꿔도 새 박스로 친다. 사유, `C`, 이동은 막지 않는다. 30번(1.2초)에 3개.
+- 45번, Export 메뉴의 지우는 항목이 하는 일을 말한다. 전: `Reset reviews…`, 범위는 한 번 누른 뒤의 작은 글자에만. 지금:
+  `Delete all reviews…` + 처음부터 보이는 `all scenes`. 한 번 누르면 세 줄(몇 개 / 어느 기록, 어디까지, 되돌릴 수 없음 / 남는 것).
+  글자는 데이터다(`lib/review/reset-text`, 테스트). **지우는 동작은 그대로다.** 메뉴 폭 256 → 300px. 3번(`Reset`이 셋) 중 하나의
+  이름이 바뀐다.
+- 44번, 내보낸 검수 파일을 다시 불러온다. 전: 메뉴에 내려받기 둘과 지우기뿐, 파일 입력이 없었다. 지금: Export ▾ →
+  `Import JSON…` → 창 → `Import`. 파일을 고르는 것만으로는 아무것도 쓰지 않는다. 창은 파일이 무엇인지, 브라우저와 파일에 각각
+  몇 개인지, 겹치는 박스와 쓸 수 없는 줄이 몇 개인지를 보이고 넣는 방법을 고르게 한다: `Add what is missing`(기본, 브라우저의
+  기록이 이긴다) / `Replace with the file`(빨강, 파일이 다루는 장면의 브라우저 기록을 먼저 지운다). 브라우저가 비어 있으면
+  선택지는 `Load the file` 하나. `review@1` ~ `@3`의 JSON만 읽는다(CSV는 이유와 함께 거절). 기록은 브라우저 저장소와 **같은
+  검증기**를 지난다. 데이터에 없는 박스의 줄은 빼고 센다. 연습 파일은 연습 기록에만, 연습 모드에서만, 그 장면에서만. 실제
+  파일은 연습 모드가 꺼져 있을 때만. 둘은 섞이지 않는다. 왕복(테스트와 실제 앱으로 잠금): 판정은 필드 하나까지 같고, 수정은
+  파일의 반올림(소수 6자리) 안에서 같다. 지운 뒤 불러온 저장값이 원래 문자열과 같다. store에는 `replaceScope` 하나씩이
+  늘었고 **저장 형식은 바뀌지 않았다**(버전 1 그대로. 이전 빌드가 쓴 값을 그대로 읽는지와 다시 쓰는 봉투의 모양을 잠갔다).
+- 35 · 46번, 표본 판정을 한꺼번에 지우고 되살린다. 전: 표본 검수 줄에 `Export`와 `Exit sample check`뿐, 지우기는 박스마다 `C`,
+  되살리기는 없었다. 지금: 줄의 `Export`가 Review와 같은 메뉴다(`Download JSON` / `Import JSON…` / `Clear all verdicts…`, 두 번
+  누르기). 버튼 셋 대신 메뉴라 줄의 폭이 그대로다(1024px에서 한 줄). 저장소의 판정 파일은 100개, 83 / 5 / 12, 쓸 수 없는 줄
+  0개로 읽힌다(`shipped-sample.test.ts`로 잠금). "내보내기 → 지우기 → 연습 → 불러오기(바꾸기)"를 돌리면 처음의 저장값과 같다.
+- 문서(다시 확인하니 셋 다 여전히 틀려 있었다): `F8/steps.html`의 "타임라인의 Reset이 3D 화면을 처음 모습으로" → 1번 프레임으로
+  갈 뿐 카메라는 그대로. `F8/checks/README.md`의 "고른 줄을 다시 누르면 선택이 풀린다" → 풀리지 않는다(Evaluate 목록은 코드로만
+  확인). `README.md`의 단축키 `C`, `Z` 누락과 세 군데의 테스트 수 → 고침(숫자는 하나로, 386이라던 문장은 숫자 없이).
+- 사용자의 기록: 확인은 전부 스크립트가 띄운 브라우저에서 했다. 저장하고 지우는 코드를 고치는 동안 사용자의 3000번 탭은 닫혀
+  있었다(먼저 물었다). 사용자의 실제 내보내기 파일 둘은 읽기만 했다(전후 바이트가 같다): 검수 백업(판정 0, 수정 1)은 불러온 뒤
+  다시 내보내면 같은 줄이 나오고, 2026-11-29 20:42의 표본 파일은 저장소의 파일과 판정, 시각까지 같다.
+- 끝났다고 보는 기준(모두 충족, 배포용 빌드 3100번): 새 확인 `a` 41 / 41, `b` 26 / 26, `c` 53 / 53, `d` 43 / 43, `e` 13 / 13
+  (176항목, 캡처를 눈으로 봄). 마지막 빌드의 회귀: scripts. 테스트 1,294개(1,195 → +99), tsc 0, 린트 오류 0
+  (경고 19개 그대로), 빌드 성공.
+- 고쳐야 했던 확인 스크립트(이유 셋, 모두 이번에 일부러 바꾼 것): ① 지우는 항목의 새 이름: F8 `e.js`. ② 메뉴 항목이 넷
+  (`Import JSON…`, 늘 켜져 있다): F8 `e.js`의 네 항목(항목들의 켜짐 / 꺼짐을 세 칸으로 비교했다)과 새 `b.js`의 한 항목.
+  **마지막 빌드에서야 나왔다**(실패 5건). ③ 0.4초 규칙: 줄을 고른 뒤 판정 키까지 0.4초 이하로 기다리는 곳이 열 군데였다
+  (0.4초 미만: F8 `f.js` 둘, `f2.js`, `g.js` 둘 / 정확히 0.4초: `f.js` 둘, `e.js` 둘, `g.js`). 첫 회귀는 클릭에 걸리는 시간 덕에
+  통과했고, 마지막 빌드에서 `g.js`의 한 항목이 실패했다(준비 단계의 반려 하나가 들어가지 않음). 열 곳 모두 0.6초로.
+  ④ 표본 검수의 내려받기가 메뉴 안으로: F7.5 `b.js`.
+- 계획과 달라진 점과 이유: 0.4초 규칙을 `lib/review/look`으로 옮기느라 표본 검수 훅도 바뀌었다(규칙 하나, 쓰는 곳 둘) /
+  `ExportMenu`가 새 `RecordsMenu`의 얇은 껍데기가 됐다(시안이 이미 두 화면에 같은 메뉴를 그렸다) / 브라우저가 비어 있으면
+  선택지를 하나만 보인다(고를 것이 없다) / "바꾸기"는 기록 전체가 아니라 **파일이 다루는 장면**의 기록만 지운다(연습 파일은
+  한 장면, 장면이 덜 받아졌을 때 내보낸 파일은 열 개보다 적다) / 회귀가 도는 도중에 확인 스크립트를 고쳐 F8 `e`가 19항목에서
+  멈췄다(앱 문제가 아니다. 다음 빌드에서 68 / 68. 이제 도는 동안에는 스크립트를 건드리지 않는다) / 0.4초 규칙을 넣은 뒤 첫 회귀가
+  통과하자 "기존 스크립트는 0.4초 안에 판정 키를 누르지 않는다"고 **확인 없이 말했고 틀렸다**(열 군데가 0.4초 이하로 기다렸고
+  클릭에 걸리는 시간 덕에 통과했을 뿐이다. 마지막 빌드에서 하나가 실패했다. 스크립트를 0.6초로 고쳤고 앱은 바꾸지 않았다).
+- 만들다 찾은 것(Edge_usage-fixes.md): `Import`를 더블 클릭하면 결과를 읽기도 전에 창이 닫혔다(원인 둘) / 창의 표 머리글이 두
+  줄로 꺾였다(스크립트가 아니라 캡처에서 찾았다) / 소스에 BOM 문자가 글자 그대로 들어가 린트가 실패했다.
+- 확인하지 않은 것: 사용자의 실제 브라우저, 실제 GPU, Vercel 배포, 옛 빌드가 떠 있는 탭과 함께 쓸 때, 수천 줄짜리 파일(가장
+  큰 것이 판정 100개), 고치던 박스가 "바꾸기"로 바뀐 뒤의 Ctrl+Z(편집 화면이 열린 채 불러오는 것 자체는 확인했다).
+- 하지 않기로 한 것: 나머지 43가지(나 ~ 차 묶음. 49 − 6이다. 전의 기록의 "40"은 문서 3건까지 뺀 잘못된 수), "이 장면만 지우기"(45번의 (b)), 표본 검수의 연습 구역(35번의 (b)), CSV
+  불러오기. 사용법 페이지(`docs/learning/usage/`)는 건드리지 않았고, 이 아홉 가지를 설명한 곳이 낡았다(인수인계의 "순서 ㉡"에
+  목록).
+- 캡처: `docs/plan-feature/assets/fix-usage/`(`compare.html`). 엣지: `docs/edgecases/Edge_usage-fixes.md`.
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

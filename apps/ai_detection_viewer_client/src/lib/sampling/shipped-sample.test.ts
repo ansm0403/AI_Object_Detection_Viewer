@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MIN_SCORE,
@@ -9,8 +10,11 @@ import {
 } from '@/lib/evaluation';
 import { parseNuScenes, parseSceneCatalog } from '@/lib/nuscenes';
 import { readPublicJson } from '@/lib/nuscenes/test-helpers';
+import { readJsonExport } from '@/lib/review';
 import { conditionValue } from '@/lib/search';
+import { parseSampleExport, planSampleImport } from './import';
 import { SAMPLE_SEED, drawOrder, sampleOf } from './order';
+import { summarizeSample } from './sample-check';
 
 /**
  * The population and the sample on the SHIPPED data (F7.5).
@@ -139,5 +143,58 @@ describe('the sample drawn from it', () => {
 
   it('a sample of 200 starts with the sample of 100', () => {
     expect(sampleOf(order, 200).slice(0, 100)).toEqual(sampleOf(order, 100));
+  });
+});
+
+/**
+ * The verdicts the project's reported numbers rest on (README "판정 결과"):
+ * the file the reviewer exported on 2026-11-27 after judging all 100 sampled
+ * boxes. It is kept in the repository; this locks that the app can read it
+ * back — every verdict, onto exactly the boxes the app samples today.
+ */
+describe('the judged sample kept in the repository reads back (import)', () => {
+  const text = readFileSync(
+    new URL('../../../../../docs/evaluation/false-alarm-sample_20261127-1018.json', import.meta.url),
+    'utf-8',
+  );
+  const json = readJsonExport(text);
+  if (!json.ok) throw new Error(json.message);
+  const parsed = parseSampleExport(json.data);
+  if (!parsed.ok) throw new Error(parsed.message);
+  const file = parsed.file;
+  const order = drawOrder(population, SAMPLE_SEED);
+  const sample = sampleOf(order, 100);
+
+  it('is a sample-check export of the same sample: seed, size, population', () => {
+    expect(file).toMatchObject({
+      format: 'ai-detection-viewer/false-alarm-sample@1',
+      seed: SAMPLE_SEED,
+      size: 100,
+      population: 1452,
+      unjudged: 0,
+      invalid: 0,
+    });
+  });
+
+  it('every one of its 100 verdicts is on a box of the sample of 100 the app draws now — none is unusable', () => {
+    const plan = planSampleImport(file, {}, order);
+    expect(plan.file.verdicts).toBe(100);
+    expect(plan.unusable).toBe(0);
+    expect(new Set(Object.values(plan.outcome.replace.records).map((r) => r.objectId))).toEqual(
+      new Set(sample.map((item) => item.predictionId)),
+    );
+  });
+
+  it('imported into an empty browser it gives the reported result: 83 real, 5 model wrong, 12 unclear', () => {
+    const plan = planSampleImport(file, {}, order);
+    expect(plan.file.counts).toEqual({ 'real-object': 83, 'model-wrong': 5, unclear: 12 });
+    const summary = summarizeSample(sample, plan.outcome.replace.records, population.length);
+    expect(summary.complete).toBe(true);
+    expect(summary.counts).toEqual({ 'real-object': 83, 'model-wrong': 5, unclear: 12 });
+  });
+
+  it('keeps the time of each verdict (judgedAt in the file)', () => {
+    const times = Object.values(file.records).map((record) => record.reviewedAt);
+    expect(times.every((time) => /^2026-11-27T0[01]:\d\d:\d\d\.\d{3}Z$/.test(time))).toBe(true);
   });
 });

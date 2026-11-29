@@ -1,0 +1,83 @@
+Fix what the usage session found (the nine that came first) — every script run on the production build (:3100, software GL), 2026-11-29 KST
+
+Build 1 (step A: #19, #20, three document sentences), 19:54 – 20:29
+fix-usage a (new): 41 / 41 passed
+hide: 67 / 67 passed
+F8 b: 142 / 142 passed
+F8 c: 77 / 77 passed
+F8 d: 85 / 85 passed
+F8 e: STOPPED after 19 passed, 0 failed — not an app fault (note 1)
+F8 f: 52 / 52 passed
+F8 f2: 14 / 14 passed
+F8 g (edge): 73 / 73 passed
+F8 h (follow-up): 34 / 34 passed
+F7.5 b: 154 / 154 passed
+F7.5 c: 72 / 72 passed
+F7.5 d: 51 / 51 passed
+F7.5 edge: 48 / 48 passed
+F7.5 reg: 30 / 30 passed
+F7.5 perf: 5 / 5 passed
+
+Build 2 (+ step B: #45, the wording of the delete item), 20:30 – 20:40
+fix-usage b (new): 26 / 26 passed
+fix-usage a: 41 / 41 passed
+F8 e (edited for the new name): 68 / 68 passed
+(nothing else was run on build 2)
+
+FINAL BUILD (+ step C: #44 import, step D: #35 / #46 sample menu, the dialog fixes), 21:06 – 21:51
+fix-usage a: 41 / 41 passed
+fix-usage b: 25 / 26 passed, 1 FAILED (note 2)
+fix-usage c (new): 53 / 53 passed        (with the user's review backup as the third argument, read only)
+fix-usage d (new): 43 / 43 passed        (with the user's sample export as the third argument, read only)
+fix-usage e (new, edge): 13 / 13 passed
+hide: 67 / 67 passed
+F8 b: 142 / 142 passed
+F8 c: 77 / 77 passed
+F8 d: 85 / 85 passed
+F8 e: 64 / 68 passed, 4 FAILED (note 2)
+F8 f: 52 / 52 passed
+F8 f2: 14 / 14 passed
+F8 g (edge): 72 / 73 passed, 1 FAILED (note 3)
+F8 h (follow-up): 34 / 34 passed
+F7.5 b: 154 / 154 passed
+F7.5 c: 72 / 72 passed
+F7.5 d: 51 / 51 passed
+F7.5 edge: 48 / 48 passed
+F7.5 reg: 30 / 30 passed
+F7.5 perf: 5 / 5 passed
+
+FINAL BUILD, re-run of the five corrected scripts, 21:53 – 22:10 (the app was not changed in between)
+fix-usage b: 26 / 26 passed
+F8 e: 68 / 68 passed
+F8 f: 52 / 52 passed
+F8 f2: 14 / 14 passed
+F8 g: 73 / 73 passed
+
+So on the final build, each script's last run: fix-usage 176 / 176 (a 41, b 26, c 53, d 43, e 13),
+hide 67 / 67, F8 545 / 545, F7.5 360 / 360.
+
+All six failures were scripts that no longer matched a deliberate change. None was an app fault.
+
+Note 1 — F8 e stopped on build 1. While that batch was running, e.js was edited for step B (the menu
+item "Reset reviews…" became "Delete all reviews…"). The batch then started the edited script against
+build 1, which still had the old name, and it timed out waiting for the new one. The mistake was
+editing a script a running batch was about to start.
+
+Note 2 — the menu has a fourth item (5 failures). Step C added "Import JSON…" between the downloads
+and the delete item, always enabled. fix-usage b.js B-05 expected three items; F8 e.js compared the
+items' enabled / disabled state as a list of three in four checks, e.g.
+  FAIL  E · nothing reviewed, nothing edited: … offers no download  — Nothing reviewed yet · [true,true,false,true]
+The texts and the other states were as expected. Expected lists changed to four.
+
+Note 3 — the 0.4 s look rule (1 failure). F8 g.js G7 sets up three rejected boxes; two of them were
+rejected 0.3 s after selecting the row, and since #20 a verdict is accepted only 0.4 s after the box
+appeared. One was not taken:
+  FAIL  G7 · N and → alternating 9 times …  — Rejected 1 / 2 · stored edits: 0      (build 1: Rejected 3 / 3)
+It had passed on build 1, which already had the rule: a click takes time, and the wait landed just
+over 0.4 s then. A search found ten such places (under 0.4 s: F8 f.js ×2, f2.js, g.js ×2; exactly
+0.4 s: f.js ×2, e.js ×2, g.js). All ten now wait 0.6 s. It had been said after build 1 that no old
+script needed changing for the rule — that was not checked, and it was wrong.
+
+Unit tests on the final source, with nothing else running: 1,294 passed (94 files). tsc: 0 errors.
+Lint: 0 errors, 19 warnings (as before). Run while the browser batch was using the CPU, the same
+tests showed 1 – 3 timeouts (7.2 s against the 5 s limit) in the heavy shipped-data tests.

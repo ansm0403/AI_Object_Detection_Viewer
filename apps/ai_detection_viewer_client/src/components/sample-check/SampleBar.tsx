@@ -1,5 +1,8 @@
 'use client';
 
+import { RecordsMenu } from '@/components/review';
+import { clearWording } from '@/lib/sampling';
+
 type Props = {
   /** Size of the set the sample is drawn from; `null` while it is not known yet. */
   population: number | null;
@@ -10,8 +13,16 @@ type Props = {
   /** Minimum score the population was computed with (the fixed default). */
   minScore: number;
   onExport: () => void;
-  /** Export needs the sample; disabled until it exists. */
+  /** The menu needs the sample; disabled until it exists. */
   canExport: boolean;
+  /** Boxes of the sample that have a verdict. */
+  judged: number;
+  /** Every stored verdict of the sample check — what "clear all" deletes. */
+  verdictCount: number;
+  /** A sample-check export was chosen to be read back. */
+  onImportFile: (file: File) => void;
+  /** Delete every verdict of the sample check. */
+  onClearAll: () => void;
   onExit: () => void;
 };
 
@@ -31,6 +42,10 @@ export function SampleBar({
   minScore,
   onExport,
   canExport,
+  judged,
+  verdictCount,
+  onImportFile,
+  onClearAll,
   onExit,
 }: Props) {
   const fixedNote = `The same boxes every time: all false alarms with no label nearby at score ≥ ${minScore.toFixed(2)}, shuffled once with a fixed seed. Moving the score slider or choosing another IoU in evaluate mode does not change this set.`;
@@ -85,15 +100,21 @@ export function SampleBar({
         same boxes every time · fixed rules: score ≥ {minScore.toFixed(2)}
       </span>
       <div className="flex items-center gap-2 ml-auto shrink-0">
-        <button
-          type="button"
-          onClick={onExport}
+        {/* The same menu as the label review's "Export": download, read a file
+            back, or clear every verdict (two clicks). A menu rather than three
+            buttons, so the bar keeps its width on a narrow window. */}
+        <RecordsMenu
+          ariaLabel="Export sample check"
           disabled={!canExport}
-          title="Download the sample and its verdicts as a JSON file"
-          className="text-xs px-2 py-0.5 rounded border border-zinc-800 text-zinc-300 hover:border-sky-400/40 hover:text-zinc-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Export
-        </button>
+          title="Download the sample and its verdicts, read a file back, or clear all verdicts"
+          buttonClassName="inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded border border-zinc-800 text-zinc-300 hover:border-sky-400/40 hover:text-zinc-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          head={`${judged} of ${population === null ? size : Math.min(size, population)} sampled boxes judged · saved in this browser`}
+          downloads={[{ label: 'Download JSON', hint: 'sample + verdicts', onSelect: onExport }]}
+          importItem={{ hint: 'a sample file exported here', onFile: onImportFile }}
+          reset={clearWording(verdictCount)}
+          resetDisabled={verdictCount === 0}
+          onReset={onClearAll}
+        />
         <button
           type="button"
           onClick={onExit}

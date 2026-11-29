@@ -1,0 +1,55 @@
+c · http://localhost:3100 · 53 passed, 0 failed
+
+PASS  C-00 set-up: 4 real reviews in two scenes (one rejected, with 2 reasons and a note) and 1 box edit  — {"reviews":{"nuscenes":4,"nuscenes-practice":0,"nuscenes-false-alarms":0},"edits":{"nuscenes":1,"nuscenes-practice":0}}
+PASS  C-01 the menu has "Import JSON…" between the downloads and the delete item  — Download JSON for tools / Download CSV for spreadsheets / Import JSON… a file exported here / Delete all reviews… all scenes
+PASS  C-02 the menu is still 300 px wide and nothing in it is cut  — {"w":300,"cut":0}
+PASS  C-03 choosing a file opens "Import reviews" with the file's name  — Import reviews / export.json
+PASS  C-04 it says what the file is: review@3 · exported <local minute> · 10 scenes · real annotations (not practice)  — review@3 · exported 2026-11-29 21:10 · 10 scenes · real annotations (not practice)
+PASS  C-05 the table counts both sides: Reviews 4 | 4, Box edits 1 | 1, on the same box 5, cannot be used 0  — Reviews|4|4|2 approved · 1 rejected · 1 unsure ; Box edits|1|1| ; On the same box||5|in this browser AND in the file ; Cannot be used||0|rows that are unreadable or whose box is not in this data
+PASS  C-06 two ways are offered; "Add what is missing" is selected, "Replace with the file" is in red  — Add what is missing:true:rgb(244, 244, 245) / Replace with the file:false:rgb(253, 164, 175)
+PASS  C-07 "replace" says what it deletes, in numbers, and that there is no undo  — Deletes the 4 reviews and 1 box edit in this browser, then loads the 4 reviews and 1 box edit of the file. No undo — download this browser’s reviews first if you may want them back.
+PASS  C-08 the dialog is inside the window, nothing is cut; buttons: Cancel, Import  — {"cut":[],"buttons":["Close","Cancel","Import"]}
+PASS  C-09 nothing was written by choosing the file
+PASS  C-10 keys typed while the dialog is open do not reach the review (A, R, J)
+PASS  C-11 Cancel closes the dialog and changes nothing
+PASS  C-12 the same file can be chosen again right away
+PASS  C-13 Esc closes it too, changing nothing
+PASS  C-14 (the reviews are deleted: 0 left, the edit is kept)  — Frame 1/41 · 14 detections Reviewed 0 / 909 0 rejected 0 unsure Export ▼
+PASS  C-15 with no review left: Reviews 0 | 4, on the same box 1 (the edit)  — Reviews|0|4|2 approved · 1 rejected · 1 unsure ; Box edits|1|1| ; On the same box||1|in this browser AND in the file ; Cannot be used||0|rows that are unreadable or whose box is not in this data
+PASS  C-16 "add" says it keeps the edit and adds the 4 reviews  — Keeps the 0 reviews and 1 box edit in this browser. Adds the 4 reviews and 0 box edits that are only in the file. On the 1 box that is in both, this browser’s record stays.
+PASS  C-17 after Import the dialog says what happened and only offers Close  — Added 4 reviews and 0 box edits. This browser now holds 4 reviews and 1 box edit. Practice reviews and sample-check verdicts were not touched. / Close,Close
+PASS  C-18 THE RECORDS ARE BACK EXACTLY: every review equals what was stored before the delete (verdict, reasons, note, time)
+PASS  C-19 the edit is untouched
+PASS  C-20 the screen shows them at once (scene-1077: Reviewed 1 / 909)  — Frame 1/41 · 14 detections Reviewed 1 / 909 0 rejected 0 unsure Export ▼
+PASS  C-21 …and they are still there after a reload (scene-0916: Reviewed 3 / 2424 · 1 rejected · 1 unsure · 1 edited)  — Frame 1/41 · 40 detections Reviewed 3 / 2424 1 rejected 1 unsure 1 edited Export ▼
+PASS  C-22 after changing one verdict and adding one: Reviews 5 | 4, on the same box 5  — Reviews|5|4|2 approved · 1 rejected · 1 unsure ; Box edits|1|1| ; On the same box||5|in this browser AND in the file ; Cannot be used||0|rows that are unreadable or whose box is not in this data
+PASS  C-23 "add" changed nothing here: the browser already had a record for every box of the file (its own verdicts stay)  — Added 0 reviews and 0 box edits. This browser now holds 5 reviews and 1 box edit. Practice reviews and sample-check verdicts were not touched.
+PASS  C-24 "Replace with the file" can be selected
+PASS  C-25 "replace": the 5 reviews are deleted and the file's 4 loaded — the records are the original ones again  — Deleted 5 reviews and 1 box edit, then loaded the file. This browser now holds 4 reviews and 1 box edit. Practice reviews and sample-check verdicts were not touched.
+PASS  C-26 the edit that came from the file is the original within the file's rounding (1e-6 m / rad), same box, same time  — {"back":{"frameId":"b5989651183643369174912bc5641d3b","objectId":"e2878e5b8aa849a18e39baee3f3440bd","translation":[695.943419,1816.966123,1.283],"size":[2.011,5.159,1.979],"yaw":-2.355252,"editedAt":"2026-11-29T12:09:59.025Z"},"was":{"frameId":"b5989651183643369174912bc5641d3b","objectId":"e2878e5b8aa849a18e39baee3f3440bd","translation":[695.9434189797244,1816.9661230040188,1.2829999999999997],"size":[2.011,5.159,1.979],"yaw":-2.3552520124886516,"editedAt":"2026-11-29T12:09:59.025Z"}}
+PASS  C-27 practice reviews and sample-check verdicts were never touched (0 and 0 throughout)  — {"nuscenes":4,"nuscenes-practice":0,"nuscenes-false-alarms":0}
+PASS  C-28 rows about a box that is not in this data, or unreadable, are counted as "Cannot be used" (2) and left out (Reviews 0 | 3)  — Reviews|0|3|1 approved · 1 rejected · 1 unsure ; Box edits|1|1| ; On the same box||1|in this browser AND in the file ; Cannot be used||2|rows that are unreadable or whose box is not in this data
+PASS  C-29 …the usable 3 are imported
+PASS  C-30 the CSV export is refused: "not a JSON file … the CSV file is for spreadsheets"  — Nothing was imported. This is not a JSON file. Only the JSON export can be read back — the CSV file is for spreadsheets and does not hold what a box was edited from.
+PASS  C-31 another program's JSON is refused: no "format"  — Nothing was imported. This JSON file is not an export of this app (it has no "format").
+PASS  C-32 a cut-off file is refused  — Nothing was imported. This is not a JSON file. Only the JSON export can be read back — the CSV file is for spreadsheets and does not hold what a box was edited from.
+PASS  C-33 a sample-check export is refused here and pointed to the sample check  — Nothing was imported. This is a sample-check export (verdicts on model boxes). Import it in Evaluate → Sample check → Export.
+PASS  C-34 an unknown version is refused, naming the versions it reads  — Nothing was imported. This file's format (ai-detection-viewer/review@9) is not a review export this version can read (ai-detection-viewer/review@1, ai-detection-viewer/review@2, ai-detection-viewer/review@3).
+PASS  C-35 none of the refused files changed anything in storage
+PASS  C-36 a file of REAL reviews is refused while Practice is on  — Nothing was imported. This file holds reviews of the REAL annotations. Turn Practice off to import it — it is never added to the practice reviews.
+PASS  C-37 a practice file, in practice mode on its scene: labelled PRACTICE, 1 scene, Reviews 0 | 2  — review@3 · exported 2026-11-29 21:11 · 1 scene · PRACTICE set (labels deliberately modified) / Reviews|0|2|1 approved · 1 rejected · 0 unsure
+PASS  C-38 it goes into the practice reviews only — the real reviews are exactly as before  — Added 2 reviews and 0 box edits. The practice set now holds 2 reviews and 0 box edits. Your real reviews and the sample-check verdicts were not touched.
+PASS  C-39 on another scene the practice file is refused: it names its scene and the one on screen  — Nothing was imported. This practice file covers scene-0916; the scene on screen is scene-1077. Open that scene (with Practice on) to import it.
+PASS  C-40 with Practice off the practice file is refused: never added to the real reviews  — Nothing was imported. This file holds PRACTICE reviews (of labels that were deliberately modified). Turn Practice on to import it — it is never added to your real reviews.
+PASS  C-41 the real reviews are still exactly as before
+PASS  C-42 no page error in the whole run
+PASS  C-43 empty browser: one choice, "Load the file" ("This browser holds nothing yet. Loads the 4 reviews and 1 box edit of the file.")  — This browser holds nothing yet. Loads the 4 reviews and 1 box edit of the file.
+PASS  C-44 …and the whole file arrives: 4 reviews, 1 edit; the top bar shows scene-0916's 3 and "1 edited"  — Frame 1/41 · 40 detections Reviewed 3 / 2424 1 rejected 1 unsure 1 edited Export ▼
+PASS  C-45 the imported edit is drawn: its row carries the "edited" mark  — car ✎ BR 21 m e2878e
+PASS  C-46 no page error
+PASS  C-47 while a scene is still loading the import waits: "The scenes are still loading … Try again in a moment."  — Nothing was imported. The scenes are still loading — every row is checked against their boxes. Try again in a moment.
+PASS  C-48 …and the same dialog becomes usable once every scene is loaded (no need to choose the file again)  — Reviews|0|4|2 approved · 1 rejected · 1 unsure
+PASS  C-49 when the browser refuses to save, the imported records are on screen and the top bar says "Not saved"  — Evaluate Practice Frame 1/41 · 40 detections Reviewed 3 / 2424 1 rejected 1 unsure 1 edited NOT SAVED Export ▼
+PASS  C-50 the real backup file opens: 0 reviews and 1 box edit(s), nothing unusable  — Reviews|0|0|0 approved · 0 rejected · 0 unsure ; Box edits|0|1| ; On the same box||0|in this browser AND in the file ; Cannot be used||0|rows that are unreadable or whose box is not in this data
+PASS  C-51 …and imports: the stored edit has exactly the file's numbers  — {"reviews":{"nuscenes":0,"nuscenes-practice":0,"nuscenes-false-alarms":0},"edits":{"nuscenes":1,"nuscenes-practice":0}}
+PASS  C-52 the backup file itself was not changed (byte for byte)
