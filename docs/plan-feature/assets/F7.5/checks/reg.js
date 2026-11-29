@@ -158,11 +158,12 @@ const camera = (page) => page.locator('[aria-label="Cameras"] button[aria-presse
   await page.waitForSelector('section[aria-label="3D view"] canvas');
   await page.waitForTimeout(2500);
   check('F4: the two label verdicts survive a reload', (await records(page)).length === 2 && /Reviewed\s*2\s*\//.test(await header(page)));
-  await page.getByRole('button', { name: 'COCO', exact: true }).click();
-  await page.waitForTimeout(3000);
-  const coco = await header(page);
-  check('COCO: no modes, the confidence slider, the Estimated badge — as before', (await page.getByRole('group', { name: 'Mode' }).count()) === 0 && (await page.locator('input[type="range"]').count()) === 1 && /Estimated/i.test(coco), coco.slice(0, 120));
-  check('COCO: no page scroll', await noPageScroll(page));
+  // (2026-11-29) COCO is hidden: this used to switch to COCO and check its screen. There is
+  // no switcher now — the bar names the one dataset next to its Measured badge.
+  const bar = await header(page);
+  const dataset = { cocoButtons: await page.getByRole('button', { name: 'COCO', exact: true }).count(), switchers: await page.getByRole('group', { name: 'Dataset' }).count(), name: await page.locator('header span[title="Dataset"]').innerText().catch(() => null) };
+  check('COCO is hidden: no COCO button, no dataset switcher; the bar reads "nuScenes" and "Measured"', dataset.cocoButtons === 0 && dataset.switchers === 0 && dataset.name === 'nuScenes' && /nuScenes\s*Measured/i.test(bar) && !/COCO|Estimated/i.test(bar), bar.slice(0, 120));
+  check('after the reload: no page scroll', await noPageScroll(page));
 
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   const failed = done();

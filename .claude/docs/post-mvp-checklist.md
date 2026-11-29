@@ -2120,6 +2120,131 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
 - 엣지: Edge_F#8의 Case 1 ~ 11과 그 아래 절들.
 -->
 
+## COCO mode hidden (screen clean-up, not a feature) ✅ Done (2026-11-29)
+- **What this is:** not a feature and it has no F number. The app has become a nuScenes tool (3D
+  label review, camera-detector evaluation, exploration, box editing) and the COCO mode had been "on
+  hold" since the F3 direction. The user decided on 2026-11-29: "COCO는 없애자. 실제로 숨겨서 안보이게
+  할것이다." It is the first step of the agreed order: hide COCO → more features → last, publish the
+  usage page. No design doc (a small change; a short plan was shown and approved in the session).
+- **Goal:** nothing on screen leads to COCO. Nothing else about the screen or the numbers changes.
+- **Scope — decided by the user** from two options shown with "what changes / what stays":
+  - **(가) screen only — chosen.** The header stops offering COCO; code, tests and data stay.
+  - (나) remove the code too — **not done and not decided.** Facts gathered for it: code used only by
+    COCO ≈ 420 lines (+ ≈ 540 lines of tests: `lib/coco`, `bbox-estimator`, `pointcloud-generator`,
+    `frame-enricher`, `useDataset`), sample data 1.8 MB (10 photos + 2 JSON), "coco" appears 203 times
+    in 59 `src` files (mostly comments, and branches inside components nuScenes also uses), and
+    CLAUDE.md's Rules 3 and 7, Error Defaults and Testing Policy are written around COCO parsing.
+- **Change:**
+  - `components/header/Header.tsx` — `DATASETS` lists nuScenes only. The segmented switcher is
+    rendered only when more than one dataset is listed; with one, the bar shows the dataset's name as
+    plain text (`<span title="Dataset">nuScenes</span>`) in the switcher's place. `DatasetId` still
+    includes `'coco'`. Listing COCO again brings the switcher back.
+  - `app/page.tsx` — comments only. The `datasetId` state, `handleSelectDataset`,
+    `useDataset('coco', …)` and every COCO branch are kept; they are unreachable from the UI.
+  - Not touched: `lib/coco`, the 2D→3D estimator, `lib/data/build-frames`, `public/sample-data/`
+    (the COCO files are still served if asked for by URL; the app does not request them), every test.
+- **Top bar — the user chose C** from three mock-ups drawn on the real app before any code changed
+  (A: keep a one-button control / B: remove the control / **C: the plain name**). The name keeps "which
+  data is this" on screen and reads with the badge ("nuScenes · MEASURED"); a one-button control looks
+  pressable and does nothing. Gap between the bar's two halves, review mode: 1536 px 312 → **390 px**,
+  1280 px 56 → **134 px** ("before" measured on the dev server while making the mock-ups, "after" on
+  the production build by `F8/checks/b.js`; the mock-up of C had predicted exactly 390 / 134). Widest
+  case at 1024 px (every box reviewed + "Not saved"): 42 px (F8's record) → **119 px**. The width at
+  which the app name is hidden (1280 px; 1400 px on the practice set) is **unchanged** although there
+  is more room now — out of scope, and the check scripts lock it.
+- **Done when — all met on the production build (:3100):**
+  - `docs/plan-feature/assets/hide-coco/checks/hide.js` **67 / 67**: at seven widths (1024–1920 px)
+    no COCO button, no dataset switcher, the word "COCO" nowhere on the page; the name is visible, not
+    cut, a `<span>`, just before the badge (after the app name from 1280 px); the bar is one line and
+    the page does not scroll. The same in every state at 1536 and 1024 px (Evaluate, Sample check,
+    Report, Explore, a selected box, the box editor, Practice, another scene). The name is not a
+    control (Tab skips it, a click changes nothing). The app requests no COCO file; the sample is
+    still on the server. While the catalog loads and when it fails (HTTP 500) the name is there and
+    there is no way to a COCO screen. 390 / 768 px: name shown, no sideways scroll. Captures looked
+    at by eye.
+  - Regression on the same build: F8 **544 / 545** (`b` `c` `d` `e` `f` `f2` `g` `h`), F7.5
+    **360 / 360** (`b` `c` `d` `edge` `reg` `perf`; 360 since this change, was 362). The one F8
+    failure was not an app fault: `f2.js` pinned the bar's free width to the values measured with the
+    switcher (56 px at 1280, 312 px at 1536); all eight widths it prints now read exactly 78 px more
+    (134 / 390). Its expected values were corrected and it passed **14 / 14** on the final build.
+    Summary: `assets/hide-coco/2026-11-29_result/regression_summary.txt`.
+  - The final source differs from the build the full regression ran on by one comment in
+    `Header.tsx` (a stale "42px to spare" figure). It was rebuilt and `hide.js` (67 / 67) and
+    `f2.js` were run again on it; the other scripts were not.
+  - Tests **1,195** (unchanged — no pure logic changed; UI-only per the Testing Policy),
+    `tsc --noEmit` 0 errors, CI lint 0 errors (19 warnings, as before), production build passes.
+- **Check scripts that had to change:** five places clicked the `COCO` button. Without the button
+  Playwright waits and the script stops at that line — in `F8/checks/b.js` that is step 0, so almost
+  nothing of its 142 items would run. Changed: F8 `b.js` (the "COCO: one line" item → "no COCO, the
+  bar names the dataset"), F8 `g.js` G6 (two items), F7.5 `c.js` (three items → one, 74 → 72; one of
+  the three had checked nothing), F7.5 `edge.js` E11 (the door out of the sample check is now the mode
+  switch), F7.5 `reg.js` (last two items). Each folder's README says so. **A sixth place was not found
+  by reading and only showed up in the run:** F8 `f2.js` checks the bar's free width against fixed
+  numbers (above). Searching for "COCO" could not find it; it clicks nothing.
+- **Docs changed:** `README.md` (every sentence that said the two datasets are switched on screen;
+  an addendum to design decision 7 "coexist, not replace"), `CLAUDE.md` (one note under "Project";
+  asked first, the user approved; **no rule was changed** — Rules 3 and 7, the Error Defaults and the
+  Testing Policy still describe code that exists), `architecture.md` ("COCO mode hidden"), the
+  handoff.
+- **Cost accepted with (가):** no screen check exercises the COCO screen any more, so it will rot
+  silently as features are added ("can be brought back with one line" weakens over time; the unit
+  tests of the parser and the estimator keep running). Before listing COCO again, drive it by hand.
+- **Left as it is, by decision:** the usage page (`docs/learning/usage/`, outside the repository)
+  still shows the `COCO` button in its 96 pictures — retaken when it is published (last step of the
+  order). `docs/PROJECT_DESIGN.md` and `mvp-checklist.md` (frozen) still describe the COCO MVP. The
+  animated pictures at the top of the README predate F3 (known since F7.5).
+- **Captures:** `docs/plan-feature/assets/hide-coco/` (`compare.html`: now → A → B → C → built).
+- **Edge refs:** none — no edge case surfaced (loading, failed load, narrow windows, practice, the
+  editor and the sample check were each checked, see above).
+
+<!-- KO (move to a localized file)
+## COCO 모드를 화면에서 숨김 (기능이 아니라 화면 정리) ✅ 완료 (2026-11-29)
+- 무엇인가: 기능이 아니고 F 번호도 없다. 앱이 nuScenes 도구(3D 라벨 검수, 카메라 모델 평가, 탐색, 박스 수정)가 됐고
+  COCO 모드는 F3 방향 합의 때부터 "보류"였다. 사용자가 2026-11-29에 정했다: "COCO는 없애자. 실제로 숨겨서 안보이게
+  할것이다." 정해진 순서(COCO 숨기기 → 추가 기능 → 맨 마지막에 사용법 페이지 공개)의 첫 단계다. 설계 문서는 없다
+  (작은 변경이라 짧은 계획을 세션에서 보이고 승인받았다).
+- 목표: 화면의 어떤 것도 COCO로 이어지지 않는다. 그 밖의 화면과 숫자는 그대로다.
+- 범위(사용자가 정함. 두 선택지를 "바뀌는 것 / 남는 것"과 함께 보였다): **(가) 화면에서만 빼기를 골랐다.** (나) 코드도
+  걷어내기는 **하지 않았고 정해지지도 않았다.** (나)를 위해 모은 사실: COCO만 쓰는 코드 약 420줄(+ 테스트 약 540줄),
+  샘플 데이터 1.8MB(사진 10장, JSON 2개), `coco`라는 글자는 `src`의 59개 파일에 203번(대부분 주석, 그리고 nuScenes도
+  쓰는 컴포넌트 안의 분기), CLAUDE.md의 규칙 3, 7과 오류 기본값, 테스트 정책이 COCO 파싱을 전제로 쓰여 있다.
+- 바꾼 것: `Header.tsx`의 `DATASETS`가 nuScenes 하나만 갖는다. 목록이 둘 이상일 때만 버튼 묶음을 그리고, 하나면 그 자리에
+  데이터 이름을 누를 수 없는 글자(`<span title="Dataset">nuScenes</span>`)로 그린다. `DatasetId`에는 `'coco'`가 남아 있다.
+  `page.tsx`는 주석만 고쳤다(`datasetId` 상태, `handleSelectDataset`, `useDataset('coco', …)`, COCO 분기는 모두 남아 있고
+  화면에서는 닿을 수 없다). `lib/coco`, 추정 3D, `build-frames`, 샘플 데이터, 테스트는 건드리지 않았다(COCO 파일은 주소를
+  직접 치면 여전히 열린다. 앱은 받지 않는다).
+- 맨 위 줄(사용자가 시안 셋 중 C를 골랐다. 시안은 코드를 고치기 전에 실제 앱 위에 그렸다): A 버튼 하나만 / B 통째로 뺌 /
+  **C 이름 글자**. 이름이 있으면 "무슨 데이터인지"가 화면에 남고 배지와 함께 읽힌다. 버튼 하나는 눌릴 것처럼 보이는데 아무
+  일도 하지 않는다. 맨 위 줄 두 묶음 사이의 여유(검수 모드): 1536px 312 → 390px, 1280px 56 → 134px("전"은 시안을 만들 때
+  개발 서버에서, "후"는 배포용 빌드에서 `F8/checks/b.js`가 쟀다. 시안 C가 예고한 값과 같다). 1024px의 가장 넓은 경우(모두
+  검수 + "Not saved"): 42px(F8의 기록) → 119px. 앱 이름이 숨는 폭(1280px, 연습 모드 1400px)은 자리가 늘었어도 **그대로다**
+  (범위 밖이고 확인 스크립트가 그 값을 검사한다).
+- 끝났다고 보는 기준(모두 충족, 배포용 빌드 3100번): `assets/hide-coco/checks/hide.js` 67 / 67(창 폭 일곱 가지에서 `COCO`
+  버튼, 스위처, "COCO"라는 글자가 없음 / 이름이 보이고 잘리지 않고 버튼이 아니고 배지 바로 앞 / 한 줄, 스크롤 없음. 1536과
+  1024px의 모든 상태: Evaluate, Sample check, Report, Explore, 박스 선택, 박스 편집, 연습 모드, 다른 장면. 이름은 Tab으로
+  닿지 않고 눌러도 변화 없음. 앱이 COCO 파일을 받지 않음. 목차가 늦게 오거나 실패(HTTP 500)해도 이름이 있고 COCO로 갈 길이
+  없음. 390 / 768px). 캡처를 눈으로 봤다. 같은 빌드의 회귀 확인: F8 544 / 545, F7.5 360 / 360(이번 변경으로 362 → 360항목).
+  F8의 실패 하나는 앱 문제가 아니다: `f2.js`가 맨 위 줄의 여유 폭을 스위처가 있을 때의 숫자(1280px 56px, 1536px 312px)로
+  고정해 두었고, 지금은 여덟 폭 모두 정확히 78px씩 크다(134 / 390). 기대값을 고쳐 마지막 빌드에서 14 / 14.
+  마지막 소스는 회귀 확인을 돌린 빌드와 `Header.tsx`의 주석 한 줄(낡은 숫자 "42px")이 다르다. 다시 빌드해 `hide.js`(67 / 67)와
+  `f2.js`만 다시 돌렸고, 나머지 스크립트는 다시 돌리지 않았다.
+  테스트 1,195개(그대로. 순수 로직이 바뀌지 않았다), tsc 0, 린트 오류 0(경고 19개 그대로), 빌드 성공.
+- 고쳐야 했던 확인 스크립트: 다섯 곳이 `COCO` 버튼을 눌렀다. 버튼이 없으면 기다리다 그 줄에서 멈춘다(`F8/checks/b.js`는
+  맨 앞 단계라 142항목이 거의 돌지 않는다). F8 `b.js`, `g.js`(G6의 두 항목), F7.5 `c.js`(세 항목 → 하나, 74 → 72. 셋 중 하나는
+  아무것도 확인하지 않던 항목), `edge.js`(E11: 표본 검수에서 나가는 문을 모드 전환으로), `reg.js`(마지막 두 항목).
+  **여섯 번째는 읽어서는 찾지 못했고 돌려서야 나왔다:** F8 `f2.js`가 여유 폭을 숫자로 고정해 검사한다(위). "COCO"로
+  찾아서는 나오지 않는다(아무것도 누르지 않는 항목이다).
+- 고친 문서: `README.md`(두 데이터셋을 화면에서 오간다고 한 문장 전부, 설계 결정 7 "교체가 아닌 공존"의 덧붙임),
+  `CLAUDE.md`("Project" 아래 한 줄. 먼저 물었고 사용자가 승인했다. **규칙은 바꾸지 않았다**), `architecture.md`, 인수인계.
+- (가)의 대가: COCO 화면을 확인하는 스크립트가 없어졌다. 기능이 더해질수록 조용히 낡는다("한 줄로 되돌릴 수 있다"가 약해진다.
+  파서와 추정 로직의 단위 테스트는 계속 돈다). 다시 켜기 전에 직접 눌러 본다.
+- 그대로 둔 것(결정): 사용법 페이지(`docs/learning/usage/`, 저장소 밖)의 그림 96장에는 `COCO` 버튼이 남아 있다(공개할 때 다시
+  찍는다). `PROJECT_DESIGN.md`와 `mvp-checklist.md`(고치지 않는 문서)는 COCO MVP를 그대로 적고 있다. README 맨 위의 움직이는
+  그림은 F3 전의 화면이다(F7.5부터 알려진 것).
+- 캡처: `docs/plan-feature/assets/hide-coco/`(`compare.html`: 지금 → A → B → C → 만든 결과).
+- 엣지: 없다(경계 사례가 나오지 않았다. 로딩, 받기 실패, 좁은 창, 연습 모드, 편집 화면, 표본 검수를 위와 같이 확인했다).
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

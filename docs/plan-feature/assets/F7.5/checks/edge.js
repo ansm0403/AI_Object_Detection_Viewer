@@ -175,14 +175,15 @@ const horizontalOverflow = (page) => page.evaluate(() => document.documentElemen
   await other.close();
 
   // E11: leave by other doors while the check / the report is open
-  await page.getByRole('button', { name: 'COCO', exact: true }).click();
-  await page.waitForTimeout(2500);
-  check('E11 dataset switch during the sample check: COCO shows its normal screen (confidence slider, no sample bar)', (await page.locator('input[type="range"]').count()) === 1 && !/Sample check/i.test(await page.evaluate(() => document.querySelector('header').parentElement.nextElementSibling.textContent)));
-  await page.getByRole('button', { name: 'nuScenes', exact: true }).click();
-  await page.waitForTimeout(4000);
+  // (2026-11-29) COCO is hidden: the dataset switch used to be the door here (to COCO and
+  // back). It is gone, so the door is now the mode switch (to Review and back).
+  const dataset = { cocoButtons: await page.getByRole('button', { name: 'COCO', exact: true }).count(), switchers: await page.getByRole('group', { name: 'Dataset' }).count(), name: await page.locator('header span[title="Dataset"]').innerText().catch(() => null) };
+  check('E11 during the sample check there is no COCO button and no dataset switcher (the bar names nuScenes)', dataset.cocoButtons === 0 && dataset.switchers === 0 && dataset.name === 'nuScenes', JSON.stringify(dataset));
+  await mode(page, 'Review');
+  await page.waitForTimeout(1500);
   await mode(page, 'Evaluate');
   await page.waitForTimeout(1200);
-  check('E11: back on nuScenes / Evaluate the sample check is off (it does not reopen by itself)', (await page.locator(`${LIST}`).count()) === 0 && (await sampleButton(page).count()) === 1);
+  check('E11: after Review and back to Evaluate the sample check is off (it does not reopen by itself)', (await page.locator(`${LIST}`).count()) === 0 && (await sampleButton(page).count()) === 1);
   await page.getByRole('button', { name: 'Report', exact: true }).click();
   await page.waitForSelector(DIALOG);
   await page.locator('button[aria-label^="Scene: "]').click();

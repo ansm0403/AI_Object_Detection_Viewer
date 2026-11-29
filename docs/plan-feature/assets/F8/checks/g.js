@@ -365,16 +365,11 @@ async function scenario(name, run) {
     await row(page, '527702').click().catch(() => undefined);
     await page.waitForTimeout(300);
     if (!(await editorOpen(page))) await enter(page);
-    await page.getByRole('button', { name: 'COCO', exact: true }).click();
-    await page.waitForTimeout(2500);
-    const coco = await page.evaluate(() => ({ editor: !!document.querySelector('section[aria-label="Top view"]'), editButton: [...document.querySelectorAll('button')].some((b) => /Edit box|Edited · edit/.test(b.innerText)), marks: document.querySelectorAll('[data-edited]').length }));
-    await page.locator(`${LIST} li`).first().click().catch(() => undefined);
-    await page.keyboard.press('e');
-    await page.waitForTimeout(600);
-    check('G6 · COCO chosen while editing: the editor closes; on COCO there is no Edit button, no mark, and E does nothing', !coco.editor && !coco.editButton && coco.marks === 0 && !(await editorOpen(page)) && page.__errors.length === 0, JSON.stringify(coco));
-    await page.getByRole('button', { name: 'nuScenes', exact: true }).click();
-    await page.waitForTimeout(3500);
-    check('G6 · … back on nuScenes the edit is still there', (await carEdit(page)) !== null && page.__errors.length === 0, page.__errors.join(' | ').slice(0, 160));
+    // (2026-11-29) COCO is hidden: this used to choose COCO while editing and come back.
+    // The dataset switch is no longer a way out of the editor — check that it is gone.
+    const dataset = { cocoButtons: await page.getByRole('button', { name: 'COCO', exact: true }).count(), switchers: await page.getByRole('group', { name: 'Dataset' }).count(), name: await page.locator('header span[title="Dataset"]').innerText().catch(() => null) };
+    check('G6 · while editing there is no COCO button and no dataset switcher (the bar names nuScenes); the editor stays open', dataset.cocoButtons === 0 && dataset.switchers === 0 && dataset.name === 'nuScenes' && (await editorOpen(page)) && page.__errors.length === 0, JSON.stringify(dataset));
+    check('G6 · … and the edit is still there', (await carEdit(page)) !== null && page.__errors.length === 0, page.__errors.join(' | ').slice(0, 160));
     await context.close();
   });
 

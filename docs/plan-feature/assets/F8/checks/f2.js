@@ -173,7 +173,11 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     }
     // step D measured, with ONE rejected box as plain text: 1024:141 1279:396 1280:56 1300:76 1320:96 1400:176 1440:216 1536:312 (no edit)
     check('F2 · top bar with the count as a button, 8 widths: one line, the button on the text line and as tall as its neighbour, shown from 1280 px', wraps === 0, `room left (px) ${out.join(' ')}`);
-    check('F2 · the room left is what step D measured with the count as plain text (one digit: "4 rejected" vs "1 rejected") — 56 px at 1280, 312 px at 1536', out.includes('1280:56') && out.includes('1536:312') && out.includes('1024:141(hidden)'), out.join(' '));
+    // (2026-11-29) COCO is hidden: the dataset switcher gave way to the dataset's name, which is 78 px
+    // narrower. Every width above reads 78 px more (1024:219 1279:474 1280:134 1300:154 1320:174
+    // 1400:254 1440:294 1536:390), so the three pinned values are step D's plus 78. The point of the
+    // item is unchanged: making the count a button did not cost the bar any room.
+    check('F2 · the room left is what step D measured with the count as plain text (one digit: "4 rejected" vs "1 rejected"), plus the 78 px the hidden dataset switcher freed — 134 px at 1280, 390 px at 1536', out.includes('1280:134') && out.includes('1536:390') && out.includes('1024:219(hidden)'), out.join(' '));
     await context.close();
   }
 

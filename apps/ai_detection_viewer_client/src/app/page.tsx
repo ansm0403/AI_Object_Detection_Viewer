@@ -205,9 +205,14 @@ const intersectIds = (a: Set<string>, b: Set<string>): Set<string> =>
   new Set([...a].filter((id) => b.has(id)));
 
 export default function Index() {
-  // The active dataset. COCO and nuScenes coexist (F2-A) — the switcher in the
-  // Header flips this, which re-runs the loader below. Default = nuScenes so the
-  // app opens on the measured-3D headline feature.
+  // The active dataset. COCO and nuScenes coexist in the code (F2-A): a switcher
+  // in the Header flips this, which re-runs the loader below. Default = nuScenes
+  // so the app opens on the measured-3D headline feature.
+  // (2026-11-29) COCO is HIDDEN: the Header no longer lists it (its `DATASETS`),
+  // so there is no switcher on screen and this stays 'nuscenes'. Every COCO
+  // branch below is kept, unreachable from the UI, and comes back by listing
+  // COCO there again. No screen check exercises those branches any more — check
+  // them by hand before relying on them.
   const [datasetId, setDatasetId] = useState<DatasetId>('nuscenes');
   // (F2-C) Autoplay: step through the keyframe sequence on a timer. Only
   // meaningful on nuScenes, where objects keep their `instance` id across frames
@@ -1553,8 +1558,8 @@ export default function Index() {
   // data arrives (no layout jump). The shell owns zone sizes; the camera cell's
   // ratio follows the dataset (nuScenes photos are 16:9, COCO photos vary → 4:3).
   const cameraAspect = datasetId === 'nuscenes' ? 16 / 9 : 4 / 3;
-  // The header stays live in every state so the dataset switcher is usable
-  // while loading or after a failed load.
+  // The header stays live in every state (so a dataset switcher, when more
+  // than one dataset is offered, is usable while loading or after a failed load).
   const header = (
     <Header
       frameIndex={frameIndex}

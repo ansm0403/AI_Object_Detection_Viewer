@@ -135,9 +135,14 @@ const field = (page, name) => page.locator(`${SEL.details} input[data-field="${n
       await page.getByRole('button', { name: 'Explore', exact: true }).click();
       await page.waitForTimeout(1500);
       check('0 · 1024px explore mode: one line', (await topBar(page)).oneLine);
-      await page.getByRole('button', { name: /coco/i }).first().click();
-      await page.waitForTimeout(3000);
-      check('0 · 1024px COCO: one line', (await topBar(page)).oneLine);
+      // (2026-11-29) COCO is hidden: this used to switch to COCO and check its bar. There is
+      // no switcher now — the bar names the one dataset as plain text.
+      const dataset = {
+        cocoButtons: await page.getByRole('button', { name: /coco/i }).count(),
+        switchers: await page.getByRole('group', { name: 'Dataset' }).count(),
+        name: await page.locator('header span[title="Dataset"]').innerText().catch(() => null),
+      };
+      check('0 · 1024px: no COCO button and no dataset switcher; the bar names the dataset (nuScenes)', dataset.cocoButtons === 0 && dataset.switchers === 0 && dataset.name === 'nuScenes', JSON.stringify(dataset));
     }
     check(`0 · ${w}px: no page scroll`, await noPageScroll(page));
     await context.close();

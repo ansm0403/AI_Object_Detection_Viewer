@@ -1,0 +1,31 @@
+COCO hidden — every script run on the production build (:3100, software GL), 2026-11-29 KST
+
+Build 1 (Header.tsx + page.tsx changed), 18:29 – 19:00
+hide (new): 67 / 67 passed
+F8 b (steps 0 and B): 142 / 142 passed
+F8 c: 77 / 77 passed
+F8 d: 85 / 85 passed
+F8 e: 68 / 68 passed
+F8 f: 52 / 52 passed
+F8 f2: 13 / 14 passed, 1 FAILED
+F8 g (edge): 73 / 73 passed
+F8 h (follow-up): 34 / 34 passed
+F7.5 b: 154 / 154 passed
+F7.5 c: 72 / 72 passed
+F7.5 d: 51 / 51 passed
+F7.5 edge: 48 / 48 passed
+F7.5 reg: 30 / 30 passed
+F7.5 perf: 5 / 5 passed
+
+The one failure (F8 f2), as printed:
+FAIL  F2 · the room left is what step D measured with the count as plain text (one digit: "4 rejected" vs "1 rejected") — 56 px at 1280, 312 px at 1536  — 1024:219(hidden) 1279:474(hidden) 1280:134 1300:154 1320:174 1400:254 1440:294 1536:390
+Step D's record (with the dataset switcher in the bar): 1024:141 1279:396 1280:56 1300:76 1320:96 1400:176 1440:216 1536:312
+Every width is 78 px more: the switcher gave way to the dataset's name. Not an app fault — the item pinned
+the old widths. Its expected values were changed to 219 / 134 / 390.
+
+Build 2 (the final source: one comment in Header.tsx changed after build 1), 19:02 – 19:05
+hide (new): 67 / 67 passed
+F8 f2 (expected values corrected): 14 / 14 passed
+
+Not re-run on build 2: the other F8 scripts and the F7.5 scripts (build 2 differs from build 1 by a comment).
+Tests 1,195 passed, tsc --noEmit 0 errors, lint 0 errors (19 warnings) — run on the final source.

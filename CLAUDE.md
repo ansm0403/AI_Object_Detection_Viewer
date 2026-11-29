@@ -10,6 +10,10 @@ AI Object Detection Viewer — a portfolio project to demonstrate 3D visualizati
 AI detection data parsing, and 2D/3D multi-view synchronization.
 Not a production AI system.
 
+**COCO mode is hidden from the UI (since 2026-11-29).** The screen offers nuScenes only (the
+header lists one dataset, so there is no switcher). The COCO parser, the 2D→3D estimator, their
+tests and the sample data are kept, so every rule below that mentions COCO still applies to that code.
+
 ## User Context
 
 - Experienced: React, Next.js, TypeScript, state management, API integration, frontend performance
