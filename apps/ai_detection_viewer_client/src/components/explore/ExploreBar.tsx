@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   describeCondition,
   normalizeCondition,
+  presetTitle,
   sameCondition,
   type SearchCondition,
   type SearchPreset,
@@ -66,6 +67,8 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // This press closed the form: it must not also drop the selection.
+      event.stopPropagation();
       setEditor(null);
       addRef.current?.focus();
     };
@@ -87,6 +90,11 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
     }
     const rect = addRef.current?.getBoundingClientRect();
     if (!rect) return;
+    // Every opening starts from the first kind. The form used to keep the last
+    // one: after adding "night scene" it reopened with the class and distance
+    // fields gone (usage finding #41). The class and the numbers are kept —
+    // they are what one changes between two similar conditions.
+    setKind('objects');
     setEditor({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 328)), top: rect.bottom + 6 });
   };
 
@@ -175,7 +183,7 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
             <button
               key={preset.id}
               type="button"
-              title={preset.hint}
+              title={presetTitle(preset, { active, conditionsOnScreen: conditions.length })}
               aria-pressed={active}
               onClick={() => onChange(active ? [] : [...preset.conditions])}
               className={`${CHIP} shrink-0 ${
@@ -197,9 +205,10 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
           type="button"
           onClick={() => onChange([])}
           disabled={conditions.length === 0}
-          className="text-xs px-2 py-0.5 rounded border border-zinc-800 text-zinc-400 hover:border-sky-400/40 hover:text-zinc-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="text-xs px-2 py-0.5 rounded border border-zinc-800 text-zinc-400 whitespace-nowrap hover:border-sky-400/40 hover:text-zinc-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Reset
+          {/* Not "Reset": here the button removes the conditions (finding #3). */}
+          Clear search
         </button>
       </div>
 

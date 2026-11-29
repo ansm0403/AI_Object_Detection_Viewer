@@ -41,6 +41,12 @@ type Viewer2DProps = {
   // where the box IS (e.g. "seen by FR, BR"). Omitted → "check it in the 3D
   // view", for a box no camera shows.
   outsideNote?: string;
+  // (usage finding #8) The cameras that DO show the selected box. With them
+  // (and `onShowCamera`) the note names each as a button that goes there, in
+  // place of `outsideNote`: "]" walks through every camera, also the ones the
+  // box is not in, and the note was the only thing that said where it is.
+  outsideCameras?: readonly { name: string; label: string }[];
+  onShowCamera?: (name: string) => void;
 };
 
 const SELECTED_STROKE_WIDTH = 4;
@@ -63,6 +69,8 @@ export function Viewer2D({
   overlay,
   legend,
   outsideNote,
+  outsideCameras,
+  onShowCamera,
 }: Viewer2DProps) {
   const [imageError, setImageError] = useState(false);
   // (F6) Keyed on the photo, not only the frame: another camera of the same
@@ -278,7 +286,38 @@ export function Viewer2D({
         // (F5) Sits above the legend pill when there is one.
         className={`absolute left-1/2 ${overlay && legend ? 'bottom-9' : 'bottom-2.5'} z-10 -translate-x-1/2 whitespace-nowrap pointer-events-none select-none rounded px-2.5 py-1 text-[11px] text-amber-200 bg-zinc-950/80 ring-1 ring-amber-500/45`}
       >
-        Selected box is outside {label ?? 'this camera'} · {outsideNote ?? 'check it in the 3D view'}
+        Selected box is outside {label ?? 'this camera'} ·{' '}
+        {outsideCameras && outsideCameras.length > 0 && onShowCamera ? (
+          <>
+            seen by{' '}
+            {outsideCameras.map((camera, index) => (
+              <span key={camera.name}>
+                {index > 0 && ', '}
+                <button
+                  type="button"
+                  title={`Show the ${camera.name} photo`}
+                  aria-label={`Show ${camera.name}`}
+                  onClick={(event) => {
+                    // A click on the photo's background drops the selection
+                    // (the photo's own handler). This click is on a button
+                    // drawn over the photo and must not reach it — the first
+                    // build went to the camera AND deselected the box.
+                    event.stopPropagation();
+                    onShowCamera(camera.name);
+                    if (event.detail > 0) event.currentTarget.blur();
+                  }}
+                  // The note itself lets clicks through to the photo; only the
+                  // camera names take them.
+                  className="pointer-events-auto font-semibold underline decoration-amber-200/60 underline-offset-2 hover:text-white hover:decoration-solid"
+                >
+                  {camera.label}
+                </button>
+              </span>
+            ))}
+          </>
+        ) : (
+          (outsideNote ?? 'check it in the 3D view')
+        )}
       </span>
     )}
     </div>

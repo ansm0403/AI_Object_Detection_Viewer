@@ -9,6 +9,7 @@ import {
   type ReviewBlock,
   type ReviewRecord,
   type Verdict,
+  queueDoneText,
 } from '@/lib/review';
 import { EvidenceStrip, type BoxEvidence } from './EvidenceStrip';
 import { REJECT_REASON_LABELS, REVIEW_BLOCK_MESSAGES, VERDICT_LABELS } from './labels';
@@ -38,6 +39,11 @@ type Props = {
    */
   hiddenUnreviewed: number;
   /**
+   * Unreviewed boxes of THIS frame that the filters hide. With a frame to jump
+   * to, the green line then says the list is done, not the frame (finding #21).
+   */
+  hiddenInFrame?: number;
+  /**
    * (F8) The way into the top-view editor for the selected box. Absent on data
    * whose boxes cannot be edited. `edited`: the box already carries an edit.
    * The button is disabled by the same conditions that block a verdict.
@@ -65,6 +71,7 @@ export function ReviewControls({
   queueDone,
   onNextFrame,
   hiddenUnreviewed,
+  hiddenInFrame = 0,
   edit,
 }: Props) {
   const verdict = record?.verdict;
@@ -225,11 +232,11 @@ export function ReviewControls({
       {queueDone && (
         <div className="flex items-center justify-between gap-2 rounded-md bg-emerald-400/10 px-2.5 py-1.5 text-[11px] text-emerald-200 ring-1 ring-inset ring-emerald-400/25">
           <span>
-            {onNextFrame
-              ? 'No unreviewed boxes left in this list'
-              : hiddenUnreviewed > 0
-                ? `Nothing left with these filters · ${hiddenUnreviewed} unreviewed hidden`
-                : 'Every box is reviewed'}
+            {queueDoneText({
+              hasNextFrame: onNextFrame !== undefined,
+              hiddenInFrame,
+              hiddenInScene: hiddenUnreviewed,
+            })}
           </span>
           {onNextFrame && (
             <button

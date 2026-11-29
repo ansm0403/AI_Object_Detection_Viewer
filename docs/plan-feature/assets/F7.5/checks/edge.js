@@ -194,7 +194,10 @@ const horizontalOverflow = (page) => page.evaluate(() => document.documentElemen
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
 
-  // E12: the score slider below the file's minimum, IoU 0.5 — the longest conditions line
+  // E12: the score slider as far down as it goes, IoU 0.5.
+  // (2026-11-30, usage finding #33) The slider now stops at the file's minimum score (0.05): it used to
+  // go to 0.00 while 0.05 was in effect, and the line then read "score ≥ 0.05 (file minimum)". The item
+  // checked that longer line; it now checks that the slider and the line name the same value.
   if ((await page.locator(DIALOG).count()) > 0) await page.keyboard.press('Escape');
   await page.getByRole('group', { name: 'Minimum overlap (IoU)' }).getByRole('button', { name: '0.5', exact: true }).click();
   await page.locator('input[type="range"]').focus();
@@ -204,12 +207,13 @@ const horizontalOverflow = (page) => page.evaluate(() => document.documentElemen
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(800);
     const line = await page.evaluate(() => { const p = document.querySelector('p[aria-label="Conditions"]'); const panel = document.querySelector('section[aria-label="Details"]').getBoundingClientRect(); const r = p.getBoundingClientRect(); return { text: p.innerText.replace(/\s+/g, ' '), inside: r.left >= panel.left && r.right <= panel.right + 1 && r.bottom <= panel.bottom, cut: p.scrollWidth > p.clientWidth + 1 || p.scrollHeight > p.clientHeight + 1, height: Math.round(r.height) }; });
-    check(`E12 slider at 0 + IoU 0.5 at ${w}×${h}: the line says "score ≥ 0.05 (file minimum) · IoU ≥ 0.5", inside the panel, not cut (${line.height}px tall)`, /score ≥ 0\.05 \(file minimum\) · IoU ≥ 0\.5$/.test(line.text) && line.inside && !line.cut, JSON.stringify(line));
+    const slider = await page.evaluate(() => { const el = document.querySelector('input[type="range"]'); return { value: el.value, min: el.min, shown: el.closest('label').innerText.replace(/\s+/g, ' ').trim() }; });
+    check(`E12 slider as low as it goes (30 × ←) + IoU 0.5 at ${w}×${h}: the slider stops at 0.05 and the line says "score ≥ 0.05 · IoU ≥ 0.5" — the same value, no "(file minimum)" — inside the panel, not cut (${line.height}px tall)`, slider.value === '0.05' && slider.min === '0.05' && /0\.05$/.test(slider.shown) && /score ≥ 0\.05 · IoU ≥ 0\.5$/.test(line.text) && !/file minimum/.test(line.text) && line.inside && !line.cut, JSON.stringify({ slider, line }));
     const numbers = await page.evaluate(() => { const panel = document.querySelector('section[aria-label="Details"]').getBoundingClientRect(); return [...document.querySelectorAll('section[aria-label="Details"] dl dd.text-base')].slice(0, 2).every((dd) => dd.getBoundingClientRect().bottom <= panel.bottom); });
     check(`E12 at ${w}×${h}: Precision and Recall are still visible without scrolling the panel`, numbers);
   }
   await page.setViewportSize({ width: 1536, height: 700 });
-  await page.getByRole('button', { name: 'Reset', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Reset filters', exact: true }).first().click();
   await page.waitForTimeout(700);
 
   // E13: the shortest supported window, and a phone

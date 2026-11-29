@@ -38,6 +38,15 @@ type Viewer3DProps = {
   boxColors?: ReadonlyMap<string, string>;
   // (F5) A legend for those colours, shown under the name tag.
   legend?: ReactNode;
+  // A caveat about what is drawn, on its own line under the legend (evaluate
+  // mode: "original labels · your 1 box edit is not applied here").
+  note?: ReactNode;
+  // (usage finding #4) Offer "Reset view": back to the first view of the scene
+  // (camera position, where it looks, zoom). Off while a box is being edited —
+  // the view then follows that box by design.
+  canResetView?: boolean;
+  // What the key hints say Escape does here ("deselect"); omitted → no line.
+  escHint?: string;
   // (F7) What the camera framing belongs to — the scene's name. While it stays
   // the same the framing is frozen (frame switches and playback do not move the
   // camera). When it changes, the camera is fitted again to the frame shown at
@@ -58,8 +67,14 @@ export function Viewer3D({
   label,
   boxColors,
   legend,
+  note,
+  canResetView = true,
+  escHint,
   framingKey,
 }: Viewer3DProps) {
+  // Bumped by the "Reset view" button; the scene puts the camera back when it
+  // changes. No remount, no new WebGL context — only the camera moves.
+  const [viewResetKey, setViewResetKey] = useState(0);
   // nuScenes boxes sit at real measured positions (tens of metres ahead, Three
   // forward = −z) so the COCO camera (at −z looking +z) faces away from them.
   // Fit the camera to the actual box cloud and look forward instead. COCO keeps
@@ -146,6 +161,7 @@ export function Viewer3D({
           // only when `placementKey` changes.
           cameraPosition={cameraPosition}
           placementKey={framingKey}
+          viewResetKey={viewResetKey}
           fog={isMeasured ? false : undefined}
           nextFrame={nextFrame}
           playing={playing}
@@ -153,13 +169,48 @@ export function Viewer3D({
         />
       </Canvas>
       {label && <ViewerLabel>{label}</ViewerLabel>}
-      {legend && (
+      {(legend || note) && (
         // Under the name tag. pointer-events-none: drags and clicks go to the scene.
-        <span className="absolute top-8 left-2 z-10 pointer-events-none select-none inline-flex items-center gap-2.5 rounded px-1.5 py-0.5 text-[10px] text-zinc-300 bg-zinc-950/70 ring-1 ring-zinc-700">
-          {legend}
-        </span>
+        <div className="absolute top-8 left-2 right-2 z-10 pointer-events-none select-none flex flex-col items-start gap-1">
+          {legend && (
+            <span className="inline-flex items-center gap-2.5 rounded px-1.5 py-0.5 text-[10px] text-zinc-300 bg-zinc-950/70 ring-1 ring-zinc-700">
+              {legend}
+            </span>
+          )}
+          {note && (
+            <span
+              data-part="view-note"
+              className="rounded px-1.5 py-0.5 text-[10px] text-amber-300 bg-zinc-950/80 ring-1 ring-amber-500/40"
+            >
+              {note}
+            </span>
+          )}
+        </div>
       )}
-      <HintBox />
+      {canResetView && (
+        <button
+          type="button"
+          data-part="reset-view"
+          title="Back to the first view of this scene: where the camera stands, where it looks and the zoom. The frame, the selection and the filters stay as they are."
+          onClick={(event) => {
+            setViewResetKey((n) => n + 1);
+            // A mouse click must not leave the focus here: Space / Enter would
+            // reset the view again while the reviewer is judging a box.
+            if (event.detail > 0) event.currentTarget.blur();
+          }}
+          aria-label="Reset view"
+          className="absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 h-6 px-1.5 xl:px-2 rounded-md text-[11px] text-zinc-300 bg-zinc-900/85 ring-1 ring-inset ring-zinc-700 transition-colors hover:text-zinc-100 hover:ring-zinc-500"
+        >
+          <span aria-hidden="true">↺</span>
+          {/* Below 1280px the view is as narrow as 390px and the practice name
+              tag ("LIDAR MEASURED · BOXES MODIFIED (PRACTICE) · 1 EDITED") is
+              338px of it: the words ran 40px into the tag (measured), so only
+              the arrow is shown there. The name is in the tooltip and for
+              assistive tech. */}
+          <span className="hidden xl:inline">Reset view</span>
+        </button>
+      )}
+      <HintBox escHint={escHint} />
       <span className="sr-only">
         3D scene; drag to orbit, scroll to zoom.
       </span>

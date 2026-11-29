@@ -132,6 +132,24 @@ export function stepHit(
 /** A ready-made search, offered as a one-click chip. */
 export type SearchPreset = { id: string; label: string; hint: string; conditions: SearchCondition[] };
 
+/**
+ * Tooltip of a preset button: what it searches for and what a click does. A
+ * preset does not ADD to the conditions on screen — it takes their place, and a
+ * second click on the active one clears the search. Neither could be seen
+ * before clicking (usage finding #9).
+ */
+export function presetTitle(
+  preset: SearchPreset,
+  state: { active: boolean; conditionsOnScreen: number },
+): string {
+  if (state.active) return `${preset.hint}. Click again: clear the search.`;
+  if (state.conditionsOnScreen > 0) {
+    const n = state.conditionsOnScreen;
+    return `${preset.hint}. Click: replaces the ${n === 1 ? 'condition' : `${n} conditions`} on screen.`;
+  }
+  return preset.hint;
+}
+
 export const SEARCH_PRESETS: readonly SearchPreset[] = [
   {
     id: 'crowded',

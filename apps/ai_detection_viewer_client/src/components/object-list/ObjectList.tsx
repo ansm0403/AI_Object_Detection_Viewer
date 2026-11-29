@@ -5,6 +5,7 @@ import type { Detection3D, Frame } from '@/lib/types';
 import { bestViewsByObject, cameraShortName } from '@/lib/cameras';
 import { getClassColor } from '@/lib/ui/class-colors';
 import { displayId } from '@/lib/ui/display-id';
+import { formatListDistance } from '@/lib/ui/distance';
 import { classLabel } from '@/lib/ui/class-label';
 import { PANEL_CLASS, PanelHeader, useScrollSelectedIntoView } from '@/components/workspace';
 import { detectionDistance, frameHasConfidence } from '@/lib/selectors';
@@ -196,8 +197,13 @@ export function ObjectList({
                   // (F6) Narrower below 1400px: the camera tag next to it took
                   // 10px more than the icon it replaced, and the class name
                   // must not pay for it.
-                  <span className="text-[11px] text-zinc-500 tabular-nums w-8 min-[1400px]:w-10 text-right shrink-0">
-                    {Math.round(detectionDistance(d))} m
+                  // One decimal, rounded up, so the row agrees with the
+                  // distance filter (`formatListDistance`, usage finding #17).
+                  // 36px at every width: "48.5 m" measures 34.1px. (It was
+                  // 32 / 40px for whole metres; a first try at 40 / 48px cut
+                  // "person" to "pers…" — the name needs 43.5px and got 41.)
+                  <span className="text-[11px] text-zinc-500 tabular-nums w-9 text-right shrink-0">
+                    {formatListDistance(detectionDistance(d))}
                   </span>
                 ) : (
                   <span className="text-xs text-zinc-500 tabular-nums w-8 text-right shrink-0">

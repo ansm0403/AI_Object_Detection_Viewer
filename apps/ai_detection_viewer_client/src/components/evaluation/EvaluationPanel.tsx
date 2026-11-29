@@ -7,6 +7,7 @@ import {
   IOU_THRESHOLD,
   countOf,
   describeModelConditions,
+  describeScoreScope,
   describeWeights,
   formatPercent,
   outcomeCountLabel,
@@ -52,6 +53,8 @@ type Props = {
    * "the dataset" or "the model".
    */
   scope?: string;
+  /** A class filter is on: the headline numbers say they are not narrowed by it. */
+  classFilterOn?: boolean;
   /** (F7) Every scene's score, for the "All scenes" block. Omitted / `null` → no block. */
   scenes?: ScenesEvaluation | null;
   /** (F7) Scenes in the catalog (more than `scenes` covers while some are loading). */
@@ -87,6 +90,7 @@ export function EvaluationPanel({
   rules,
   pinned,
   scope,
+  classFilterOn = false,
   scenes,
   scenesTotal = 0,
   scenesStale = false,
@@ -125,7 +129,7 @@ export function EvaluationPanel({
           {pinned}
           <ConditionsLine model={model} rules={rules} fileMinScore={fileMinScore} />
           <div className="flex-1 min-h-0 overflow-y-auto">
-            <Scores evaluation={evaluation} scope={scope} />
+            <Scores evaluation={evaluation} scope={scope} classFilterOn={classFilterOn} />
             <FrameCounts frameEvaluation={frameEvaluation} frameIndex={frameIndex} />
             {scenes && scenes.scenes.length > 0 && (
               <SceneScores
@@ -277,7 +281,16 @@ const sampleNote = (evaluation: DatasetEvaluation, scope?: string): string => {
 };
 
 /** Precision and Recall over every evaluated frame, each with the counts behind it. */
-function Scores({ evaluation, scope }: { evaluation: DatasetEvaluation; scope?: string }) {
+function Scores({
+  evaluation,
+  scope,
+  classFilterOn,
+}: {
+  evaluation: DatasetEvaluation;
+  scope?: string;
+  classFilterOn: boolean;
+}) {
+  const scoreScope = describeScoreScope(classFilterOn);
   const { summary } = evaluation;
   const reported = summary.found + summary.falseAlarm;
   const scored = summary.found + summary.missed;
@@ -288,6 +301,14 @@ function Scores({ evaluation, scope }: { evaluation: DatasetEvaluation; scope?: 
       {scope && (
         <p className="mb-0.5 text-[11px] text-zinc-500">
           This scene <span className="text-zinc-300 tabular-nums">{scope}</span>
+          {/* The class chips narrow the list and the photo, never these two
+              numbers; said always, and in amber while a class filter is on
+              (usage finding #7). */}
+          <span data-part="score-scope" className={scoreScope.warn ? 'text-amber-300' : undefined}>
+            {' '}
+            · {scoreScope.text}
+            {scoreScope.warn && ` — ${scoreScope.warn}`}
+          </span>
         </p>
       )}
       <dl className="grid grid-cols-[auto_auto_1fr] items-baseline gap-x-3 gap-y-0.5">

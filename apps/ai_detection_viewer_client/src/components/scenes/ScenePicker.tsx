@@ -65,6 +65,9 @@ export function ScenePicker({
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // This press closed the list: it must not also reach the window-level
+      // shortcuts, where Escape drops the selection (one press, one thing).
+      event.stopPropagation();
       setMenu(null);
       buttonRef.current?.focus();
     };

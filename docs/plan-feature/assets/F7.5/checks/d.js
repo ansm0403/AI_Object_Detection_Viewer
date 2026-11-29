@@ -143,7 +143,7 @@ const BANDS = [
   check('IoU 0.5: day 52.3% (4,659 / 8,916), night 25.9% (803 / 3,102)', /Day: 7 drives, 52\.3% \( ?4,659 \/ 8,916\)/.test(all) && /25\.9% \(803 \/ 3,102\)/.test(all));
   check('IoU 0.5: the false-alarm block still reads 1,452 of 3,514 at its fixed rules', /1,452 of 3,514 \(41%\)/.test(all) && /score ≥ 0\.25, IoU ≥ 0\.3 — the sample check.s fixed rules/.test(all));
   await page.screenshot({ path: path.join(SHOTS, 'd2_report_iou05.png') });
-  await page.getByRole('button', { name: 'Reset', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Reset filters', exact: true }).first().click();
   await page.waitForFunction((DIALOG) => /65\.7%/.test(document.querySelector(DIALOG).innerText), DIALOG, { timeout: 15000 }).catch(() => undefined);
 
   // ---- keys do not act on what is hidden; Esc closes

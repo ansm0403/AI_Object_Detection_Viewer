@@ -4,6 +4,7 @@ import {
   EVAL_KINDS,
   OUTCOME_LABEL,
   countOf,
+  outcomeChipTitle,
   passesClassFilter,
   passesKindFilter,
   selectionIdOf,
@@ -40,6 +41,8 @@ type Props = {
   scopeTitle?: string;
   /** Shown instead of the list when the frame has no evaluation (and why). */
   unavailable?: string;
+  /** e.g. "J / K to step" — shown in the footer (the list had no such hint). */
+  stepHint?: string;
 };
 
 /**
@@ -66,6 +69,7 @@ export function ResultList({
   scope,
   scopeTitle,
   unavailable,
+  stepHint,
 }: Props) {
   const rows = results.filter((result) => passesKindFilter(result, filter.kinds));
   // Keep the selected row in view — also when it MOVES without the selection
@@ -87,10 +91,15 @@ export function ResultList({
                 className="mr-1.5 rounded px-1 py-px font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700"
                 title={`Results of the ${scopeTitle ?? scope} photo. Pick another camera in the thumbnail row to see its results.`}
               >
-                {scope}
+                {/* "BR photo", not "BR": the tag is the one thing that says
+                    the list is a single photo while the panel's "Frame" row
+                    adds up all six (usage finding #31). */}
+                {scope} photo
               </span>
             )}
-            distance · score
+            {/* Below 1400px the column is 240px and the longer tag takes the
+                room of these two column names (they are in each cell's tooltip). */}
+            <span className={scope ? 'hidden min-[1400px]:inline' : undefined}>distance · score</span>
           </span>
         </PanelHeader>
         {counts && (
@@ -99,7 +108,9 @@ export function ResultList({
             aria-label="Outcomes to show"
             className="shrink-0 flex items-center gap-1.5 h-7 px-3 border-b border-zinc-800 text-[11px] text-zinc-500"
           >
-            Show
+            {/* "Show only": the first click on a chip shows that outcome alone
+                (usage finding #30). */}
+            <span className="whitespace-nowrap">Show only</span>
             {EVAL_KINDS.map((kind) => {
               const active = allKinds || filter.kinds.has(kind);
               return (
@@ -108,6 +119,7 @@ export function ResultList({
                   type="button"
                   aria-pressed={active}
                   aria-label={`${OUTCOME_LABEL[kind]}: ${countOf(counts, kind)}`}
+                  title={outcomeChipTitle(OUTCOME_LABEL[kind], { allShown: allKinds, active })}
                   onClick={(e) => {
                     onToggleKind(kind);
                     if (e.detail > 0) e.currentTarget.blur();
@@ -216,14 +228,33 @@ export function ResultList({
         </ul>
       )}
 
-      {!unavailable && notEvaluated > 0 && (
+      {!unavailable && (notEvaluated > 0 || (stepHint && rows.length > 0)) && (
         <p
-          className="shrink-0 px-3 py-1.5 border-t border-zinc-800 text-[11px] text-zinc-500"
-          title="3D boxes that are not in this photo (another camera may show them), or of a class the model cannot name. They are still in the 3D view and in Review mode."
+          className="shrink-0 flex items-center justify-between gap-2 px-3 py-1.5 border-t border-zinc-800 text-[11px] text-zinc-500"
           onClick={(e) => e.stopPropagation()}
         >
-          + {notEvaluated} box{notEvaluated === 1 ? '' : 'es'}{' '}
-          {scope ? 'not in this photo' : 'not evaluated'}
+          <span
+            className="min-w-0 truncate"
+            title="3D boxes that are not in this photo (another camera may show them), or of a class the model cannot name. They are still in the 3D view and in Review mode."
+          >
+            {notEvaluated > 0 && (
+              <>
+                + {notEvaluated}{' '}
+                {/* Below 1400px the column is 240px and the line shares it with
+                    the step hint: "+ 29 boxes not in this photo" was cut to
+                    "…this pho…" (seen in the capture). The noun gives way. */}
+                <span className="hidden min-[1400px]:inline">
+                  box{notEvaluated === 1 ? '' : 'es'}{' '}
+                </span>
+                {scope ? 'not in this photo' : 'not evaluated'}
+              </>
+            )}
+          </span>
+          {stepHint && rows.length > 0 && (
+            <span data-part="step-hint" className="shrink-0 whitespace-nowrap">
+              {stepHint}
+            </span>
+          )}
         </p>
       )}
     </div>

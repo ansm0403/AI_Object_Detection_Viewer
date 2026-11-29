@@ -59,7 +59,7 @@ const menuState = (page) => page.evaluate(() => {
 
   // ---- the bar
   const bar = await page.evaluate(BAR);
-  check('D-01 the bar ends with "Export ▼" and "Exit sample check" — no extra buttons in the row', /Export ▼ Exit sample check$/.test(bar), bar);
+  check('D-01 the bar ends with "Export ▼" and "Exit sample check" — no extra buttons in the row', /Export ▼ Exit sample check( Esc)?$/.test(bar), bar);
   const fits = await page.evaluate(() => { const d = document.documentElement; return d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight; });
   check('D-02 no page scroll', fits);
   await s.shot('d46_1_bar');
@@ -198,7 +198,7 @@ const menuState = (page) => page.evaluate(() => {
   check('D-34 with Sample size 200 the head counts against 200: "100 of 200 sampled boxes judged"', /^100 of 200 sampled boxes judged/.test(m.head), m.head);
   await page.keyboard.press('Escape'); await wait(200);
   await page.locator('[aria-label="Sample size"] button', { hasText: /^100$/ }).click(); await wait(800);
-  await page.locator('button', { hasText: /^Exit sample check$/ }).click(); await wait(1200);
+  await page.locator('button', { hasText: /^Exit sample check/ }).click(); await wait(1200);
   check('D-35 thumbnails, list rows, J / K, Z, sample size, Exit: no page error; back on the Evaluate bar', s.errors.length === 0 && /^MIN SCORE/.test(await page.evaluate(BAR)), s.errors.slice(0, 2).join(' | '));
   await s.mode('Review');
   check('D-36 back in Review the real review and the edit are still exactly as at the start', (await s.scopeJson(REVIEW_KEY, 'reviews', 'nuscenes')) === REAL && (await s.scopeJson(EDIT_KEY, 'edits', 'nuscenes')) === EDITS);

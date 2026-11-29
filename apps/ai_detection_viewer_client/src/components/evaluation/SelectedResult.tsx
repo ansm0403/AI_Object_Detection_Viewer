@@ -62,6 +62,9 @@ export function SelectedResult({
   let icon: ReactNode = null;
   let headline: ReactNode;
   let detail: string;
+  // What another photo made of the same object (or where the box is), shown
+  // after the reason in its own colour.
+  let aside: string | null = null;
 
   if (result) {
     icon = <OutcomeIcon kind={result.kind} />;
@@ -92,7 +95,8 @@ export function SelectedResult({
           </span>
         </>
       );
-    detail = describeResult(result, rules) + (otherViews ? ` — ${otherViews}` : '');
+    detail = describeResult(result, rules);
+    aside = otherViews ?? null;
   } else if (notEvaluated) {
     headline = (
       <>
@@ -107,7 +111,8 @@ export function SelectedResult({
     const photo = camera ?? 'this photo';
     switch (notEvaluated.reason) {
       case 'outside-camera':
-        detail = `not in the ${photo} photo${notEvaluated.where ? ` — ${notEvaluated.where}` : ''}`;
+        detail = `not in the ${photo} photo`;
+        aside = notEvaluated.where ?? null;
         break;
       case 'no-camera':
         detail = 'no camera sees it — the model never saw it, so there is nothing to compare';
@@ -135,9 +140,18 @@ export function SelectedResult({
       </div>
       <p
         className="mt-0.5 h-8 overflow-hidden text-[11px] leading-4 text-zinc-400 tabular-nums"
-        title={detail}
+        title={aside ? `${detail} — ${aside}` : detail}
       >
         {detail}
+        {/* What ANOTHER photo made of the same object, set apart by colour: it
+            is not part of the reason before it (usage finding #34). Same line,
+            so the panel is no taller. */}
+        {aside && (
+          <span data-part="other-views" className="text-amber-300">
+            {' '}
+            — {aside}
+          </span>
+        )}
       </p>
     </div>
   );

@@ -80,6 +80,7 @@ import {
   compareByDistance,
   frameOfPredictionId,
   describeOtherViews,
+  describeUnappliedEdits,
   evaluateFrames,
   evaluateScenes,
   findResult,
@@ -130,6 +131,9 @@ import {
   nextUnsure,
   orderBoxes,
   resetWording,
+  exportReach,
+  escapeHint,
+  escapeTarget,
   reviewExportFilename,
   reviewExportToCsv,
   reviewExportToJson,
@@ -865,6 +869,15 @@ export default function Index() {
         : queue.filter((id) => !getReview(reviews, currentFrameId, id)).length,
     [queue, reviews, currentFrameId],
   );
+  // Unreviewed boxes of this frame that the filters keep out of the queue: the
+  // queue's "0 to review" must not read as "this frame is done" (finding #21).
+  const hiddenUnreviewedInFrame = useMemo(() => {
+    if (!currentFrame || currentFrameId === null || !reviewEnabled) return 0;
+    const listed = new Set(queue);
+    return currentFrame.detections3D.filter(
+      (box) => !listed.has(box.id) && !getReview(reviews, currentFrameId, box.id),
+    ).length;
+  }, [currentFrame, currentFrameId, reviewEnabled, queue, reviews]);
   // The next frame that still has unreviewed boxes the current filters let
   // through (for the N shortcut) — the same rule as the queue, so N never lands
   // on a frame whose remaining boxes are all hidden.
@@ -1280,10 +1293,79 @@ export default function Index() {
     if (sampleBoxCamera !== null) setCamera(sampleBoxCamera);
   }, [sampleBoxCamera, setCamera]);
   const enterSampleCheck = sampleCheck.enter;
+  const exitSampleCheck = sampleCheck.exit;
+  // (usage finding #10) Where the reviewer was when the sample check was
+  // entered. The check walks boxes of every scene, and leaving it used to stay
+  // on the scene of the last box looked at — "Exit" now goes back to where it
+  // started (scene, frame, and the box that was selected there, if any).
+  const sampleOrigin = useRef<{
+    scene: string;
+    frameId: string;
+    objectId?: string;
+    camera: string | null;
+  } | null>(null);
+  // The camera to show once the origin's frame and selection are back on
+  // screen. Selecting a box picks the camera that shows it best, so the camera
+  // the reviewer WAS looking through has to be put back afterwards (edge case:
+  // a car missed in the FR photo came back shown in the BR photo, as "found").
+  const sampleReturn = useRef<{
+    scene: string;
+    frameId: string;
+    objectId: string | null;
+    camera: string;
+    at: number;
+  } | null>(null);
   const handleEnterSampleCheck = useCallback(() => {
+    sampleOrigin.current =
+      shownSceneName !== null && currentFrameId !== null
+        ? {
+            scene: shownSceneName,
+            frameId: currentFrameId,
+            // Whatever was selected there — a label or a model box (a false
+            // alarm picked in the result list is a model box too).
+            objectId: selectedObjectId ?? undefined,
+            camera: activeCamera,
+          }
+        : null;
+    sampleReturn.current = null;
     setReportOpen(false); // from the report: the report gives way to the check
     enterSampleCheck();
-  }, [enterSampleCheck]);
+  }, [enterSampleCheck, shownSceneName, currentFrameId, selectedObjectId, activeCamera]);
+  const handleExitSampleCheck = useCallback(() => {
+    exitSampleCheck();
+    const origin = sampleOrigin.current;
+    sampleOrigin.current = null;
+    // The sampled box is not a selection of the screen that comes back.
+    setSelectedObject(null);
+    if (!origin) return;
+    sampleReturn.current =
+      origin.camera !== null
+        ? {
+            scene: origin.scene,
+            frameId: origin.frameId,
+            objectId: origin.objectId ?? null,
+            camera: origin.camera,
+            at: performance.now(),
+          }
+        : null;
+    handleOpenHit(origin);
+  }, [exitSampleCheck, setSelectedObject, handleOpenHit]);
+  // Declared after the camera hook and the selection effects on purpose: it
+  // runs once the origin's scene, frame and selection are all on screen, and
+  // then has the last word on the camera. It gives up after three seconds —
+  // by then the reviewer has moved on and must not be pulled back.
+  useEffect(() => {
+    const back = sampleReturn.current;
+    if (!back || sampleCheckOn) return;
+    if (performance.now() - back.at > 3000) {
+      sampleReturn.current = null;
+      return;
+    }
+    if (pendingSceneName !== null || shownSceneName !== back.scene) return;
+    if (currentFrameId !== back.frameId || selectedObjectId !== back.objectId) return;
+    sampleReturn.current = null;
+    setCamera(back.camera);
+  }, [sampleCheckOn, pendingSceneName, shownSceneName, currentFrameId, selectedObjectId, setCamera]);
   const handleOpenReport = useCallback(() => setReportOpen(true), []);
   const handleCloseReport = useCallback(() => setReportOpen(false), []);
 
@@ -1345,6 +1427,15 @@ export default function Index() {
     storedEdits.edits,
     datasetId === 'nuscenes' && mode === 'review',
   );
+  // (usage finding #27) Evaluate mode scores — and draws — the dataset's labels
+  // as shipped. When this scene has box edits the 3D view says so, or an edited
+  // box silently reappears where it was before the edit.
+  const editsNotApplied = useEditedSummary(
+    sceneFrames,
+    null,
+    storedEdits.edits,
+    datasetId === 'nuscenes' && mode === 'evaluate',
+  ).inScene;
   const editing = editor.editing;
   const enterEditor = editor.enter;
 
@@ -1354,6 +1445,18 @@ export default function Index() {
   const { judge: judgeSample, clear: clearSample, step: stepSample } = sampleCheck;
   const handleReviewAction = useCallback(
     (action: ReviewAction) => {
+      // Escape: one press, one thing. The editor, the menus, the dialogs and
+      // the report take their own Escape before it gets here (`escapeTarget`).
+      if (action.type === 'escape') {
+        const target = escapeTarget({
+          editing,
+          sampleCheck: sampleCheckOn,
+          hasSelection: selectedObjectId !== null,
+        });
+        if (target === 'exit-sample-check') handleExitSampleCheck();
+        else if (target === 'deselect') setSelectedObject(null);
+        return;
+      }
       // (F7.5) Sample check: the same keys as the label review, applied to the
       // sampled model box — A / R / U judge it, C clears, J / K walk the sample.
       // Zoom and camera keys fall through to the shared handling below; every
@@ -1430,6 +1533,9 @@ export default function Index() {
     [
       editing,
       enterEditor,
+      handleExitSampleCheck,
+      selectedObjectId,
+      setSelectedObject,
       sampleCheckOn,
       judgeSample,
       clearSample,
@@ -1667,6 +1773,7 @@ export default function Index() {
           summary={evaluation?.summary ?? null}
           status={predictions.status === 'none' ? 'failed' : predictions.status}
           modelName={predictions.set?.model.name}
+          scope="This scene"
           basis={
             evaluation
               ? `${shownSceneName ?? 'This scene'}: all ${evaluation.evaluatedPhotos} evaluated photos (${evaluation.evaluatedFrames} frames × ${evaluation.byCamera.length} camera${evaluation.byCamera.length === 1 ? '' : 's'}), each scored on its own · score ≥ ${evaluationRules.minScore.toFixed(2)} · IoU ≥ ${evaluationRules.iouThreshold} · one scene of one drive — see "All scenes" in the panel`
@@ -1692,6 +1799,11 @@ export default function Index() {
             reviewedCount={reviewRecordCount}
             editedCount={editRecordCount}
             scope="in all scenes"
+            reach={exportReach({
+              practice: plantedErrors !== null,
+              scenesCovered: exportScenes.length,
+              scenesTotal: catalogSceneCount,
+            })}
             exportNote={exportNote}
             onExport={handleExport}
             onImportFile={reviewImport.openFile}
@@ -1908,6 +2020,11 @@ export default function Index() {
   const otherCameras = (selectedEvidence?.seenBy ?? []).filter((name) => name !== activeCamera);
   const outsideNote =
     otherCameras.length > 0 ? `seen by ${otherCameras.map(cameraShortName).join(', ')}` : undefined;
+  // (usage finding #8) The same cameras as buttons: one click shows the photo
+  // the box IS in.
+  // Plain values, not a hook: this is below the early return for "nothing to
+  // show yet", where a hook would run on some renders and not on others.
+  const outsideCameras = otherCameras.map((name) => ({ name, label: cameraShortName(name) }));
 
   // The import dialog of whichever screen a file was chosen on (one at a time:
   // the label review's menu and the sample check's are never on screen together).
@@ -1948,7 +2065,7 @@ export default function Index() {
             verdictCount={Object.keys(sampleCheck.records).length}
             onImportFile={sampleCheck.importFile}
             onClearAll={sampleCheck.clearAll}
-            onExit={sampleCheck.exit}
+            onExit={handleExitSampleCheck}
           />
         ) : exploring && search ? (
           <ExploreBar
@@ -1976,6 +2093,9 @@ export default function Index() {
                 thresholdTitle:
                   'Model boxes scoring below this are treated as if the model had not reported them. Higher → fewer false alarms, more misses.',
                 defaultThreshold: DEFAULT_MIN_SCORE,
+                // (usage finding #33) The file holds no prediction below this
+                // score, so the slider does not go below it either.
+                thresholdMin: predictions.set?.model.minScore,
               }
             : {})}
           maxDistance={maxDistance}
@@ -2037,7 +2157,8 @@ export default function Index() {
             scenesWithMatches={search.scenesWithMatches}
             scenesSearched={search.byScene.length}
             scenesPending={(scenes.catalog?.scenes.length ?? 0) - search.byScene.length}
-            stepHint={`${SHORTCUT_KEYS.previous} / ${SHORTCUT_KEYS.next} to step`}
+            // "J / K", next first — the same order as the other two lists.
+            stepHint={`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`}
           />
         ) : evaluating ? (
           // (F5) Evaluate mode lists the frame's RESULTS (misses first), not
@@ -2055,6 +2176,7 @@ export default function Index() {
             }
             onSelect={setSelectedObject}
             notEvaluated={photoEvaluation?.notEvaluated ?? 0}
+            stepHint={`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`}
             unavailable={
               photoEvaluation
                 ? undefined
@@ -2084,6 +2206,7 @@ export default function Index() {
                 order={queueOrder}
                 onChangeOrder={setQueueOrder}
                 remaining={queueRemaining}
+                hiddenInFrame={hiddenUnreviewedInFrame}
               />
             ) : undefined
           }
@@ -2146,9 +2269,12 @@ export default function Index() {
                 </span>
               </>
             ) : evaluating && frameResults.boxColors ? (
-              <BoxColorLegend anyCamera={cameraRow.length > 1} />
+              <BoxColorLegend anyCamera={cameraRow.length > 1} explain={!sampleCheckOn} />
             ) : undefined
           }
+          note={evaluating ? (describeUnappliedEdits(editsNotApplied) ?? undefined) : undefined}
+          canResetView={!editing}
+          escHint={escapeHint({ editing, sampleCheck: sampleCheckOn }) ?? undefined}
         />
       }
       camera={
@@ -2160,6 +2286,8 @@ export default function Index() {
           visibleIds={visibleIds}
           label={label2D}
           outsideNote={outsideNote}
+          outsideCameras={outsideCameras}
+          onShowCamera={setCamera}
           // (F4-D) Zoom + projected 3D box, only where 2D boxes ARE projections
           // of reviewed 3D boxes. COCO gets no toggle and stays as before.
           zoom={reviewEnabled && cameraZoom}
@@ -2235,6 +2363,7 @@ export default function Index() {
             scenesTotal={scenes.catalog?.scenes.length ?? 0}
             scenesPending={(scenes.catalog?.scenes.length ?? 0) - search.byScene.length}
             framesSearched={search.frames}
+            framePhotos={cameraRow.length}
             // A model box or label clicked in the photo: say what it is and why.
             pinned={
               exploringModel && frameResults.selectedResult ? (
@@ -2262,6 +2391,8 @@ export default function Index() {
             rules={evaluationRules}
             // (F7) The headline is this scene's; every scene is listed below it.
             scope={shownSceneName ?? undefined}
+            // An empty set means "every class" (the store's convention).
+            classFilterOn={visibleClasses.size > 0}
             scenes={scenesEvaluation}
             scenesTotal={scenes.catalog?.scenes.length ?? 0}
             scenesStale={scenesEvaluationStale}
@@ -2354,6 +2485,7 @@ export default function Index() {
                         ? reviewProgress.overall.total - reviewProgress.overall.reviewed
                         : 0
                     }
+                    hiddenInFrame={hiddenUnreviewedInFrame}
                   />
                 ),
               }

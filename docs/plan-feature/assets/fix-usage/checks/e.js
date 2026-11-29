@@ -46,7 +46,7 @@ fs.mkdirSync(TMP, { recursive: true });
   note('E1 after closing the dialog: is the editor still open', editorOpen);
   if (editorOpen) { await page.keyboard.press('Escape'); await wait(900); }
   const head1 = await s.text('header', 400);
-  check('E1 back on the review screen: the top bar counts the imported records (Reviewed 2 / 2424 … 1 edited), no page error', /Reviewed 2 \/ 2424 0 rejected 1 unsure 1 edited/.test(head1) && s.errors.length === 0, head1.slice(-90));
+  check('E1 back on the review screen: the top bar counts the imported records (Reviewed 2 / 2424 … 1 edited), no page error', /Reviewed 2 \/ 2424 · this scene 0 rejected 1 unsure 1 edited/.test(head1) && s.errors.length === 0, head1.slice(-90));
 
   // ---- E2: a double click on "Import" must not close the result unseen
   await s.chooseFile(FILE);

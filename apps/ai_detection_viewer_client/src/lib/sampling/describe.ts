@@ -55,8 +55,13 @@ export function describeEstimate(estimate: ShareEstimate | null, population: num
   return `${estimate.count} of ${estimate.judged} sampled boxes → about ${formatShareRange(estimate)} of all ${number(population)}`;
 }
 
-/** "12 of 100 judged — not final" / "100 of 100 judged". */
+/**
+ * "12 of 100 judged — not final" / "100 of 100 judged" / "100 of 200 judged ·
+ * first 100 done" (a smaller offered sample is finished: the larger one is not
+ * half-done work, it is that sample plus boxes nobody was asked to judge yet).
+ */
 export function describeProgress(summary: SampleSummary): string {
   const base = `${summary.judged} of ${summary.size} judged`;
-  return summary.complete || summary.judged === 0 ? base : `${base} — not final`;
+  if (summary.complete || summary.judged === 0) return base;
+  return summary.completeFirst ? `${base} · first ${summary.completeFirst} done` : `${base} — not final`;
 }

@@ -39,7 +39,7 @@ const timeUntil = async (page, action, predicate, arg) => {
     const { context, page } = await open(browser, w, h);
     const header = await page.evaluate(() => document.querySelector('header').textContent);
     const calls = await drawCalls(page);
-    check(`${w}×${h}: the 40-box frame (${/Frame 1\/41 · 40 detections/.test(header) ? 'scene-0916 frame 1' : header.slice(60, 100)}) draws in ${calls} calls — the floor is ${expected}`, calls === expected, String(calls));
+    check(`${w}×${h}: the 40-box frame (${/Frame 1\/41 · 40 boxes/.test(header) ? 'scene-0916 frame 1' : header.slice(60, 100)}) draws in ${calls} calls — the floor is ${expected}`, calls === expected, String(calls));
     if (w === 1536) {
       await mode(page, 'Evaluate');
       await page.waitForTimeout(2000);

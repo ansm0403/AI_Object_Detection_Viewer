@@ -23,7 +23,12 @@ export type ReviewAction =
   /** (F6) Show the neighbouring camera: +1 = the next one to the right, −1 = to the left. */
   | { type: 'camera'; direction: 1 | -1 }
   /** (F8) Open the top-view editor on the selected box. */
-  | { type: 'edit' };
+  | { type: 'edit' }
+  /**
+   * Escape. What it acts on depends on what is on screen (`escapeTarget`):
+   * leave the sample check, or drop the selection.
+   */
+  | { type: 'escape' };
 
 /** The parts of a `KeyboardEvent` the resolver reads (kept minimal for tests). */
 export type ShortcutEvent = {
@@ -51,6 +56,7 @@ export const SHORTCUT_KEYS = {
   previousCamera: '[',
   nextCamera: ']',
   edit: 'E',
+  escape: 'Esc',
 } as const;
 
 // <input> types that take typed text. A range slider or a checkbox is an
@@ -134,6 +140,8 @@ export function resolveShortcut(event: ShortcutEvent): ReviewAction | null {
   if (key === 'j') return { type: 'step', direction: 1 };
   if (key === 'k') return { type: 'step', direction: -1 };
   if (event.repeat) return null;
+  // A named key, so the same under every input method. Once per press.
+  if (event.key === 'Escape') return { type: 'escape' };
 
   switch (key) {
     case 'a':

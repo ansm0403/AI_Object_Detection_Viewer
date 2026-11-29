@@ -118,9 +118,19 @@ export function SampleBar({
         <button
           type="button"
           onClick={onExit}
+          aria-label="Exit sample check"
+          aria-keyshortcuts="Escape"
           className="text-xs px-2 py-0.5 rounded border border-zinc-800 text-zinc-300 hover:border-sky-400/40 hover:text-zinc-100 transition-colors"
         >
-          Exit sample check
+          Exit sample check{' '}
+          {/* Escape leaves the sample check (usage finding #10). The accessible
+              name stays "Exit sample check". */}
+          <kbd
+            aria-hidden="true"
+            className="ml-0.5 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-[3px] border border-current font-mono text-[10px] font-semibold leading-none opacity-70"
+          >
+            Esc
+          </kbd>
         </button>
       </div>
     </div>
