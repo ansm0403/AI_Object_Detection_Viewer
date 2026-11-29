@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사용법 세션에서 찾은 것 고치기 — 단계별 결과와 시안</title>
+<style>
+  body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+  .top { padding: 14px 20px; border-bottom: 1px solid #27272a; position: sticky; top: 0; background: #0b0b0d; z-index: 1; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .hint { color: #a1a1aa; font-size: 12px; }
+  .group { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .group span { color: #71717a; font-size: 12px; width: 170px; }
+  button { background: #18181b; color: #a1a1aa; border: 1px solid #3f3f46; border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0c4a6e; color: #e0f2fe; border-color: #38bdf8; }
+  button.mock { border-style: dashed; }
+  .say { margin-top: 12px; min-height: 66px; max-width: 1500px; }
+  .say b { color: #fde68a; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 4px; margin-right: 6px; }
+  .tag.now { background: #27272a; color: #d4d4d8; }
+  .tag.mock { background: #713f12; color: #fde68a; }
+  .tag.done { background: #064e3b; color: #a7f3d0; }
+  .stage { padding: 16px 20px 40px; overflow-x: auto; }
+  .stage img { display: block; cursor: pointer; border: 1px solid #27272a; max-width: none; }
+  code { background: #18181b; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>사용법 세션에서 찾은 것 고치기 — 단계별 결과(A ~ D, 엣지)와 만들기 전의 시안 (2026-11-29 KST: 시안 19:54, 결과 21:06 ~)</h1>
+  <div class="hint">브랜치 <code>fix/usage-findings</code>, 배포용 빌드(3100번), 창 1536×700, 스크립트가 띄운 새 브라우저. 그림은 실제 크기다. 그림을 누르거나 <code>←</code> <code>→</code>로 넘긴다. <b style="color:#fde68a">점선 버튼은 시안</b>이다: 만들기 전에 실제 앱 위에 요소를 끼워 넣어 찍은 것이고, 숫자(5, 33, 100 …)는 모양을 보이려고 넣은 예시다. 실선 버튼은 만든 뒤의 실제 화면이다(마지막 빌드에서 다시 찍었다).</div>
+  <div id="groups"></div>
+  <div class="say" id="say"></div>
+</div>
+<div class="stage"><img id="img" width="1536" height="700" alt=""></div>
+<script>
+  const SCREENS = [
+    { g: '단계 A 결과 · 19번', kind: 'done', label: '연습 중 (새로 고침 전)', img: '2026-11-29_a/a19_1_practice_before_reload.jpg',
+      say: '<b>만든 결과.</b> <code>Practice</code>를 켜고 <code>A</code>를 한 번 누른 화면이다. 배지는 <code>PRACTICE · LABELS MODIFIED</code>, 진행은 <code>Reviewed 1 / 2424</code>(연습 기록). 여기까지는 전과 같다. 다음 그림이 달라진 곳이다.' },
+    { g: '단계 A 결과 · 19번', kind: 'done', label: '새로 고침한 뒤', img: '2026-11-29_a/a19_2_practice_after_reload.jpg',
+      say: '<b>만든 결과. 새로 고침해도 연습 모드 그대로다.</b> 볼 것: 배지가 노란 <code>PRACTICE · LABELS MODIFIED</code>, <code>Practice</code> 버튼이 눌려 있고, 진행이 연습 기록(<code>Reviewed 2 / 2424</code>)이다. 전에는 여기서 초록 <code>MEASURED</code>로 돌아가 있었고 다음 <code>A</code>가 실제 기록에 남았다. 이 그림에서 누른 <code>A</code>는 연습 기록에 들어갔다(실제 기록 0개 그대로). 탭을 닫았다가 새로 열면 실제 모드로 시작한다.' },
+    { g: '단계 A 결과 · 19번', kind: 'done', label: 'Practice를 끄고 새로 고침', img: '2026-11-29_a/a19_3_real_after_off.jpg',
+      say: '<b>만든 결과.</b> <code>Practice</code>를 끄고 새로 고친 뒤 <code>A</code>를 누른 화면. <code>MEASURED</code>, 실제 기록 <code>Reviewed 1 / 2424</code>. 실제 모드의 동작은 전과 같다.' },
+    { g: '단계 A 결과 · 20번', kind: 'done', label: 'A를 쉬지 않고 30번', img: '2026-11-29_a/a20_1_thirty_presses.jpg',
+      say: '<b>만든 결과. <code>A</code>를 쉬지 않고 30번 누른 뒤.</b> 볼 것: 목록의 초록 체크가 3개뿐이고 맨 위 줄이 <code>Reviewed 3 / 2424</code>다(스크립트가 30번을 1.2초에 눌렀다). 전에는 30개가 승인됐다. 박스가 화면에 나온 지 0.4초가 안 된 판정은 받지 않는다(표본 검수와 같은 규칙). 0.5초 간격으로 누른 판정은 모두 들어간다. 화면 모양은 바뀌지 않았다.' },
+
+    { g: '단계 B 결과 · 45번', kind: 'done', label: '메뉴', img: '2026-11-29_b/b45_1_menu.jpg',
+      say: '<b>만든 결과(시안이 아니라 실제 앱).</b> scene-1077에서 연 Export 메뉴. 볼 것: 맨 위 줄은 이 장면의 <code>Reviewed 1 / 909</code>, 메뉴의 지우는 항목은 <code>Delete all reviews…</code>이고 오른쪽에 <code>all scenes</code>가 처음부터 보인다. <code>Import JSON…</code>은 아직 없다(다음 단계).' },
+    { g: '단계 B 결과 · 45번', kind: 'done', label: '한 번 누른 뒤', img: '2026-11-29_b/b45_2_armed.jpg',
+      say: '<b>만든 결과, 한 번 누른 뒤.</b> 세 줄: <code>Click again to delete all 4 reviews</code> / <code>your real reviews · in all 10 scenes · no undo</code> / <code>kept: practice reviews · sample-check verdicts · box edits</code>. 이 상태에서 지워진 것은 없다. 한 번 더 누르니 실제 판정 4개(두 장면)만 지워지고 연습 1, 표본 1, 수정 1은 그대로였다(스크립트로 확인).' },
+    { g: '단계 B 결과 · 45번', kind: 'done', label: '연습 모드 · 한 번 누른 뒤', img: '2026-11-29_b/b45_3_practice_armed.jpg',
+      say: '<b>만든 결과, 연습 모드.</b> 둘째 줄이 <code>practice reviews · in all 10 scenes · no undo</code>, 셋째 줄이 <code>kept: your real reviews · sample-check verdicts · box edits</code>로 바뀐다. 한 번 더 누르니 연습 판정만 지워졌다.' },
+    { g: '단계 B 결과 · 45번', kind: 'done', label: '창 폭 1024px', img: '2026-11-29_b/b45_4_armed_1024.jpg', w: 1024, h: 720,
+      say: '<b>만든 결과, 창 폭 1024px.</b> 넓어진 메뉴(300px)가 창 안에 있고 글자가 잘리지 않는다. 맨 위 줄은 한 줄 그대로다.' },
+
+    { g: '단계 C 결과 · 44번', kind: 'done', label: '메뉴', img: '2026-11-29_c/c44_1_menu.jpg',
+      say: '<b>만든 결과.</b> Export 메뉴에 <code>Import JSON…</code>이 생겼다(내려받기 둘과 지우기 사이). 누르면 파일 고르는 창이 뜬다.' },
+    { g: '단계 C 결과 · 44번', kind: 'done', label: '파일을 고른 뒤', img: '2026-11-29_c/c44_2_dialog.jpg',
+      say: '<b>만든 결과. 파일을 고르면 이 창이 뜨고, 아직 아무것도 바뀌지 않았다.</b> 볼 것: 파일이 무엇인지 한 줄(형식, 내보낸 시각, 장면 수, 실제 / 연습) → 표(브라우저와 파일에 각각 몇 개, 양쪽에 다 있는 박스, 쓸 수 없는 줄) → 넣는 방법 둘. 기본은 <code>Add what is missing</code>(브라우저의 기록을 지킨다)이고 <code>Replace with the file</code>은 빨간 글자다. 문장 속의 숫자는 전부 계산된 값이다.' },
+    { g: '단계 C 결과 · 44번', kind: 'done', label: '불러온 뒤', img: '2026-11-29_c/c44_3_done.jpg',
+      say: '<b>만든 결과, 판정을 전부 지운 뒤 파일에서 불러온 직후.</b> 초록 문장이 무엇이 들어갔고 지금 몇 개인지, 건드리지 않은 것을 말한다. 이때 저장된 판정 4개는 지우기 전의 저장값과 글자까지 같았다(판정, 사유, 메모, 시각).' },
+    { g: '단계 C 결과 · 44번', kind: 'done', label: 'Replace를 고름', img: '2026-11-29_c/c44_4_replace_selected.jpg',
+      say: '<b>만든 결과, <code>Replace with the file</code>을 고른 모습.</b> 판정 하나를 바꾸고 하나를 더한 뒤(브라우저 5개, 파일 4개)다. 이대로 <code>Import</code>를 누르니 브라우저의 5개가 지워지고 파일의 4개가 들어가 처음의 기록과 같아졌다.' },
+    { g: '단계 C 결과 · 44번', kind: 'done', label: '빈 브라우저', img: '2026-11-29_c/c44_8_empty_browser.jpg',
+      say: '<b>만든 결과, 기록이 하나도 없는 브라우저(사이트 데이터가 지워진 뒤와 같다).</b> 지킬 것도 지울 것도 없으니 선택지가 <code>Load the file</code> 하나다. <b>시안과 달라진 점이다</b>(시안은 늘 둘을 보였다).' },
+    { g: '단계 C 결과 · 44번', kind: 'done', label: '거절: CSV', img: '2026-11-29_c/c44_5_refused_csv.jpg',
+      say: '<b>만든 결과, CSV 파일을 고르면.</b> 아무것도 넣지 않고 이유를 말한다. 다른 프로그램의 JSON, 잘린 파일, 모르는 버전, 표본 검수의 파일도 각각 이유와 함께 거절한다(표본 파일은 "Sample check에서 불러오라"고 알려 준다).' },
+    { g: '단계 C 결과 · 44번', kind: 'done', label: '연습 파일 (연습 모드에서)', img: '2026-11-29_c/c44_6_practice.jpg',
+      say: '<b>만든 결과, 연습 모드에서 연습 파일을 고르면.</b> 첫 줄이 <code>PRACTICE set (labels deliberately modified)</code>라고 말하고, 연습 기록에만 들어간다(실제 기록은 그대로인 것을 저장값 비교로 확인).' },
+    { g: '단계 C 결과 · 44번', kind: 'done', label: '거절: 연습 파일 (실제 모드에서)', img: '2026-11-29_c/c44_7_refused_practice.jpg',
+      say: '<b>만든 결과, 연습 모드가 꺼진 채 연습 파일을 고르면.</b> 거절한다: 연습 판정은 실제 기록에 절대 들어가지 않는다. 반대(연습 모드에서 실제 파일)도 거절한다.' },
+    { g: '단계 C 결과 · 44번', kind: 'done', label: '네 백업 파일', img: '2026-11-29_c/c44_9_backup_file.jpg',
+      say: '<b>만든 결과, 네 실제 백업 파일(<code>review_nuscenes_20261129-1929.json</code>)을 빈 브라우저에서 고른 화면.</b> 판정 0개, 박스 수정 1개, 쓸 수 없는 줄 0개. <code>Import</code>를 누르니 수정 1개가 파일의 숫자 그대로 들어갔다. 파일은 읽기만 했다(전후 바이트가 같다).' },
+
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '표본 검수 줄', img: '2026-11-29_d/d46_1_bar.jpg',
+      say: '<b>만든 결과.</b> 표본 검수 줄의 오른쪽이 <code>Export ▼</code>와 <code>Exit sample check</code>다. 버튼 수가 늘지 않았다.' },
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '메뉴', img: '2026-11-29_d/d46_2_menu.jpg',
+      say: '<b>만든 결과.</b> <code>Download JSON</code> / <code>Import JSON…</code> / <code>Clear all verdicts…</code>(오른쪽에 <code>this sample check</code>). Review의 메뉴와 같은 모양, 같은 순서다.' },
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '한 번 누른 뒤', img: '2026-11-29_d/d46_3_armed.jpg',
+      say: '<b>만든 결과, <code>Clear all verdicts…</code>를 한 번 누른 뒤.</b> 아직 지워진 것은 없다. 세 줄: 몇 개 / 어느 기록, 되돌릴 수 없음 / 남는 것(<code>kept: your reviews · practice reviews · box edits</code>).' },
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '지운 뒤', img: '2026-11-29_d/d46_4_cleared.jpg',
+      say: '<b>만든 결과, 한 번 더 누른 뒤.</b> 표본 판정이 모두 지워져 목록과 추정이 0으로 돌아갔다. Review의 판정과 박스 수정은 그대로다(저장값 비교로 확인).' },
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '불러오기 (5개)', img: '2026-11-29_d/d46_5_dialog.jpg',
+      say: '<b>만든 결과, 방금 내려받은 파일을 고른 화면.</b> 첫 줄이 시드와 표본 크기, 그리고 "이 앱이 뽑는 표본과 같은 시드"라는 것을 말한다. <code>Import</code>를 누르니 지우기 전의 판정 5개가 시각까지 그대로 돌아왔다.' },
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '불러오기 (저장소의 100개)', img: '2026-11-29_d/d46_6_dialog_100.jpg',
+      say: '<b>만든 결과, 저장소에 있는 네 판정 파일(100개)을 고른 화면.</b> 브라우저 5개, 파일 100개(83 / 5 / 12), 겹치는 박스 5개, 쓸 수 없는 줄 0개.' },
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '되살린 100개', img: '2026-11-29_d/d46_7_restored_100.jpg',
+      say: '<b>만든 결과, <code>Replace with the file</code>로 불러온 뒤.</b> 볼 것: 오른쪽 패널의 <code>100 of 100 judged</code>와 <code>83 of 100 sampled boxes → about 75–89%</code>. README에 실린 네 판정 결과가 그대로 화면에 돌아왔다.' },
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '창 폭 1024px', img: '2026-11-29_d/d46_9_armed_1024.jpg', w: 1024, h: 720,
+      say: '<b>만든 결과, 창 폭 1024px.</b> 표본 검수 줄이 한 줄이고 메뉴가 창 안에 있다.' },
+    { g: '단계 D 결과 · 35 · 46번', kind: 'done', label: '네 표본 파일', img: '2026-11-29_d/d46_10_user_file.jpg',
+      say: '<b>만든 결과, 네가 오늘 내려받은 표본 파일(<code>false-alarm-sample_20261129-2042.json</code>)을 빈 브라우저에서 고른 화면.</b> 100개(83 / 5 / 12), 쓸 수 없는 줄 0개. 불러온 뒤 다시 내보내니 항목과 요약이 네 파일과 같았다(내보낸 시각만 다르다).' },
+
+    { g: '엣지 확인', kind: 'done', label: '편집 화면이 열린 채', img: '2026-11-29_e/e1_replace_while_editing.jpg',
+      say: '<b>엣지: 박스를 고치는 화면이 열린 채 그 박스의 수정을 파일로 바꿨다.</b> 창은 편집 화면 위에 뜨고, 그동안 누른 화살표와 Ctrl+Z는 박스에 닿지 않는다. 오류 없이 저장값이 파일의 값이 됐다.' },
+    { g: '엣지 확인', kind: 'done', label: '창 폭 390px', img: '2026-11-29_e/e6_dialog_390.jpg', w: 390, h: 844,
+      say: '<b>엣지: 폰 폭(390px).</b> 창이 화면 안에 있고 옆으로 넘치지 않는다. <code>Import</code>도 눌린다.' },
+    { g: '엣지 확인', kind: 'done', label: '낮은 창 (높이 420px)', img: '2026-11-29_e/e7_dialog_low_window.jpg', w: 1280, h: 420,
+      say: '<b>엣지: 높이가 420px인 창.</b> 창의 가운데가 스크롤되고 <code>Import</code> 버튼은 보이는 자리에 남는다.' },
+
+    { g: '4번(45) 메뉴의 글자', kind: 'now', label: '지금', img: '2026-11-29_mockup/01_now_menu.jpg',
+      say: '<b>고치기 전.</b> scene-1077에서 Export 메뉴를 연 화면. 맨 위 줄은 이 장면의 <code>Reviewed 1 / 909</code>인데 메뉴는 <code>5 reviewed boxes in all scenes</code>다. 지우는 항목의 이름은 <code>Reset reviews…</code>뿐이라 어디까지 지우는지 이름만으로는 알 수 없다.' },
+    { g: '4번(45) 메뉴의 글자', kind: 'mock', label: '시안', img: '2026-11-29_mockup/02_mock_menu.jpg',
+      say: '<b>시안.</b> 볼 것 둘. ① 지우는 항목의 이름이 <code>Delete all reviews…</code>이고 오른쪽에 <code>all scenes</code>가 처음부터 보인다(누르기 전에 범위를 안다). ② 그 위에 <code>Import JSON…</code>이 새로 있다(5번, 44번). 메뉴 폭이 256 → 300px로 넓어진다. 맨 위 줄의 폭은 그대로다(버튼은 바뀌지 않는다).' },
+    { g: '4번(45) 메뉴의 글자', kind: 'now', label: '지금 · 한 번 누른 뒤', img: '2026-11-29_mockup/03_now_menu_armed.jpg',
+      say: '<b>지금, <code>Reset reviews…</code>를 한 번 누른 뒤.</b> <code>Click again to delete all 5</code> / <code>in all scenes · no undo</code> / <code>box edits are kept</code>. 실제 기록인지 연습 기록인지, 표본 판정이 남는지는 나오지 않는다.' },
+    { g: '4번(45) 메뉴의 글자', kind: 'mock', label: '시안 · 한 번 누른 뒤', img: '2026-11-29_mockup/04_mock_menu_armed.jpg',
+      say: '<b>시안, 한 번 누른 뒤.</b> 세 줄: 무엇을 몇 개(<code>Click again to delete all 5 reviews</code>) / 어느 기록, 어디까지(<code>your real reviews · in all 10 scenes · no undo</code>) / 남는 것(<code>kept: practice reviews · sample-check verdicts · box edits</code>). 연습 모드에서는 둘째 줄이 <code>practice reviews · in all scenes</code>, 셋째 줄이 <code>kept: your real reviews · …</code>로 바뀐다. 동작(두 번 눌러야 지워짐, 지우는 범위)은 그대로다.' },
+
+    { g: '5번(44) 불러오기', kind: 'mock', label: '시안 · 파일을 고른 뒤', img: '2026-11-29_mockup/05_mock_import_dialog.jpg',
+      say: '<b>시안. <code>Import JSON…</code>으로 파일을 고르면 바로 넣지 않고 이 창이 뜬다.</b> 볼 것: ① 파일이 무엇인지(형식, 내보낸 시각, 장면 수, 실제 / 연습) ② 지금 브라우저와 파일에 각각 몇 개가 있는지, 같은 박스에 양쪽 다 판정이 있는 것이 몇 개인지, 쓸 수 없는 줄이 몇 개인지 ③ 넣는 방법 둘. <code>Add what is missing</code>(기본: 지금 것을 지키고 없는 것만 채움)과 <code>Replace with the file</code>(지금 것을 지우고 파일대로. 빨간 글자, 되돌릴 수 없음). <code>Import</code>를 누르기 전에는 아무것도 바뀌지 않는다.' },
+    { g: '5번(44) 불러오기', kind: 'mock', label: '시안 · 넣은 뒤', img: '2026-11-29_mockup/06_mock_import_done.jpg',
+      say: '<b>시안, 넣은 뒤.</b> 무엇이 몇 개 들어갔고 지금 몇 개인지, 건드리지 않은 것(연습 기록, 표본 판정)을 한 문단으로 말한다.' },
+    { g: '5번(44) 불러오기', kind: 'mock', label: '시안 · 읽을 수 없는 파일', img: '2026-11-29_mockup/07_mock_import_error.jpg',
+      say: '<b>시안, 읽을 수 없는 파일(CSV, 다른 JSON, 깨진 파일).</b> 아무것도 넣지 않고 이유를 말한다. CSV는 "고치기 전 박스 값"이 없어서 되읽지 않는다.' },
+
+    { g: '6번(35 · 46) 표본 검수', kind: 'now', label: '지금', img: '2026-11-29_mockup/08_now_sample_bar.jpg',
+      say: '<b>지금.</b> 표본 검수 줄의 오른쪽에 <code>Export</code>와 <code>Exit sample check</code>뿐이다. 판정을 한꺼번에 지우거나 파일에서 되살리는 길이 없다.' },
+    { g: '6번(35 · 46) 표본 검수', kind: 'mock', label: '시안 · 메뉴', img: '2026-11-29_mockup/09_mock_sample_menu.jpg',
+      say: '<b>시안.</b> <code>Export</code>가 Review의 것과 같은 모양의 메뉴(<code>Export ▼</code>)가 된다: <code>Download JSON</code> / <code>Import JSON…</code> / <code>Clear all verdicts…</code>. 버튼을 줄에 늘어놓지 않고 메뉴에 넣은 이유: 줄의 폭이 그대로라 좁은 창(1024px)에서도 넘치지 않고, Review의 메뉴와 같은 자리, 같은 순서라 새로 배울 것이 없다.' },
+    { g: '6번(35 · 46) 표본 검수', kind: 'mock', label: '시안 · 한 번 누른 뒤', img: '2026-11-29_mockup/10_mock_sample_menu_armed.jpg',
+      say: '<b>시안, <code>Clear all verdicts…</code>를 한 번 누른 뒤.</b> Review의 지우기와 같은 두 번 누르기다. 무엇을 몇 개 지우고 무엇이 남는지를 말한다. 지운 뒤에는 <code>Import JSON…</code>으로 내보낸 파일에서 되살릴 수 있다(그래서 5번을 먼저 만든다).' },
+    { g: '6번(35 · 46) 표본 검수', kind: 'mock', label: '시안 · 표본 파일 불러오기', img: '2026-11-29_mockup/11_mock_sample_import_dialog.jpg',
+      say: '<b>시안, 표본 파일을 고른 뒤.</b> 5번과 같은 창이고 내용만 표본 판정이다. 파일이 이 앱이 뽑는 표본과 같은 것인지(시드, 표본 크기)를 확인해 보여 준다. 저장소에 있는 네 판정 파일(<code>docs/evaluation/false-alarm-sample_20261127-1018.json</code>, 83 / 5 / 12)이 그대로 읽히는지를 테스트로 잠근다.' },
+  ];
+  let at = 0;
+  const groups = document.getElementById('groups');
+  const buttons = [];
+  let lastGroup = null, row = null;
+  SCREENS.forEach((s, i) => {
+    if (s.g !== lastGroup) {
+      row = document.createElement('div'); row.className = 'group';
+      row.innerHTML = `<span>${s.g}</span>`;
+      groups.appendChild(row); lastGroup = s.g;
+    }
+    const b = document.createElement('button');
+    b.textContent = `${i + 1} ${s.label}`;
+    if (s.kind === 'mock') b.className = 'mock';
+    b.onclick = () => show(i);
+    row.appendChild(b); buttons.push(b);
+  });
+  const TAG = { now: ['now', '지금의 앱'], mock: ['mock', '시안 (만들기 전에 그린 것)'], done: ['done', '만든 결과'] };
+  function show(i) {
+    at = (i + SCREENS.length) % SCREENS.length;
+    const s = SCREENS[at];
+    const img = document.getElementById('img');
+    img.width = s.w || 1536; img.height = s.h || 700;
+    img.src = s.img;
+    document.getElementById('say').innerHTML = `<span class="tag ${TAG[s.kind][0]}">${TAG[s.kind][1]}</span>${s.say}`;
+    buttons.forEach((b, j) => b.setAttribute('aria-pressed', j === at ? 'true' : 'false'));
+  }
+  document.getElementById('img').onclick = () => show(at + 1);
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+  show(0);
+</script>
+</body>
+</html>

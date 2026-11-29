@@ -1,0 +1,45 @@
+a · http://localhost:3100 · 41 passed, 0 failed
+
+PASS  19-01 a fresh tab opens on the real annotations: MEASURED, Practice off, nothing remembered  — {"local":{},"session":{}}
+PASS  19-02 turning Practice on remembers it for this tab (sessionStorage), and nowhere else  — {"session":{"ai-detection-viewer.practice":"1"},"localKeys":[]}
+PASS  19-03 the badge says practice  — PRACTICE · LABELS MODIFIED
+PASS  19-04 "A" in practice goes to the practice records only  — {"nuscenes":0,"nuscenes-practice":1,"nuscenes-false-alarms":0}
+PASS  19-05 after a reload the tab is still in practice: badge, pressed toggle  — {"badge":"PRACTICE · LABELS MODIFIED","pressed":"true"}
+PASS  19-06 while reloading, real boxes were never on screen under a MEASURED badge  — ["(no badge)|rows:no","PRACTICE · LABELS MODIFIED|rows:yes"]
+PASS  19-07 the practice progress is the one from before the reload (Reviewed 1 / …)  — valuate Practice Frame 1/41 · 40 detections Reviewed 1 / 2424 0 rejected 0 unsure Export ▼
+PASS  19-08 "A" after the reload goes to the practice records — the real records stay empty  — {"nuscenes":0,"nuscenes-practice":2,"nuscenes-false-alarms":0}
+PASS  19-09 after the reload Explore and Evaluate are still unavailable in practice  — Explore:off Review:on Evaluate:off
+PASS  19-10 another tab (same browser) opens on the real annotations: the memory is per tab  — MEASURED
+PASS  19-11 …and that tab sees the same stored records (practice 2, real 0)  — {"nuscenes":0,"nuscenes-practice":2,"nuscenes-false-alarms":0}
+NOTE  19-12 reload on another scene while practising: scene on screen / badge  — scene-0916 · PRACTICE · LABELS MODIFIED
+PASS  19-13 …still practice (only the mode is remembered, not the scene)
+PASS  19-14 thumbnails, timeline, Follow, Reset, a row, Z, [ ], E / Esc after the reload: no error, no record written
+PASS  19-15 turning Practice off forgets it (key removed) and does not touch the stored records  — {}
+PASS  19-16 reload with Practice off: MEASURED, toggle off  — MEASURED
+PASS  19-17 "A" there goes to the real records (the real mode is unchanged)  — {"nuscenes":1,"nuscenes-practice":2,"nuscenes-false-alarms":0}
+PASS  19-18 an unknown stored value ("true") is not practice: MEASURED  — MEASURED
+PASS  19-19 with sessionStorage blocked the page still works: Practice turns on, "A" goes to practice, no error  — {"badge":"PRACTICE · LABELS MODIFIED","sc":{"nuscenes":0,"nuscenes-practice":1,"nuscenes-false-alarms":0},"errors":[]}
+PASS  19-20 …and a reload falls back to the real mode there (as before this fix), with the amber badge gone  — MEASURED
+PASS  20-01 thirty "A" presses with no pause (983 ms) approve at most one box per 0.4 s — not thirty  — approved 2, limit 3
+PASS  20-02 "A" then "R" typed ahead: the box that appears after the approval gets no verdict  — {"approved":"6dafc1","next":"4591a9","nextVerdict":[]}
+PASS  20-03 deliberate verdicts half a second apart all count (A, U, R → 3)  — 3 → 6
+PASS  20-04 a reject reason typed right after "R" is taken  — ["wrong_size"]
+PASS  20-05 "J" then "A" at once: the box just stepped to is not approved  — 6 → 6
+PASS  20-06 …the same "A" after looking (0.6 s) is  — 6 → 7
+NOTE  20-07 Approve button clicked right after selecting a row, then again 0.5 s later  — 7 → 7 → 8
+PASS  20-08 the Approve button after a look is taken  — 7 → 7 → 8
+PASS  20-09 "C" right after selecting a reviewed box clears it (clearing is not held back)  — 8 → 7
+PASS  20-10 after a frame switch (same object still selected) an immediate "A" is not taken  — 7 → 7
+PASS  20-11 …and after a look it is
+PASS  20-12 "A" typed with the Korean input method on still approves
+PASS  20-13 a held "A" (auto-repeat) approves nothing, as before
+PASS  20-14 no page error in the review run
+PASS  20-15 practice mode: ten "A" presses with no pause approve far fewer than ten  — approved 1
+PASS  20-16 sample check: two "A" with no pause judge one box (unchanged)  — judged 1
+PASS  20-17 sample check: deliberate verdicts all count  — judged 3
+PASS  20-18 no page error
+PASS  doc-1 F8 steps.html no longer says the timeline Reset restores the 3D view
+PASS  doc-2 F8 checks/README.md no longer says a second click deselects
+PASS  doc-3 README lists C and Z among the review shortcuts
+PASS  doc-1 (app) the timeline Reset goes to frame 1 and leaves the 3D camera where it was  — {"start":[11.6,25.1,61.9],"turned":[-34.8,39.9,29],"afterReset":[-34.8,39.9,29]}
+PASS  doc-2 (app) clicking the selected row again keeps it selected  — 6dafc1

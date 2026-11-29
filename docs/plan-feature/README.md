@@ -42,6 +42,7 @@ Post-MVP 기능을 **구현하기 전에** 쓰는 설계 문서 모음이다. �
 | F7.5 | 평가 결과를 믿을 수 있게 (F7 설계 문서 13.1의 "묶음 가") | [F7.5_trustworthy_evaluation.md](F7.5_trustworthy_evaluation.md) | **구현 완료 (2026-11-27).** 결과와 계획 대비 달라진 점은 체크리스트 F7.5 항목, 경계 사례는 `docs/edgecases/Edge_F#7.5.md`. 시안과 단계별·엣지 캡처는 [assets/F7.5/](assets/F7.5/README.md) |
 | F8 (도전) | 위에서 본 화면에서 3D 박스 수정 | [F8_bev_box_edit.md](F8_bev_box_edit.md) | **구현 완료 (2026-11-28).** 결과와 계획 대비 달라진 점은 체크리스트 F8 항목, 경계 사례는 `docs/edgecases/Edge_F#8.md`, 시안과 단계별 캡처와 확인 스크립트는 [assets/F8/](assets/F8/README.md) |
 | (번호 없음) | COCO 모드를 화면에서 숨김 (기능이 아니라 화면 정리) | 없음 (작은 변경이라 짧은 계획을 대화에서 승인받았다) | **완료 (2026-11-29).** 결과는 체크리스트의 "COCO mode hidden" 항목, 구조는 `architecture.md`의 "COCO mode hidden". 시안과 결과 캡처와 확인 스크립트는 [assets/hide-coco/](assets/hide-coco/README.md) |
+| (번호 없음) | 사용법 세션에서 찾은 것 고치기 — 먼저 아홉 가지 (기능이 아니다: 연습 모드 기억, 0.4초 규칙, 지우는 항목의 글자, 내보낸 파일 불러오기, 표본 판정 전부 지우기, 문서 3건) | 없음 (아홉 가지를 실제 앱에서 재현해 선택지와 추천을 보이고 대화에서 승인받았다. 화면이 바뀌는 것은 시안을 먼저 보였다) | **완료 (2026-11-29).** 결과는 체크리스트의 "Usage findings fixed" 항목, 구조는 `architecture.md`의 "Records in and out", 경계 사례는 `docs/edgecases/Edge_usage-fixes.md`. 시안, 결과 캡처, 확인 스크립트(176항목)는 [assets/fix-usage/](assets/fix-usage/)(`compare.html`). 찾은 것의 목록과 번호별 표시는 [HANDOFF.md](HANDOFF.md) 10장 |
 
 **F4 이후 문서를 지금 쓰지 않는 이유:** 뒤 기능의 설계는 앞 기능의 결과에 달려 있다.
 예를 들어 F4의 검수 버튼이 어디에 놓일지는 F3의 화면 배치가 확정돼야 정할 수 있다. 미리 쓰면

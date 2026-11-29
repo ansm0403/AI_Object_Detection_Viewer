@@ -1981,6 +1981,114 @@ The screen offers **nuScenes only**. COCO — the MVP's estimated-3D mode — is
 - 확인: `docs/plan-feature/assets/hide-coco/checks/hide.js`(67항목).
 -->
 
+## Records in and out: import, delete wording, practice memory (2026-11-29) — current
+
+Added while fixing the first nine findings of the usage session (record: "Usage findings fixed" in
+`post-mvp-checklist.md`). Nothing here changes a number the app reports or the storage format.
+
+**What is stored, and where (unchanged unless marked NEW)**
+
+| Storage | Key | Holds | Written by |
+|---|---|---|---|
+| localStorage | `ai-detection-viewer.review` (version 1) | `reviews`: three scopes — `nuscenes`, `nuscenes-practice`, `nuscenes-false-alarms` | `review-store` |
+| localStorage | `ai-detection-viewer.box-edits` (version 1) | `edits`: two scopes — `nuscenes`, `nuscenes-practice` | `edit-store` |
+| sessionStorage (NEW) | `ai-detection-viewer.practice` | `"1"` while practice mode is on in THIS tab; absent otherwise | `usePracticeMode` |
+
+- **Practice memory.** `lib/review/practice-flag` (`readPracticeFlag`, `writePracticeFlag`) is pure
+  apart from the storage handed in and never throws (blocked storage reads as "off"). The hook
+  `components/review/usePracticeMode` returns `[practice, setPractice]`; it reads the flag AFTER
+  mount (server HTML and first render both start "off") and writes it in the setter. Per tab on
+  purpose: a reload must keep the mode, a tab opened later must start on the real annotations.
+  What the screen claims still keys on `plantedErrors` (the data on screen), never on the toggle.
+- **The look rule.** `lib/review/look`: `MIN_LOOK_MS = 400`, `lookedLongEnough(shownAt, now)`. Two
+  callers: `handleVerdict` in `page.tsx` (a ref records when the (frame, box) selection changed) and
+  the sample check's controller. A third use is unrelated to records: `ImportDialog` ignores a
+  close by pointer for the same 0.4 s after "Import" (a double click must not hide the result).
+- **Store actions.** Each store gained one action, `replaceScope(scope, records)`: the given set
+  takes the place of that scope's, validated by `sanitizeReviews` / `sanitizeEdits` like stored
+  data; the same object or empty-over-empty is a no-op (no save, no notification). Nothing else in
+  the stores changed. `resetScope` is now also called for `nuscenes-false-alarms` (clear all).
+
+**Import (the other half of export)** — every decision is a pure function; nothing is written
+until the dialog's "Import".
+
+```
+file text ──readJsonExport──▶ { format, data }                      lib/review/import
+   label review:  parseReviewExport(data) ─▶ ParsedReviewFile { practice, scenes, reviews, edits, invalid }
+                  reviewImportBlock(file, { practice, sceneOnScreen, allScenesLoaded }) ─▶ why not here | null
+                  planReviewImport(file, { reviews, edits }, scenes) ─▶ counts + outcome.add / outcome.replace
+                  describeReviewImport(file, plan, sceneTotal) ─▶ ImportDialogModel      lib/review/import-text
+   sample check:  parseSampleExport(data) ─▶ ParsedSampleFile { seed, size, records, unjudged, invalid }   lib/sampling/import
+                  planSampleImport(file, records, drawnOrder) ─▶ counts + outcome.add / outcome.replace
+                  describeSampleImport(file, plan) ─▶ ImportDialogModel                  lib/sampling/import-text
+"Import" ──▶ replaceScope(scope, outcome[mode].…)   (reviews, and edits for a label-review file)
+```
+
+- **Formats read:** `review@1`, `review@2`, `review@3`; `false-alarm-sample@1`. JSON only.
+- **Validation:** rows become candidate records and go through `sanitizeReviews` / `sanitizeEdits`
+  (the storage loaders), so a file cannot put in anything the storage loader would refuse. A row
+  can carry a verdict, an edit, or both; of an edit only `edit.edited` (the seven numbers that were
+  set) and `editedAt` are read — `original` and `change` are derived from the data. The file
+  rounds to six decimals, so an imported edit is within 1e-6 m / rad of the exported one.
+- **Usable = the box is in the data.** `scenes` given to `planReviewImport` are the scenes an
+  export of the current mode is built from (`exportScenes` in `page.tsx`: every loaded scene, or the
+  practice scene on screen), AS THE DATA HAS THEM. For the sample check it is the drawn order (the
+  whole shuffled population; `useSampleCheck` now also returns `order`).
+- **add / replace.** `add`: the browser's records win (`{ ...file, ...browser }`). `replace`: the
+  browser's records in the scenes the file COVERS are dropped, then the file's are put in; records
+  of other scenes stay. Covered = the scenes the file names; a file that names none (`review@1`)
+  covers the scenes its rows fall in. For the sample check `replace` is the whole scope.
+- **Practice and real never mix.** The target scope is the one on screen; `reviewImportBlock`
+  refuses a practice file unless Practice is on and the file's scene is on screen, and a real file
+  unless Practice is off and every scene is loaded.
+- **Components.** `RecordsMenu` (components/review) is the menu behind "Export ▾" on both screens:
+  download items, an optional `Import JSON…` (a hidden `<input type="file">` kept OUTSIDE the menu so
+  it survives the menu closing), and the two-click delete whose words come from a `ResetWording`.
+  `ExportMenu` (label review) and `SampleBar` (sample check) only supply its lines.
+  `ImportDialog` lays out an `ImportDialogModel`; `useReviewImport` / `useSampleImport` keep which
+  file is on the table and call the stores. While the menu or the dialog is open a `keydown`
+  listener on `document` stops the event before the window-level shortcuts see it.
+- **Delete wording.** `lib/review/reset-text` (`resetWording`) and `lib/sampling/clear-text`
+  (`clearWording`) return the same `ResetWording`: the label, its reach, and the three armed lines
+  (action with the count / which records and that there is no undo / what is kept).
+- **Checks:** `docs/plan-feature/assets/fix-usage/checks/` — `a` (practice memory, look rule,
+  document sentences), `b` (delete wording), `c` (review import), `d` (sample menu), `e` (edge cases).
+
+<!-- KO (move to a localized file)
+## 기록을 넣고 빼기: 불러오기, 지우기의 글자, 연습 모드 기억 (2026-11-29) — 현재
+
+사용법 세션의 찾은 것 가운데 먼저 고친 아홉 가지에서 더해진 구조다(기록은 `post-mvp-checklist.md`의 "Usage findings fixed").
+앱이 보여 주는 숫자와 저장 형식은 바뀌지 않았다.
+
+- 저장되는 것: localStorage `ai-detection-viewer.review`(버전 1, 구역 셋), `ai-detection-viewer.box-edits`(버전 1, 구역 둘)는
+  그대로. **새로 생긴 것은 sessionStorage `ai-detection-viewer.practice` 하나**(이 탭에서 연습 모드가 켜져 있으면 `"1"`).
+- 연습 모드 기억: `lib/review/practice-flag`(저장소가 막혀도 던지지 않고 "꺼짐"으로 읽는다)와 훅 `usePracticeMode`. 화면이 뜬
+  뒤에 읽는다(서버가 그린 화면과 첫 화면이 같게). 탭 단위인 이유: 새로 고침은 모드를 지켜야 하고, 나중에 연 탭은 실제 라벨로
+  시작해야 한다. 화면이 말하는 것(배지, 기록 구역)은 여전히 `plantedErrors`(화면의 데이터)를 따른다.
+- 0.4초 규칙: `lib/review/look`의 `lookedLongEnough`. 쓰는 곳은 검수 화면의 `handleVerdict`와 표본 검수 훅. 기록과 무관한
+  세 번째: 불러오기 창이 `Import` 직후 0.4초 동안 마우스로 닫히지 않는다(더블 클릭이 결과를 가리지 않게).
+- store: 두 store에 `replaceScope(구역, 기록)` 하나씩. 받은 묶음을 저장소 로더와 같은 검증기로 거른 뒤 그 구역에 놓는다.
+  같은 객체이거나 빈 것 위에 빈 것이면 아무 일도 하지 않는다. `resetScope`는 이제 표본 구역에도 쓰인다(전부 지우기).
+- 불러오기(내보내기의 반대쪽): 판단은 모두 순수 함수이고 창의 `Import`를 누르기 전에는 아무것도 쓰지 않는다. 순서는
+  파일 글자 → 형식 확인(`readJsonExport`) → 기록으로 검증(`parseReviewExport` / `parseSampleExport`) → 여기에 넣을 수 없는
+  이유(`reviewImportBlock`) → 넣으면 어떻게 되는지(`planReviewImport` / `planSampleImport`) → 창에 보일 문장
+  (`describe…Import`) → `replaceScope`.
+  - 읽는 형식: `review@1` ~ `@3`, `false-alarm-sample@1`. JSON만.
+  - 검증: 줄을 기록 후보로 바꿔 저장소 로더(`sanitizeReviews`, `sanitizeEdits`)에 통과시킨다. 수정은 `edit.edited`의 일곱 숫자와
+    시각만 읽는다(`original`, `change`는 데이터에서 다시 나온다). 파일이 소수 6자리라 불러온 수정은 0.001mm 안에서 같다.
+  - 쓸 수 있는 줄 = 그 박스가 데이터에 있다. 대조하는 장면은 지금 모드의 내보내기가 쓰는 장면과 같다(`exportScenes`). 표본
+    검수는 뽑힌 순서 전체(`useSampleCheck`가 `order`도 돌려준다).
+  - add: 브라우저의 기록이 이긴다. replace: **파일이 다루는 장면**의 브라우저 기록을 버리고 파일의 것을 넣는다(다른 장면은
+    그대로). 장면 이름이 없는 파일(`review@1`)은 줄이 속한 장면을 다룬다. 표본 검수의 replace는 구역 전체다.
+  - 연습과 실제는 섞이지 않는다: 연습 파일은 연습 모드 + 그 장면에서만, 실제 파일은 연습이 꺼져 있고 모든 장면이 받아졌을 때만.
+- 컴포넌트: `RecordsMenu`가 두 화면의 "Export ▾" 메뉴다(내려받기, `Import JSON…`, 두 번 눌러 지우기). 파일 입력은 메뉴가
+  닫혀도 남도록 메뉴 밖에 둔다. `ExportMenu`와 `SampleBar`는 줄의 내용만 준다. `ImportDialog`는 `ImportDialogModel`을 그리고,
+  `useReviewImport` / `useSampleImport`가 고른 파일을 들고 있다가 store를 부른다. 메뉴나 창이 열려 있는 동안에는 `document`의
+  `keydown`에서 이벤트를 멈춰 단축키가 뒤의 화면에 닿지 않는다.
+- 지우기의 글자: `resetWording`(검수)과 `clearWording`(표본 검수)이 같은 모양(이름, 범위, 누른 뒤의 세 줄)을 돌려준다.
+- 확인: `docs/plan-feature/assets/fix-usage/checks/`의 `a` ~ `e`.
+-->
+
 ## Separation of Concerns
 
 | Layer            | Responsibility                         | Must NOT do                       |

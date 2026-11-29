@@ -1,0 +1,28 @@
+b · http://localhost:3100 · 26 passed, 0 failed
+
+PASS  B-00 set-up: 4 real reviews (3 + 1 in two scenes), 1 practice, 1 sample verdict, 1 box edit  — {"reviews":{"nuscenes":4,"nuscenes-practice":1,"nuscenes-false-alarms":1},"edits":{"nuscenes":1,"nuscenes-practice":0}}
+PASS  B-01 the top bar counts THIS scene (Reviewed 1 / 909) — the reason the menu must say "all scenes"  — ractice Frame 1/41 · 14 detections Reviewed 1 / 909 0 rejected 0 unsure Export ▼
+PASS  B-02 the menu head still counts every scene: "4 reviewed boxes in all scenes · 1 box edited · saved in this browser"  — 4 reviewed boxes in all scenes · 1 box edited · saved in this browser
+PASS  B-03 the delete item is named "Delete all reviews…" and shows "all scenes" before any click  — Delete all reviews… | all scenes
+PASS  B-04 "Reset reviews" is gone from the menu
+PASS  B-05 the other items: Download JSON, Download CSV, then Import JSON…; the delete item is last  — Download JSON for tools / Download CSV for spreadsheets / Import JSON… a file exported here / Delete all reviews… all scenes
+PASS  B-06 the menu is 300 px wide, inside the window, nothing sticks out or is cut  — {"width":300,"cut":[]}
+PASS  B-07 after one click: what a second click does, with the number of ALL scenes  — Click again to delete all 4 reviews
+PASS  B-08 …which records, how far, no undo: "your real reviews · in all 10 scenes · no undo"  — your real reviews · in all 10 scenes · no undo
+PASS  B-09 …and what stays: "kept: practice reviews · sample-check verdicts · box edits"  — kept: practice reviews · sample-check verdicts · box edits
+PASS  B-10 the armed item fits the menu: three lines, nothing outside, nothing cut  — []
+PASS  B-11 the first click deleted nothing
+PASS  B-12 a stray "A" while the menu is open changes nothing
+PASS  B-13 Esc closes the menu without deleting
+PASS  B-14 reopened, the item is not armed any more  — Delete all reviews…
+PASS  B-15 Download JSON still downloads review_nuscenes_….json  — review_nuscenes_20261129-2153.json
+PASS  B-16 the second click deletes the real reviews of every scene — and keeps practice, sample verdicts and the edit  — {"reviews":{"nuscenes":0,"nuscenes-practice":1,"nuscenes-false-alarms":1},"edits":{"nuscenes":1,"nuscenes-practice":0}}
+PASS  B-17 with nothing left the item is disabled and reads "Delete all reviews…"  — Nothing reviewed yet · 1 box edited / Delete all reviews… | all scenes
+PASS  B-18 one review: "Click again to delete 1 review"  — Click again to delete 1 review
+PASS  B-19 practice mode, not armed: same name, and the note that the file covers the practice set of this scene  — Delete all reviews… | all scenes
+PASS  B-20 practice mode, armed: "practice reviews · in all 10 scenes · no undo" / "kept: your real reviews · sample-check verdicts · box edits"  — Click again to delete all 2 reviews | practice reviews · in all 10 scenes · no undo | kept: your real reviews · sample-check verdicts · box edits
+PASS  B-21 …and it fits  — []
+PASS  B-22 the second click there deletes the practice reviews only (real 1, sample 1, edit 1 stay)  — {"reviews":{"nuscenes":1,"nuscenes-practice":0,"nuscenes-false-alarms":1},"edits":{"nuscenes":1,"nuscenes-practice":0}}
+PASS  B-23 no page error
+PASS  B-24 1024px: the armed menu is inside the window, nothing cut; the top bar is one line, no page scroll  — {"menu":300,"cut":[],"bar":{"oneLine":true,"scroll":false}}
+PASS  B-24 1280px: the armed menu is inside the window, nothing cut; the top bar is one line, no page scroll  — {"menu":300,"cut":[],"bar":{"oneLine":true,"scroll":false}}

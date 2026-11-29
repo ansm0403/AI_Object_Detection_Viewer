@@ -1,0 +1,16 @@
+e · http://localhost:3100 · 13 passed, 0 failed
+
+PASS  E1 with the box editor open, a file can still be chosen and the dialog opens over the editor  — Reviews|2|2|1 approved · 0 rejected · 1 unsure ; Box edits|1|1| ; On the same box||3|in this browser AND in the file ; Cannot be used||0|rows that are unreadable or whose box is not in this data
+PASS  E1 arrow keys and Ctrl+Z typed while the dialog is open do not move or undo the box behind it
+PASS  E1 "replace" while editing: the stored edit is the file's, no page error
+NOTE  E1 after closing the dialog: is the editor still open  — true
+PASS  E1 back on the review screen: the top bar counts the imported records (Reviewed 2 / 2424 … 1 edited), no page error  — ractice Frame 1/41 · 40 detections Reviewed 2 / 2424 0 rejected 1 unsure 1 edited Export ▼
+PASS  E2 a double click on "Import" imports once and the result stays on screen  — Added 0 reviews and 0 box edits. This browser now holds 2 reviews and 1 box edit. Practice reviews and sample-check verdicts were not touched.
+PASS  E2 …and Close works once the result has been on screen for a moment
+PASS  E3 a click outside the dialog closes it without importing
+PASS  E4 two tabs: after a delete and an import in tab A, tab B shows 0 and then the imported 2 without a reload  — ions Reviewed 0 / 2424 0 rejected 0 unsure 1 edited Export ▼ →  40 detections Reviewed 2 / 2424 0 rejected 1 unsure 1 edited Export ▼
+PASS  E4 …and a verdict then given in tab B keeps the imported ones (3 in storage)  — stored 3
+PASS  E5 Enter on the freshly opened dialog imports with "Add what is missing": the browser's own verdict on a shared box stays  — Added 1 review and 1 box edit. This browser now holds 2 reviews and 1 box edit. Practice reviews and sample-check verdicts were not touched.
+PASS  E6 390px: the dialog fits the window (no part outside, no sideways page scroll), with the Import button reachable  — {"inViewport":true,"cut":[],"side":false}
+PASS  E6 …and the import works there
+PASS  E7 1280×420: the dialog stays inside the window and "Import" is visible (its middle scrolls)  — {"inViewport":true}
