@@ -1125,3 +1125,46 @@ nothing is predicted.
 **Past / future part of a path (지나온 길 / 갈 길)** — 길을 지금 프레임에서 나눈 것. 앞의 프레임은 밝게, 뒤의 프레임은 흐리게.
 "갈 길"은 "녹화의 뒤쪽 프레임"이라는 뜻일 뿐이다. 장면 전체가 이미 녹화돼 있고, 예측한 것은 없다.
 -->
+
+## Dataset-Split Terms (2026-11-30 — needed by F10, 3D detection results)
+
+**Train / validation / test split** — A dataset is cut into three parts before any model is
+trained, and each part has one job. Think of a school year: the **training set** is the workbook
+(problems WITH answers, studied over and over), the **validation set** is the mock exam (answers
+exist, but the student never studied these problems — the teacher uses it to see how the student
+is doing), the **test set** is the real exam (the answers are kept by the examiner).
+- nuScenes: train 700 scenes, validation 150 scenes (confirmed from the devkit's `splits.py`, see
+  `F7_scene_exploration.md` 13.2); test 150 scenes whose labels are not published — a result is
+  scored by the official server (general knowledge, NOT verified in this project).
+- The split is by SCENE: a scene is in exactly one part.
+
+**Seen data** — Scenes a model was trained on. A score on them says how well the model memorised,
+not how well it detects: it looks better than the truth. The 10 shipped scenes (nuScenes-mini) are
+4 validation scenes (scene-0103, 0553, 0796, 0916) and 6 training scenes (0061, 0655, 0757, 1077,
+1094, 1100 — all three night scenes are among them). For a model trained on the nuScenes training
+set, only the 4 validation scenes give a fair score. This holds for 3D detectors trained on
+nuScenes; the shipped YOLO (trained on COCO photos) never saw any nuScenes scene.
+
+**Result file (detection results)** — A model's answers for a set of frames: per frame, a list of
+boxes with a class and a score. It contains no photos, no points and no labels. It can only be
+scored against frames whose labels (the answer key) the app holds.
+
+<!-- KO (move to a localized file)
+## 데이터 묶음 용어 (2026-11-30 — F10 3D 탐지 결과에 필요)
+
+**Train / validation / test split (학습용 / 검증용 / 시험용 묶음)** — 모델을 학습시키기 전에 데이터를 셋으로 나누고, 묶음마다
+하는 일이 하나씩 있다. 학교에 비유하면 **학습용**은 문제집(답이 달린 문제를 여러 번 푼다), **검증용**은 모의고사(답은 있지만
+학생이 공부한 적 없는 문제. 선생이 실력을 보려고 쓴다), **시험용**은 본시험(답을 출제자가 쥐고 있다)이다.
+- nuScenes: 학습용 700개 장면, 검증용 150개 장면(devkit의 `splits.py`로 확인. `F7_scene_exploration.md` 13.2). 시험용 150개
+  장면은 라벨이 공개되지 않고 공식 서버가 채점한다(일반 지식이며 이 프로젝트에서 확인하지 않았다).
+- 장면 단위로 나눈다: 한 장면은 한 묶음에만 속한다.
+
+**Seen data (이미 본 데이터)** — 모델이 학습에 쓴 장면. 그 장면의 점수는 얼마나 잘 찾는지가 아니라 얼마나 잘 외웠는지를
+말한다: 실제보다 좋게 나온다. 실려 있는 10개 장면(nuScenes-mini)은 검증용 4개(scene-0103, 0553, 0796, 0916)와 학습용 6개
+(0061, 0655, 0757, 1077, 1094, 1100. 밤 장면 3개가 모두 여기다)다. nuScenes 학습용으로 학습한 모델이라면 검증용 4개 장면만
+공정한 점수를 준다. 이것은 nuScenes로 학습한 3D 탐지 모델의 이야기다. 실려 있는 YOLO는 COCO 사진으로 학습해서 nuScenes
+장면을 하나도 본 적이 없다.
+
+**Result file (결과 파일)** — 어떤 프레임들에 대한 모델의 답: 프레임마다 박스의 목록, 박스마다 클래스와 점수. 사진도 점도
+라벨도 들어 있지 않다. 앱이 라벨(정답지)을 갖고 있는 프레임에 대해서만 채점할 수 있다.
+-->
