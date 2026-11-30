@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>F10 3D 탐지 결과 올리기 — 시안</title>
+<title>F10 3D 탐지 결과 올리기 — 시안과 결과</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif; }
@@ -14,6 +14,7 @@
   .group b { font-size: 11px; color: #a1a1aa; margin-right: 2px; }
   button { font: inherit; font-size: 12px; color: #d4d4d8; background: #18181b; border: 1px dashed #52525b; border-radius: 6px; padding: 3px 9px; cursor: pointer; }
   button.now { border-style: solid; border-color: #3f3f46; }
+  button.result { border-style: solid; border-color: #10b981; color: #d1fae5; }
   button[aria-pressed="true"] { background: #0c4a6e; border-color: #38bdf8; color: #fff; }
   main { padding: 12px 16px 40px; }
   #title { font-size: 14px; font-weight: 600; }
@@ -24,7 +25,7 @@
 <body>
 <header>
   <h1>F10 — 3D 탐지 결과 올리기 · 시안 (2026-11-30 14:00 KST, 실제 앱 위에 그림)</h1>
-  <div class="hint">← → 로 넘긴다. 점선 버튼 = 시안, 실선 버튼 = 지금의 화면, ★ = 추천. 그림은 1:1 크기다.
+  <div class="hint">← → 로 넘긴다. 점선 버튼 = 시안, 회색 실선 버튼 = 만들기 전의 화면, <b style="color:#6ee7b7">초록 실선 버튼 = 만든 뒤의 실제 화면</b>(단계 A, 2026-11-30 15:30 KST. 확인 82 / 82: 2026-11-30_stepA/a.txt), ★ = 추천. 그림은 1:1 크기다.
     3D의 모델 박스와 채점 결과는 실제 Megvii 결과 파일(scene-0916, 19번 프레임, 점수 0.30 이상, 2m)로 계산해 그렸다. 타임라인의 막대는 지금 화면(YOLO)의 것 그대로다.</div>
   <div class="groups" id="groups"></div>
 </header>
@@ -51,6 +52,18 @@ const SCREENS = [
   { g: '좁은 폭', t: '★ 1024×768 — 추천안 전체', f: 'E_1024x768_selected.jpg', n: '맨 위 줄 한 줄(양쪽 사이 212px), 가로 스크롤 없음. 3D 범례는 두 줄(36px)이고 3D 화면(392px) 안에 든다. 클래스 칩은 지금처럼 옆으로 밀어 본다.' },
   { g: '좁은 폭', t: '★ 1024×768 — 메뉴', f: 'E_1024x768_menu.jpg', n: '메뉴(330px)가 화면 안에 든다.' },
   { g: '좁은 폭', t: '★ 1024×768 — 확인 창', f: 'E_1024x768_dialog.jpg', n: '확인 창(560px)이 화면 안에 든다.' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '올리기 전 — 모델 칩이 메뉴가 됐다', f: 'a_01_menu_before_upload_1536.jpg', n: '맨 위 줄의 `yolov8n` 칩을 누른 모습. 칩의 글자는 그대로 `yolov8n`이다(세모는 그림). 메뉴에는 실려 있는 2D 모델 하나와 `Upload 3D results…`가 있다.\n`Esc`로 닫히고, 그 `Esc`는 뒤에서 고른 박스를 풀지 않는다(A-08). 메뉴가 열린 동안 누른 `J`는 뒤의 목록을 움직이지 않는다(A-09).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '★ megvii_val.json(214MB)을 그대로 올린 뒤', f: 'a_02_megvii_val_frame19_1536.jpg', n: '공개된 실제 파일을 손대지 않고 올렸다. 1.0 ~ 1.1초에 읽혔고(세 번 잼) 읽는 동안 화면 사이의 가장 긴 간격은 17ms였다(A-11).\n3D 화면: 실선 = 라벨(클래스 색), 하늘색 점선 = 모델의 박스. scene-0916의 19번 프레임, 점수 0.30 이상 50개. 꼭짓점은 따로 계산한 값과 0.002mm 안에서 같다(A-21).\n패널: 파일의 프레임 6,019개 가운데 162개를 쓰고 5,857개를 건너뛰었다. 박스 13,279개. 아직 채점하지 않으며 화면이 그렇게 말한다(`not compared with the labels`).\n그리기 호출 74 → 75(+1).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '모델 박스를 고르면', f: 'a_03_model_box_selected_1536.jpg', n: '목록의 줄을 눌렀다. 3D 화면에서 그 박스가 흰 점선이 되고 이름표 `model · car 94%`가 붙는다. 패널이 클래스, 점수, 거리, 크기, 속도, 속성을 말한다.\n선택은 지금처럼 `selectedObjectId` 하나다(`det3d:<프레임>:<파일에서의 순서>`). 3D 화면의 점선 박스를 직접 눌러도 골라진다(A-36). 그리기 호출 +2.\n프레임을 넘기거나 점수 슬라이더가 그 박스를 지나가면 선택이 풀린다(A-38, A-42).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: 'MIN SCORE를 바닥(0.10)까지 — 145개', f: 'a_04_all_145_boxes_1536.jpg', n: '이 파일에서 박스가 가장 많은 프레임(145개)을 전부 그렸다. 그리기 호출은 여전히 +1이다(A-41). 슬라이더의 아래 끝은 파일의 가장 낮은 점수다.\n타임라인의 막대는 프레임마다 보이는 모델 박스의 수다(단계 B에서 놓침 수로 바뀐다).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '클래스 칩 `pedestrian`', f: 'a_05_class_pedestrian_1536.jpg', n: '3D 결과를 보는 동안 클래스 칩은 결과 파일이 쓰는 10개 이름이다(`pedestrian`. 라벨의 `person`이 아니다). 칩 하나가 모델 박스와 라벨에 함께 걸린다: 모델의 보행자 박스 11개와, 보행자로 치는 라벨 15개만 남는다(A-45, A-46).\nReview로 가면 칩은 라벨의 이름으로 돌아가고 이 필터는 따라가지 않는다(A-47).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '파일에 없는 장면', f: 'a_06_scene_not_in_file_1536.jpg', n: 'scene-0061은 이 파일(검증용 묶음)에 없다. 모델 박스가 없고, 목록과 패널이 이유를 말한다(`The result file has no entry for this frame.`). 타임라인의 막대도 `not in file`이다.' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '올린 뒤의 메뉴', f: 'a_07_menu_with_upload_1536.jpg', n: '올린 파일(`3D` `UPLOADED`, 162 of 404 frames · 4 of 10 scenes · kept until this tab is reloaded)과 `yolov8n`(`2D` `SHIPPED`)을 오간다. `yolov8n`을 고르면 2D 채점 화면이 그대로 돌아온다: `Report yolov8n This scene Precision 77% Recall 68%`, 점수 0.25, IoU 고르기, Sample check(A-56). 그리기 호출도 원래대로다(A-57).\n`Remove uploaded results`는 단계 C의 항목이었는데 함께 넣었다(세 줄이다).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '쓸 수 없는 파일', f: 'a_08_rejected_file_1536.jpg', n: '이 앱이 내보낸 판정 파일을 올렸다. 메뉴가 다시 열려 이유를 말하고, 화면의 모델은 바뀌지 않는다(A-63). 확인 창과 나머지 거절 사유의 화면은 단계 C다(판정하는 함수와 문장은 이번에 썼다: 아홉 가지).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '실려 있는 연습용 파일', f: 'a_09_synthetic_file_1536.jpg', n: '`synthetic_3d_results.json`을 올리면 칩과 패널에 `SYNTHETIC`이 붙고, 패널이 글로도 말한다(`This file is synthetic — made from the labels, not a model’s output.`). 파일의 `meta.synthetic`을 읽은 것이다(A-66, A-67).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '1280×720', f: 'a_10_selected_1280.jpg', n: '맨 위 줄 한 줄(44px), 필터 줄 한 줄(40px), 가로 스크롤 없음, 잘린 글자 없음.' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '★ 1024×768 (가장 좁은 폭)', f: 'a_10_selected_1024.jpg', n: '맨 위 줄과 필터 줄이 한 줄이고 가로 스크롤이 없다. 3D 화면은 392px: 이름표와 범례가 안에 들고 `Reset view`와 겹치지 않는다. 클래스 칩 10개는 지금처럼 옆으로 밀어 본다(여섯 개가 보인다).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '1024×768 — 메뉴', f: 'a_11_menu_1024.jpg', n: '메뉴(330px)가 화면 안에 든다.' },
   { g: '패널', t: '1536×900 — 패널의 아래쪽(AP 표, 장면 표)', f: 'E_1536x900_selected.jpg', n: '세로가 넉넉한 창에서 본 패널: 이 장면의 정밀도·재현율·mAP, 프레임의 수, 클래스별 AP·위치 오차·라벨 수, 파일이 다루는 장면(val / train 표시, 파일에 없는 장면은 `not in file`).\n1536×700에서는 패널이 232px라 AP 표는 스크롤해야 보인다(대가).' },
 ];
 const groups = document.getElementById('groups');
@@ -59,16 +72,17 @@ SCREENS.forEach((s, i) => { if (!byGroup.has(s.g)) byGroup.set(s.g, []); byGroup
 for (const [g, list] of byGroup) {
   const el = document.createElement('div'); el.className = 'group';
   el.innerHTML = `<b>${g}</b>`;
-  for (const i of list) { const b = document.createElement('button'); b.textContent = SCREENS[i].t.split(' — ')[0].split(' (')[0]; b.dataset.i = i; if (SCREENS[i].now) b.className = 'now'; b.onclick = () => show(i); el.appendChild(b); }
+  for (const i of list) { const b = document.createElement('button'); b.textContent = SCREENS[i].t.split(' — ')[0].split(' (')[0]; b.dataset.i = i; if (SCREENS[i].now) b.className = 'now'; if (SCREENS[i].result) b.className = 'result'; b.onclick = () => show(i); el.appendChild(b); }
   groups.appendChild(el);
 }
-let at = 2;
+// Opens on the result of the step that was built last (the real file, uploaded).
+let at = Math.max(0, SCREENS.findIndex((s) => s.result && s.t.startsWith('★')));
 function show(i) {
   at = (i + SCREENS.length) % SCREENS.length;
   const s = SCREENS[at];
   document.getElementById('title').textContent = `${at + 1} / ${SCREENS.length} · ${s.t}`;
   document.getElementById('note').textContent = s.n;
-  document.getElementById('shot').src = D + s.f;
+  document.getElementById('shot').src = (s.d || D) + s.f;
   document.querySelectorAll('button[data-i]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === at)));
 }
 addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });

@@ -1,0 +1,272 @@
+// F10 step A (read and view): upload a nuScenes 3D detection result file, see its boxes in the 3D view.
+//   usage: node a.js <repoRoot> <outDir> <megvii_val.json (214 MB)> <megvii_val_mini4.json (5.8 MB)>
+// The two files are outside the repository (C:\data\sets\nuscenes_detections). Without them the
+// script stops: step A's evidence is "the real file uploads".
+const { launch, open, OUT, SEL, REPO, check, note, finish, INIT, bind, expectedBoxes, distance, fs, path } = require('./lib10');
+const BIG = process.argv[4];
+const MINI = process.argv[5];
+const SAMPLE = path.join(REPO, 'apps/ai_detection_viewer_client/public/sample-data/nuscenes/sample-results/synthetic_3d_results.json');
+const SCENE = 'scene-0916';
+const one = (text) => (text || '').replace(/\s+/g, ' ').trim();
+// The two files that must be refused are made on the spot, in the system's temp folder (not in OUT:
+// OUT may be a folder of the repository, and these are not records).
+const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'f10-a-'));
+
+(async () => {
+  if (!BIG || !MINI || !fs.existsSync(BIG) || !fs.existsSync(MINI)) { console.error('give the two result files: <megvii_val.json> <megvii_val_mini4.json>'); process.exit(2); }
+  const browser = await launch();
+
+  // ------------------------------------------------------------------ 1536 × 700
+  {
+    const s = bind(await open(browser, { width: 1536, height: 700, init: INIT }));
+    await s.load();
+    const keys0 = await s.storageKeys();
+    await s.mark();
+    const reviewCalls = await s.drawCalls();
+    check('A-01 before anything is uploaded: Review, frame 1 draws 42 calls at 1536×700 (the F6.5 floor)', reviewCalls === 42, reviewCalls);
+    await s.mode('Evaluate'); await s.frame(19); await s.wait(2500); await s.parkMouse();
+    const evalCalls = await s.drawCalls();
+    note('Evaluate (shipped 2D model), frame 19: draw calls', evalCalls);
+    let ui = await s.ui();
+    check('A-02 Evaluate still reads "yolov8n This scene Precision 77% Recall 68%"', /Report yolov8n This scene Precision 77% Recall 68%$/.test(ui.header), ui.header.slice(-70));
+    check('A-03 the model chip is a menu button named for the model; its text is still just "yolov8n"', ui.chip && ui.chip.text === 'yolov8n' && ui.chip.label === 'Model: yolov8n' && ui.chip.expanded === 'false', ui.chip);
+    check('A-04 nothing of the model boxes is in the 3D scene', (await s.model()).objects === 0 && (await s.model()).pick === null, await s.model());
+
+    // the menu, before an upload
+    await s.rows().nth(1).click(); await s.wait(500);
+    const selectedBefore = one(await s.text('section[aria-label="Details"] .bg-zinc-950\\/40', 120));
+    await s.openMenu(); ui = await s.ui();
+    check('A-05 menu: one model (yolov8n, checked) and "Upload 3D results…"; nothing to remove yet', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) yolov8n 2D SHIPPED', 'Upload 3D results…']), ui.menu.items);
+    check('A-06 the menu says what the shipped model is and that an upload stays in the browser', /camera detector · boxes on the 6 photos · 404 frames/.test(ui.menu.text) && /read in this browser, not sent anywhere/.test(ui.menu.text), ui.menu.text.slice(0, 200));
+    check('A-07 the menu is inside the window', ui.menu.inViewport, ui.menu);
+    await s.shot('a_01_menu_before_upload_1536');
+    await s.page.keyboard.press('Escape'); await s.wait(300); ui = await s.ui();
+    const selectedAfter = one(await s.text('section[aria-label="Details"] .bg-zinc-950\\/40', 120));
+    check('A-08 Esc closes the menu and does NOT drop the selection behind it', ui.menu === null && selectedAfter === selectedBefore && !/No result selected/.test(selectedAfter), selectedAfter.slice(0, 60));
+    await s.openMenu(); await s.page.keyboard.press('j'); await s.wait(300);
+    check('A-09 a key typed while the menu is open does not move the list behind it', one(await s.text('section[aria-label="Details"] .bg-zinc-950\\/40', 120)) === selectedBefore);
+    await s.page.keyboard.press('Escape'); await s.wait(200);
+    await s.page.keyboard.press('Escape'); await s.wait(300);
+    check('A-10 with the menu closed, Esc deselects as before', /No result selected/.test(one(await s.text('section[aria-label="Details"] .bg-zinc-950\\/40', 120))));
+
+    // ---- the real file, unchanged: 214 MB, 6,019 frames
+    const size = fs.statSync(BIG).size;
+    const up = await s.upload(BIG);
+    note(`uploading ${path.basename(BIG)} (${(size / 1e6).toFixed(0)} MB): ms until it is on screen / longest gap between two frames of the page (ms) / frames drawn meanwhile`, [up.ms, up.worst, up.frames]);
+    check('A-11 the page keeps drawing while the file is read: no gap between two frames of 100 ms or more', up.worst < 100, `${up.worst} ms`);
+    await s.parkMouse(); ui = await s.ui();
+    check('A-12 the chip now reads "3D megvii_val.json"; the bar says how many model boxes this frame shows', ui.chip.text === '3D megvii_val.json' && /megvii_val\.json This frame \d+ model boxes$/.test(ui.header), ui.header.slice(-70));
+    check('A-13 "Report" (the 2D model\'s) is not offered while 3D results are on screen', !/Report/.test(ui.header) && !/Sample/.test(ui.bar.text) && !/IOU|IoU/.test(ui.bar.text), ui.bar.text);
+    check('A-14 the panel: 6,019 frames in the file, 162 used, 5,857 skipped, 242 not covered', /^6,019 \|/.test(ui.file['Frames in the file']) && /^162 \| frames of this app/.test(ui.file.Used) && /^5,857 \|/.test(ui.file.Skipped) && /^242 \|/.test(ui.file['Not covered']), ui.file);
+    check('A-15 13,279 boxes read, score 0.10 – 0.99, 10 classes; nothing left out', /^13,279 \| score 0\.10 – 0\.99 · 10 classes$/.test(ui.file['Boxes read']) && !('Left out' in ui.file) && !('Unreadable' in ui.file), ui.file['Boxes read']);
+    check('A-16 the four validation scenes are covered whole, the other six are "not in the file"', JSON.stringify(ui.scenes.filter((x) => !/not in the file/.test(x))) === JSON.stringify(['scene-0103 40/40 4,567', 'scene-0553 41/41 2,656', 'scene-0796 40/40 1,437', 'scene-0916 41/41 4,619']) && ui.scenes.filter((x) => /not in the file/.test(x)).length === 6, ui.scenes);
+    check('A-17 the panel says in words that nothing is scored, and names no "performance"', /not compared with the labels/.test(ui.notScored) && /shows no score/.test(ui.notScored) && !/performance/i.test(await s.text('body', 20000)), ui.notScored);
+    check('A-18 conditions line: file name · 3D boxes · score ≥ 0.30; the file says LiDAR only and names no model', ui.conditions === 'megvii_val.json · 3D boxes · score ≥ 0.30' && /The file says: LiDAR only\. It names no model\./.test(await s.text(SEL.details, 3000)), ui.conditions);
+    check('A-19 3D view: the name tag adds "+ model boxes", the legend tells label (solid) from model box (dashed)', /MEASURED 3D \+ MODEL BOXES/i.test(ui.tag3d) && /label/.test(ui.legend3d) && /model box · not scored/.test(ui.legend3d), `${ui.tag3d} | ${ui.legend3d}`);
+    check('A-20 the photo shows the labels as in Review: no model/label legend of the 2D evaluation', !/approx\./.test(await s.text(SEL.camera, 400)));
+
+    // ---- the boxes in the 3D scene against the file
+    const exp19 = expectedBoxes(MINI, SCENE, 19, 0.3);
+    const cmp19 = await s.compareWires(exp19);
+    check(`A-21 frame 19: the scene holds exactly the file's ${exp19.length} boxes scoring ≥ 0.30, every corner within 2 mm of an independent calculation`, cmp19.ok && cmp19.boxes === exp19.length && exp19.length === 50, cmp19);
+    let m = await s.model();
+    check('A-22 they are ONE object; the click targets are one instanced mesh that is not drawn', m.objects === 1 && m.pick && m.pick.count === exp19.length && m.pick.visible === false, { objects: m.objects, pick: m.pick });
+    const on = await s.drawCalls();
+    check('A-23 draw calls: +1 with the model boxes on screen', on === evalCalls + 1, `${evalCalls} → ${on}`);
+    check('A-24 the 3D canvas is the same element as before the upload', await s.sameCanvas());
+    check('A-25 list: one row per box, highest score first, "N of 145 in the file"', ui.rows.length === exp19.length && ui.rows.every((r, i) => r.id === exp19[i].id) && /^50 of 145 in the file J \/ K to step$/.test(ui.listFoot) && /^MODEL BOXES\s*50$/.test(ui.listTitle) && ui.listHeadHeight === 32, { rows: ui.rows.length, first: ui.rows[0], foot: ui.listFoot, title: ui.listTitle, head: ui.listHeadHeight });
+    check('A-26 a row reads class · distance · score · position in the file', ui.rows[0].text === `${exp19[0].name} ${Math.round(Math.hypot(...exp19[0].corners.reduce((c, p) => [c[0] + p[0] / 8, c[1] + p[1] / 8, c[2] + p[2] / 8], [0, 0, 0])))} m ${exp19[0].score.toFixed(2)} #${exp19[0].index}`, ui.rows[0].text);
+    check('A-27 filter bar: MIN SCORE 0.30 (floor 0.1), the ten detection classes, "50/145 model boxes"', ui.slider.value === '0.3' && ui.slider.min === '0.1' && JSON.stringify(ui.bar.chips) === JSON.stringify(['+car', '+pedestrian', '+bicycle', '+truck', '+bus', '+motorcycle', '+trailer', '+construction_vehicle', '+traffic_cone', '+barrier']) && /50\/145 model boxes/.test(ui.bar.text), { slider: ui.slider, chips: ui.bar.chips.length, text: ui.bar.text.slice(-40) });
+    await s.shot('a_02_megvii_val_frame19_1536');
+
+    // ---- selecting a model box: from the list
+    await s.rows().nth(2).click(); await s.wait(900); await s.parkMouse(); ui = await s.ui(); m = await s.model();
+    const third = exp19[2];
+    check('A-28 a click on a row selects that model box: the panel names it (class, score, distance, size, velocity, attribute)', new RegExp(`^Model box ${third.name} · score ${third.score.toFixed(2)} · [\\d.]+ m$`).test(ui.selected) && ui.rows[2].selected && ui.rows.filter((r) => r.selected).length === 1, ui.selected);
+    check('A-29 the 3D view draws the selected box again in white, with a name tag "model · class NN%"', m.highlight !== null && m.highlight.colors.every((c) => c > 0.99) && ui.pill.some((p) => new RegExp(`^model · ${third.name} ${Math.round(third.score * 100)}%$`).test(p)), { pill: ui.pill, highlight: m.highlight && m.highlight.positions.length / 3 });
+    const sel = await s.drawCalls();
+    check('A-30 draw calls: +2 while a model box is selected (not more)', sel === evalCalls + 2, `${evalCalls} → ${sel}`);
+    await s.shot('a_03_model_box_selected_1536');
+    // J / K walk the rows
+    await s.page.keyboard.press('j'); await s.wait(500);
+    check('A-31 J goes to the next row', (await s.ui()).rows.findIndex((r) => r.selected) === 3);
+    await s.page.keyboard.press('k'); await s.page.keyboard.press('k'); await s.wait(500);
+    check('A-32 K goes back', (await s.ui()).rows.findIndex((r) => r.selected) === 1);
+    // Path: a model box has none
+    await s.pathSwitch().click(); await s.wait(600); ui = await s.ui();
+    check('A-33 Path on with a model box selected: "model boxes have no path — they are not followed across frames"', ui.pathNote === 'model boxes have no path — they are not followed across frames', ui.pathNote);
+    await s.pathSwitch().click(); await s.wait(400);
+    // Esc
+    await s.page.keyboard.press('Escape'); await s.wait(500); ui = await s.ui(); m = await s.model();
+    check('A-34 Esc deselects the model box: no row selected, no highlight object', ui.rows.every((r) => !r.selected) && ui.selected === 'No box selected' && m.highlight === null, ui.selected);
+
+    // ---- selecting a model box: by clicking it in the 3D view
+    // a box whose centre is far from every label, so the click cannot land on a label's click box
+    const raw = JSON.parse(fs.readFileSync(path.join(REPO, `apps/ai_detection_viewer_client/public/sample-data/nuscenes/scenes/${SCENE}/frames.json`), 'utf-8')).frames[18];
+    const centre = (b) => b.corners.reduce((c, p) => [c[0] + p[0] / 8, c[1] + p[1] / 8, c[2] + p[2] / 8], [0, 0, 0]);
+    const { cornersThree } = require('./lib10');
+    const labelCentres = raw.annotations.map((a) => cornersThree({ translation: a.translation, size: a.size, rotation: a.rotation }, raw.egoPose).reduce((c, p) => [c[0] + p[0] / 8, c[1] + p[1] / 8, c[2] + p[2] / 8], [0, 0, 0]));
+    const lonely = exp19.filter((b) => labelCentres.every((l) => distance(l, centre(b)) > 4) && exp19.every((o) => o === b || distance(centre(o), centre(b)) > 4));
+    let clicked = null;
+    for (const b of lonely) {
+      const at = await s.project(centre(b));
+      if (!at) continue;
+      await s.page.mouse.move(at.x, at.y); await s.wait(350);
+      const hover = await s.ui();
+      const cursor = await s.page.evaluate(() => document.body.style.cursor);
+      await s.page.mouse.click(at.x, at.y); await s.wait(700);
+      const now = await s.ui();
+      clicked = { want: b.id, got: (now.rows.find((r) => r.selected) || {}).id || null, hoverPill: hover.pill, cursor, selected: now.selected };
+      if (clicked.got === b.id) break;
+    }
+    check('A-35 hovering a model box in the 3D view shows its name tag and a pointer cursor', clicked && clicked.cursor === 'pointer' && clicked.hoverPill.some((p) => /^model · /.test(p)), clicked);
+    check('A-36 clicking it selects it through the one selection: its row is the selected row', clicked && clicked.got === clicked.want && /^Model box /.test(clicked.selected), clicked);
+    note('model boxes of frame 19 with no label and no other model box within 4 m (candidates for the click)', lonely.length);
+    await s.parkMouse();
+    // a click on empty space deselects
+    const view = await s.page.locator(`${SEL.view3d} canvas`).boundingBox();
+    await s.page.mouse.click(view.x + 30, view.y + view.height - 30); await s.wait(600);
+    check('A-37 a click on empty space of the 3D view still deselects', (await s.ui()).selected === 'No box selected', (await s.ui()).selected);
+
+    // ---- a label can still be selected, and survives the frame switch; a model box does not
+    await s.rows().nth(0).click(); await s.wait(600);
+    await s.frame(20); await s.wait(1800); ui = await s.ui(); m = await s.model();
+    const exp20 = expectedBoxes(MINI, SCENE, 20, 0.3);
+    check('A-38 another frame: the model box selection is dropped (a model box belongs to one frame)', ui.rows.every((r) => !r.selected) && ui.selected === 'No box selected' && m.highlight === null, ui.selected);
+    const cmp20 = await s.compareWires(exp20);
+    check(`A-39 frame 20: the scene holds that frame's ${exp20.length} boxes, corners within 2 mm`, cmp20.ok && cmp20.boxes === exp20.length, cmp20);
+
+    // ---- the filters act on the model boxes, and the labels follow the class chips
+    await s.frame(19); await s.wait(1500);
+    await s.setScore(0.1); ui = await s.ui();
+    const expAll = expectedBoxes(MINI, SCENE, 19, 0.1);
+    const cmpAll = await s.compareWires(expAll);
+    check('A-40 MIN SCORE at its floor (0.10): all 145 boxes of the frame — the most any frame has', expAll.length === 145 && ui.rows.length === 145 && /145\/145 model boxes/.test(ui.bar.text) && cmpAll.ok && cmpAll.boxes === 145, { rows: ui.rows.length, cmp: cmpAll, bar: ui.bar.text.slice(-40) });
+    check('A-41 draw calls stay +1 with 145 boxes', (await s.drawCalls()) === evalCalls + 1, await s.drawCalls());
+    await s.shot('a_04_all_145_boxes_1536');
+    await s.rows().nth(140).click(); await s.wait(600);
+    const low = (await s.ui()).rows.find((r) => r.selected);
+    await s.setScore(0.5); ui = await s.ui(); m = await s.model();
+    check('A-42 raising MIN SCORE past the selected box drops the selection (no invisible selection)', low && ui.rows.every((r) => !r.selected) && ui.selected === 'No box selected' && m.highlight === null, { was: low && low.text, rows: ui.rows.length });
+    check('A-43 at 0.50 the list, the count and the scene agree with the file', ui.rows.length === expectedBoxes(MINI, SCENE, 19, 0.5).length && (await s.compareWires(expectedBoxes(MINI, SCENE, 19, 0.5))).ok, ui.rows.length);
+    await s.page.locator('button', { hasText: /^Reset filters$/ }).click(); await s.wait(600); ui = await s.ui();
+    check('A-44 "Reset filters" goes back to 0.30 (this tool\'s resting score for 3D results), not to the 2D model\'s 0.25', ui.slider.value === '0.3' && ui.rows.length === 50, ui.slider);
+    const labelsAll = await s.labels();
+    await s.classChip('pedestrian').click(); await s.wait(700); ui = await s.ui();
+    const expPed = expectedBoxes(MINI, SCENE, 19, 0.3, ['pedestrian']);
+    const persons = raw.annotations.filter((a) => /^human\.pedestrian\.(adult|child|construction_worker|police_officer)$/.test(a.category)).length;
+    const labelsPed = await s.labels();
+    check('A-45 chip "pedestrian": only the model\'s pedestrian boxes are listed and drawn', ui.rows.length === expPed.length && ui.rows.every((r) => /^pedestrian /.test(r.text)) && (await s.compareWires(expPed)).ok, { rows: ui.rows.length, expected: expPed.length });
+    check('A-46 and only the labels that COUNT as pedestrian (the labels call them "person") stay in the 3D view', labelsPed.count === persons && labelsAll.count === raw.annotations.length, { all: labelsAll.count, pedestrian: labelsPed.count, expected: persons });
+    await s.shot('a_05_class_pedestrian_1536');
+
+    // ---- the class filter does not leak into Review (its chips are label classes)
+    await s.mode('Review'); ui = await s.ui();
+    check('A-47 Review after that: label-class chips, none switched off, every label drawn, no model boxes', ui.bar.chips.includes('+person') && !ui.bar.chips.some((c) => /pedestrian/.test(c)) && ui.bar.chips.every((c) => c.startsWith('+')) && (await s.labels()).count === raw.annotations.length && (await s.model()).objects === 0, ui.bar.chips);
+    check('A-48 Review draws what it drew before the upload (draw calls back to the label count)', (await s.drawCalls()) === evalCalls, await s.drawCalls());
+    await s.mode('Evaluate'); await s.parkMouse(); ui = await s.ui();
+    check('A-49 back in Evaluate the uploaded results are still the model on screen, at 0.30 and every class', ui.chip.text === '3D megvii_val.json' && ui.slider.value === '0.3' && ui.rows.length === 50 && ui.bar.chips.every((c) => c.startsWith('+')), { chip: ui.chip.text, rows: ui.rows.length });
+
+    // ---- timeline and scene picker
+    const bars = await s.page.evaluate(() => [...document.querySelectorAll('section[aria-label="Frames"] button[aria-label^="Frame "]')].map((b) => b.getAttribute('aria-label')));
+    const exp1 = expectedBoxes(MINI, SCENE, 1, 0.3).length;
+    check('A-50 the timeline says how many model boxes each frame shows', new RegExp(`^Frame 1: ${exp1} model boxes`).test(bars[0]) && new RegExp('^Frame 19: 50 model boxes').test(bars[18]), [bars[0], bars[18]]);
+    await s.page.locator('button[aria-label^="Scene:"]').click(); await s.wait(500);
+    const picker = one(await s.text('[aria-label="Scenes"]', 1200));
+    check('A-51 the scene list says how much of each scene the file covers', /In file/i.test(picker) && /scene-0916.*41 \/ 41/.test(picker) && /scene-0061.*not in file/.test(picker), picker.slice(0, 260));
+    await s.page.keyboard.press('Escape'); await s.wait(300);
+
+    // ---- another scene: a covered one, and one the file does not cover
+    await s.scene('scene-0103'); await s.parkMouse(); ui = await s.ui();
+    const exp0103 = expectedBoxes(MINI, 'scene-0103', 1, 0.3);
+    const cmp0103 = await s.compareWires(exp0103);
+    check(`A-52 scene-0103, frame 1: its ${exp0103.length} boxes, corners within 2 mm (the frame's own pose)`, cmp0103.ok && cmp0103.boxes === exp0103.length && ui.rows.length === exp0103.length, cmp0103);
+    check('A-53 same canvas after the scene switch', await s.sameCanvas());
+    await s.scene('scene-0061'); await s.parkMouse(); ui = await s.ui(); m = await s.model();
+    check('A-54 a scene the file does not cover: no model boxes, and the list and the panel say why', m.objects === 0 && ui.listEmpty === 'The result file has no entry for this frame.' && /not in the file/.test(ui.panelHead) && /This frame 0 model boxes$/.test(ui.header), { empty: ui.listEmpty, head: ui.panelHead });
+    await s.shot('a_06_scene_not_in_file_1536');
+    await s.scene(SCENE); await s.frame(19); await s.wait(1800); await s.parkMouse();
+
+    // ---- back to the shipped model, and removing the upload
+    await s.openMenu(); ui = await s.ui();
+    check('A-55 menu with an upload: the file (checked, 3D UPLOADED, coverage, "kept until this tab is reloaded"), yolov8n, upload, remove', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) megvii_val.json 3D UPLOADED', '( ) yolov8n 2D SHIPPED', 'Upload 3D results…', 'Remove uploaded results']) && /162 of 404 frames · 4 of 10 scenes · kept until this tab is reloaded/.test(ui.menu.text) && ui.menu.inViewport, ui.menu);
+    await s.shot('a_07_menu_with_upload_1536');
+    await s.menuItem('yolov8n').click(); await s.wait(2000); await s.parkMouse(); ui = await s.ui(); m = await s.model();
+    check('A-56 choosing yolov8n: the 2D evaluation is back exactly — "Report yolov8n This scene Precision 77% Recall 68%", score 0.25, IoU choice, Sample check', /Report yolov8n This scene Precision 77% Recall 68%$/.test(ui.header) && ui.slider.value === '0.25' && /IOU/i.test(ui.bar.text) && /Sample check/.test(ui.bar.text) && ui.bar.chips.includes('+person'), `${ui.header.slice(-60)} | ${ui.bar.text.slice(0, 60)}`);
+    check('A-57 nothing of the model boxes is left in the scene; draw calls are what they were', m.objects === 0 && m.pick === null && (await s.drawCalls()) === evalCalls, { objects: m.objects, calls: await s.drawCalls() });
+    await s.openMenu(); await s.menuItem('megvii_val.json').click(); await s.wait(1200); ui = await s.ui();
+    check('A-58 choosing the file again needs no second upload', ui.chip.text === '3D megvii_val.json' && ui.rows.length === 50, ui.chip);
+    await s.openMenu(); await s.menuItem('Remove uploaded results').click(); await s.wait(1500); await s.parkMouse(); ui = await s.ui();
+    check('A-59 "Remove uploaded results": back to yolov8n, and the menu no longer lists the file', /Report yolov8n This scene Precision 77% Recall 68%$/.test(ui.header) && (await s.model()).objects === 0, ui.header.slice(-60));
+    await s.openMenu(); ui = await s.ui();
+    check('A-60 … one model, nothing to remove', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) yolov8n 2D SHIPPED', 'Upload 3D results…']), ui.menu.items);
+    await s.page.keyboard.press('Escape'); await s.wait(200);
+    await s.mode('Review'); await s.frame(1); await s.wait(1500); await s.parkMouse();
+    check('A-61 Review, frame 1: 42 draw calls again, the same canvas', (await s.drawCalls()) === 42 && (await s.sameCanvas()), await s.drawCalls());
+    const keys1 = await s.storageKeys();
+    check('A-62 no new key in localStorage or sessionStorage (the upload lives in memory only)', JSON.stringify(keys0) === JSON.stringify(keys1), keys1);
+
+    // ---- a file that cannot be used
+    await s.mode('Evaluate');
+    const wrong = path.join(TMP, 'not_a_result.json');
+    fs.writeFileSync(wrong, JSON.stringify({ format: 'ai-detection-viewer/review@3', scope: 'nuscenes', scenes: [] }));
+    await s.upload(wrong, { expect: 'rejected' }); ui = await s.ui();
+    check('A-63 one of this app\'s own exports: the menu opens on the reason; the model on screen does not change', ui.menu && /^not_a_result\.json · \d+ B × This file cannot be used\. This is a file of this app \(ai-detection-viewer\/review@3\), not a detection result\./.test(ui.menu.alert) && /yolov8n This scene Precision 77%/.test(ui.header.replace(ui.menu.text, '').replace(/\s+/g, ' ')), ui.menu && ui.menu.alert);
+    await s.shot('a_08_rejected_file_1536');
+    await s.page.locator('[role="menu"] button[aria-label="Dismiss"]').click(); await s.wait(300);
+    check('A-64 "×" takes the message away', (await s.ui()).menu.alert === null);
+    await s.page.keyboard.press('Escape'); await s.wait(200);
+    const foreign = path.join(TMP, 'other_frames.json');
+    fs.writeFileSync(foreign, JSON.stringify({ meta: { use_lidar: true }, results: { aaaa: [], bbbb: [], cccc: [] } }));
+    await s.upload(foreign, { expect: 'rejected' }); ui = await s.ui();
+    check('A-65 a result for other frames: "None of the file\'s 3 frames is a frame of this app. The app holds 404 frames …"', /None of the file’s 3 frames is a frame of this app\. The app holds 404 frames of nuScenes/.test(ui.menu.alert), ui.menu.alert);
+    await s.page.keyboard.press('Escape'); await s.wait(200);
+
+    // ---- the shipped practice file: accepted, and marked for what it is
+    const up2 = await s.upload(SAMPLE); await s.parkMouse(); ui = await s.ui();
+    check('A-66 the shipped practice file: accepted, and the chip carries "SYNTHETIC"', ui.chip.text === '3D synthetic_3d_results.json SYNTHETIC', ui.chip);
+    check('A-67 the panel says it twice: the tag next to the file name, and in words', /synthetic_3d_results\.json\s*SYNTHETIC · 3D boxes/i.test(ui.conditions) && /This file is synthetic — made from the labels, not a model’s output\./.test(ui.notScored), `${ui.conditions} | ${ui.notScored.slice(-70)}`);
+    check('A-68 162 frames, 5,000 boxes', /^162 \|/.test(ui.file['Frames in the file']) && /^5,000 \|/.test(ui.file['Boxes read']), ui.file);
+    note('uploading the 1.3 MB practice file: ms / longest frame gap', [up2.ms, up2.worst]);
+    await s.shot('a_09_synthetic_file_1536');
+    check('A-69 no error in the browser console in the whole run', s.errors.length === 0, s.errors.slice(0, 3));
+    await s.context.close();
+  }
+
+  // ------------------------------------------------------------------ 1440 × 900 (the other draw-call floor)
+  {
+    const s = bind(await open(browser, { width: 1440, height: 900, init: INIT }));
+    await s.load();
+    const off = await s.drawCalls();
+    check('A-70 1440×900, Review, frame 1: 41 draw calls with nothing uploaded', off === 41, off);
+    await s.mode('Evaluate'); await s.wait(1500); await s.parkMouse();
+    const evalOff = await s.drawCalls();
+    await s.upload(MINI); await s.parkMouse();
+    check('A-71 1440×900: +1 with 3D results on screen, +2 with one selected', (await s.drawCalls()) === evalOff + 1, `${evalOff} → ${await s.drawCalls()}`);
+    await s.rows().nth(0).click(); await s.wait(700); await s.parkMouse();
+    check('A-72 … +2 with one selected', (await s.drawCalls()) === evalOff + 2, await s.drawCalls());
+    await s.context.close();
+  }
+
+  // ------------------------------------------------------------------ the narrow widths
+  for (const [w, h] of [[1280, 720], [1024, 768]]) {
+    const s = bind(await open(browser, { width: w, height: h, init: INIT }));
+    await s.load(); await s.mode('Evaluate'); await s.frame(19); await s.wait(2200);
+    await s.upload(MINI); await s.rows().nth(2).click(); await s.wait(800); await s.parkMouse();
+    let ui = await s.ui();
+    check(`A-${w} one-line top bar (44 px), one-line filter bar (40 px), no sideways or page scroll`, ui.headerHeight === 44 && ui.bar.height === 40 && !ui.sideScroll && !ui.pageScroll, { header: ui.headerHeight, bar: ui.bar.height, side: ui.sideScroll, page: ui.pageScroll });
+    check(`A-${w} no cut text in the top bar, the list or the panel`, ui.cut.header.length === 0 && ui.cut.list.length === 0 && ui.cut.details.length === 0, ui.cut);
+    check(`A-${w} the list title is one line`, ui.listHeadHeight === 32, ui.listHeadHeight);
+    const legend = await s.page.evaluate(() => { const view = document.querySelector('section[aria-label="3D view"]'); const host = view.querySelector('canvas').closest('.relative').getBoundingClientRect(); const tag = view.querySelector('span.absolute').getBoundingClientRect(); const legend = view.querySelector('.absolute.top-8 > span').getBoundingClientRect(); const reset = view.querySelector('[data-part="reset-view"]').getBoundingClientRect(); return { tagInside: tag.right <= host.right, legendInside: legend.right <= host.right, tagClearOfReset: tag.right < reset.left, view: Math.round(host.width) }; });
+    check(`A-${w} 3D view: the name tag and the legend fit, and the tag does not run into "Reset view"`, legend.tagInside && legend.legendInside && legend.tagClearOfReset, legend);
+    await s.shot(`a_10_selected_${w}`);
+    await s.openMenu(); ui = await s.ui();
+    check(`A-${w} the menu is inside the window`, ui.menu.inViewport && ui.menu.width === 330, { in: ui.menu.inViewport, width: ui.menu.width });
+    await s.shot(`a_11_menu_${w}`);
+    await s.page.keyboard.press('Escape');
+    await s.context.close();
+  }
+
+  await browser.close();
+  process.exit(finish('a') > 0 ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

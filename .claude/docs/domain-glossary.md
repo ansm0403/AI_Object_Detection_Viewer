@@ -1201,7 +1201,9 @@ that rule, 0.723 over the 6 classes that have labels; measured 2026-11-30 with t
 model's box is. ATE = centre distance in metres; ASE = 1 − overlap of the two boxes when centred
 and aligned (size only); AOE = heading difference in radians. The benchmark has two more — AVE
 (velocity) and AAE (attribute) — and combines all five with mAP into **NDS** (nuScenes detection
-score). This app's labels carry no velocity or attribute, so it cannot compute AVE, AAE or NDS.
+score). (Written in the design phase: "this app's labels carry no velocity or attribute". Since F10
+step 0 a label carries its attribute, and step B computes a label's velocity from its neighbouring
+frames the way the benchmark does — so all five and NDS are to be computed.)
 
 **Detection range (class range)** — Before scoring, the benchmark drops every box — label and
 model box — whose centre is at or beyond a per-class distance from the car: 50 m for car, truck,
@@ -1242,8 +1244,9 @@ IoU로 짝짓는다: 다른 종류의 박스에 쓰는 다른 규칙이다.
 
 **True-positive errors (맞은 짝의 오차: ATE / ASE / AOE)** — (2m에서) 짝이 **된** 것들에 대해 모델의 박스가 얼마나 어긋났는가.
 ATE = 중심 거리(m), ASE = 중심과 방향을 맞췄을 때의 1 − 겹침(크기만 본다), AOE = 방향의 차이(rad). 벤치마크에는 둘이 더 있고
-(AVE 속도, AAE 속성), 다섯을 mAP와 합친 것이 **NDS**(nuScenes detection score)다. 이 앱의 라벨에는 속도와 속성이 없어서 AVE,
-AAE, NDS는 계산할 수 없다.
+(AVE 속도, AAE 속성), 다섯을 mAP와 합친 것이 **NDS**(nuScenes detection score)다. (설계 단계에서 "이 앱의 라벨에는 속도와 속성이
+없다"고 적었다. F10 단계 0부터 라벨에 속성이 실려 있고, 속도는 단계 B에서 벤치마크와 같은 방법(앞뒤 프레임의 위치 차이)으로
+계산한다. 그래서 다섯 오차와 NDS를 모두 낸다.)
 
 **Detection range (클래스별 채점 거리)** — 벤치마크는 채점 전에, 중심이 차에서 클래스별 거리 이상인 박스를 라벨과 모델 박스
 모두에서 뺀다: 차·트럭·버스·트레일러·공사차량 50m, 보행자·오토바이·자전거 40m, 콘·방호벽 30m(devkit). LiDAR 점도 레이더 점도
@@ -1256,4 +1259,102 @@ AAE, NDS는 계산할 수 없다.
 **Web Worker (웹 워커)** — 브라우저 페이지의 두 번째 스레드: 페이지 옆에서 따로 도는 코드. 거기서 무거운 일을 해도 화면을 다시
 그리는 일이 멈추지 않는다. DOM은 만질 수 없고, 페이지와 메시지를 주고받는다. 2026-11-30에 잰 값: 214MB 결과 파일을 주
 스레드에서 읽으면 화면이 0.5 ~ 0.9초 멈췄고, 워커에서 읽으면 화면 사이의 가장 긴 간격이 26ms였다.
+-->
+
+## 3D Detection-Result Terms (2026-11-30 — F10 step A, reading and drawing)
+
+**Detection result file** — What a 3D detector writes after it has looked at a set of frames, in
+the nuScenes benchmark's format: `{"meta": {…}, "results": {<frame id>: [box, …]}}`. Each box has a
+centre (`translation`, global frame), a `size` ([width, length, height]), a `rotation`
+(quaternion, w first), a `velocity`, a class name (`detection_name`), a score
+(`detection_score`) and an attribute. It is the model's ANSWER SHEET for frames the dataset
+already has — no photos, no points, no labels are in it. The file names no model.
+
+**Model box (3D)** — One box of a detection result file: "the model says there is a car here, and
+it is 94 % sure". Not a measurement and not a label. In the 3D view it is always DASHED (a label
+is solid), its name tag starts with "model ·", and its id is `det3d:<frame id>:<position in the
+file's list for that frame>` — it belongs to one frame and is not followed into the next.
+
+**Detection class / label category** — Two vocabularies for "what kind of object". The dataset's
+labels use 23 category names (`human.pedestrian.adult`, `vehicle.bus.bendy`, …); the detection
+task folds them into TEN detection classes (`pedestrian`, `bus`, …) and leaves nine categories out
+(animals, strollers, bicycle racks, ambulances, …). A result file speaks detection classes; this
+app's label chips speak a shortened form of the categories (`person`). While 3D results are on
+screen the class chips are the ten detection classes, and a label follows the chip of the class it
+COUNTS as (`lib/nuscenes/results/classes`).
+
+**Byte scanner (streaming JSON scan)** — How the result file is read without ever holding it as
+text. The scanner looks at each byte once and remembers only two things: how many brackets deep it
+is, and whether it is inside a quoted string. That is enough to know "this is where frame X's list
+starts and ends". It copies the bytes of the frames the app holds and counts the rest. Like
+walking down a library aisle reading only the shelf labels, and pulling out 162 folders of 6,019
+without opening the others.
+
+**Nesting depth** — How many `{` or `[` are open at a point of a JSON text. In a result file the
+whole document is depth 1, `results` and `meta` are at depth 2, each frame's list at depth 3 and
+each box at depth 4 — which is how the scanner tells a frame's list from a box's `size` list.
+
+**NaN in JSON** — "Not a number", the value a broken calculation produces (0 ÷ 0). JSON has no way
+to write it, but Python's `json` writes the bare word `NaN` anyway, and detectors do produce NaN
+velocities. A browser's `JSON.parse` refuses such a file whole. The reader replaces the bare words
+`NaN` / `Infinity` by `null`, so one NaN costs at most the box that has it.
+
+**Dashed geometry** — A dashed line made by cutting the line itself into short pieces, instead of
+asking the material to draw dashes. It lets many boxes live in ONE three.js object with ONE plain
+material (one draw call), and every edge starts and ends on a dash so a dashed box keeps its
+corners. (three.js' own `LineDashedMaterial` restarts its pattern at every vertex and leaves short
+edges bare.)
+
+**Click target (pick mesh)** — An invisible shape that exists only to be hit by the mouse ray: a
+wire box is thin lines, nearly impossible to click. For the labels it is one hidden box per label;
+for model boxes it is one [[InstancedMesh]] — one object holding a copy of a unit cube per box,
+each stretched and turned into place — with `visible = false`, so it is never drawn (0 draw calls)
+and still answers the [[Raycaster]], which does not look at `visible`.
+
+**Structured clone** — How a value travels between the page and a [[Web Worker]]: the browser
+copies it (objects, arrays, `Map`s, a `File` handle) instead of sharing it. The page hands the
+worker the `File` (a handle — not the 214 MB), the worker posts back the 13,279 boxes it kept.
+
+<!-- KO (move to a localized file)
+## 3D 탐지 결과 용어 (2026-11-30 — F10 단계 A, 읽기와 보기)
+
+**Detection result file (탐지 결과 파일)** — 3D 탐지 모델이 프레임들을 보고 나서 쓰는 파일. nuScenes 벤치마크의 형식이다:
+`{"meta": {…}, "results": {<프레임 ID>: [박스, …]}}`. 박스마다 중심(`translation`, 전역 좌표), 크기(`size`, [폭, 길이, 높이]),
+방향(`rotation`, w가 앞인 쿼터니언), 속도(`velocity`), 클래스 이름(`detection_name`), 점수(`detection_score`), 속성이 있다.
+데이터셋이 이미 가진 프레임에 대한 모델의 **답안지**다: 사진도, 점도, 라벨도 들어 있지 않다. 모델의 이름도 없다.
+
+**Model box (모델 박스, 3D)** — 탐지 결과 파일의 박스 하나: "모델이 여기 차가 있다고 하고, 94% 자신한다". 측정도 아니고 라벨도
+아니다. 3D 화면에서는 항상 **점선**이고(라벨은 실선), 이름표가 "model ·"로 시작하며, ID는 `det3d:<프레임 ID>:<그 프레임
+목록에서의 순서>`다. 한 프레임에만 속하고 다음 프레임으로 이어지지 않는다.
+
+**Detection class / label category (탐지 클래스 / 라벨 카테고리)** — "무슨 종류의 물체인가"를 말하는 두 가지 낱말 묶음. 데이터셋의
+라벨은 23가지 카테고리 이름을 쓰고(`human.pedestrian.adult`, `vehicle.bus.bendy` 등), 탐지 과제는 그것을 **10개의 탐지 클래스**로
+모으며(`pedestrian`, `bus` 등) 9가지는 뺀다(동물, 유모차, 자전거 거치대, 구급차 등). 결과 파일은 탐지 클래스로 말하고, 이 앱의
+라벨 칩은 카테고리를 줄인 이름(`person`)으로 말한다. 3D 결과를 보는 동안 클래스 칩은 10개의 탐지 클래스이고, 라벨은 자기가
+**치는** 클래스의 칩을 따른다(`lib/nuscenes/results/classes`).
+
+**Byte scanner (바이트 스캐너, 흘려 읽는 JSON 훑기)** — 결과 파일을 글자로 통째로 들지 않고 읽는 방법. 스캐너는 바이트를 한 번씩
+보면서 두 가지만 기억한다: 괄호가 몇 겹 열려 있는가, 따옴표로 묶인 글자 안인가. 그것만으로 "여기가 프레임 X의 목록이 시작하고
+끝나는 곳"을 안다. 앱이 가진 프레임의 바이트만 복사하고 나머지는 센다. 서가를 걸으며 선반의 이름표만 읽고, 6,019개의 서류철
+가운데 162개만 뽑아 드는 것과 같다(나머지는 펼치지 않는다).
+
+**Nesting depth (겹친 깊이)** — JSON 글의 어느 자리에서 `{`나 `[`가 몇 개 열려 있는가. 결과 파일에서 문서 전체는 깊이 1, `results`와
+`meta`는 깊이 2, 프레임마다의 목록은 깊이 3, 박스 하나는 깊이 4다. 스캐너가 프레임의 목록과 박스 안의 `size` 목록을 가리는 방법이다.
+
+**NaN in JSON (JSON 속의 NaN)** — "숫자가 아님". 깨진 계산(0 ÷ 0)이 내는 값이다. JSON에는 이것을 적는 방법이 없는데, Python의
+`json`은 그냥 `NaN`이라는 낱말을 적고, 탐지 모델은 실제로 NaN 속도를 낸다. 브라우저의 `JSON.parse`는 그런 파일을 통째로 거절한다.
+읽는 함수가 따옴표 밖의 `NaN` / `Infinity`를 `null`로 바꿔서, NaN 하나는 많아야 그 박스 하나만 잃게 한다.
+
+**Dashed geometry (선을 잘라 만든 점선)** — 재질에게 점선을 그리라고 하지 않고 **선 자체를 짧은 토막으로 잘라** 만든 점선. 박스가
+아무리 많아도 three.js 물체 **하나**, 평범한 재질 **하나**(그리기 호출 한 번)에 담을 수 있고, 모서리마다 토막으로 시작해 토막으로
+끝나서 점선 박스가 꼭짓점을 잃지 않는다. (three.js의 `LineDashedMaterial`은 꼭짓점마다 무늬를 다시 시작해서 짧은 모서리가 빈다.)
+
+**Click target (누르기용 상자, pick mesh)** — 마우스가 쏘는 선에 맞기 위해서만 있는 보이지 않는 도형. 선으로 된 박스는 가늘어서
+누르기 어렵다. 라벨은 박스마다 숨긴 상자가 하나씩 있고, 모델 박스는 [[InstancedMesh]] 하나다: 단위 정육면체의 복사본을 박스마다
+하나씩 늘이고 돌려서 제자리에 둔 물체 하나. `visible = false`라서 그려지지 않고(그리기 호출 0), [[Raycaster]]는 `visible`을 보지
+않으므로 눌림은 받는다.
+
+**Structured clone (구조화된 복사)** — 페이지와 [[Web Worker]] 사이로 값이 건너가는 방법: 브라우저가 값을(객체, 배열, `Map`, `File`
+손잡이) 함께 쓰지 않고 **복사해** 넘긴다. 페이지는 워커에게 `File`(손잡이일 뿐 214MB가 아니다)을 건네고, 워커는 남긴 박스
+13,279개를 돌려준다.
 -->

@@ -2741,7 +2741,7 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
   표시. 사용법 페이지는 건드리지 않았고 타임라인이 보이는 화면 전부에서 낡았다(인수인계 "순서 ㉡").
 -->
 
-## F10 — 3D detection results: upload and score 🚧 In progress (design approved, step 0 done 2026-11-30)
+## F10 — 3D detection results: upload and score 🚧 In progress (design approved; steps 0 and A done 2026-11-30)
 
 **Goal.** A result file written by a 3D detector outside this app (nuScenes detection format) is
 uploaded on screen; its 3D boxes are drawn in the 3D view together with the labels, and it is scored
@@ -2749,7 +2749,7 @@ against the labels by the nuScenes detection benchmark's rules. The shipped 2D e
 stays as it is. Design: `docs/plan-feature/F10_3d_detection_results.md` (its "승인 기록" lists what
 changed at approval). Mock-ups, measurements and scripts: `docs/plan-feature/assets/F10/`.
 
-**Steps.** 0 data ✅ · A reading and drawing · B scoring · C entrance and edge cases ·
+**Steps.** 0 data ✅ · A reading and drawing ✅ · B scoring · C entrance and edge cases ·
 D (undecided: the user said "later") remember the uploaded results in IndexedDB.
 
 **Decisions (user, 2026-11-30).**
@@ -2797,14 +2797,69 @@ would have dropped 147 more labels than the benchmark does on the four validatio
 - **No stored format and no export format changed.** Not committed data outside the repository:
   the public Megvii result files stay in `C:\data\sets\nuscenes_detections\`.
 
+### Step A — reading and drawing ✅ (2026-11-30; shown to the user, see "Decisions")
+- [x] **Reading (pure, `lib/nuscenes/results/`).** `createResultScanner` reads the file as a stream
+      of bytes (bracket depth + "inside a string"), keeps the lists of the app's frames and `meta`,
+      counts the rest. `readResultBox` checks one box (six kinds of problem). `buildResultFile`
+      accepts — with a summary of what was used, skipped and left out — or rejects with one of nine
+      reasons and a sentence. `readResultStream` runs them over a stream.
+- [x] **In a Web Worker** (`components/detection-results/result-file.worker.ts`, its own 7.8 KB
+      chunk in the webpack production build — the design had the bundling as unverified).
+- [x] **The common shape (`lib/detection3d/`).** `ModelBox3D`, `det3d:<frame>:<position>` ids,
+      `selectModelBoxes` / `countModelBoxes` / `scoreSliderFloor`. No dataset knowledge.
+- [x] **Drawing.** `lib/geometry/box-wire` (edges → dashes) and `components/viewer-3d/ModelBoxes`:
+      all model boxes of the frame in ONE dashed `LineSegments`; the selected / hovered one drawn
+      again in a second object; one invisible `InstancedMesh` for clicks.
+- [x] **The model menu** (the chip of Evaluate's top bar): which model is on screen, `Upload 3D
+      results…`, and — taken forward from step C because it is three lines — `Remove uploaded results`.
+- [x] **Selecting a model box** through the one `selectedObjectId` (list row, click in the 3D
+      view, J / K); dropped when its frame, the filters or the model on screen take it away.
+- [x] The list (`ModelBoxList`), the panel (`DetectionResultsPanel`: the selected box, the file's
+      counts, coverage per scene), the filter bar (min score with the file's floor, the ten
+      detection classes), the timeline (model boxes per frame), the scene list ("In file").
+
+**Done when (design doc, step A) — measured on the production build, `assets/F10/checks/a.js` 82 / 82:**
+- The real file uploads unchanged: `megvii_val.json`, 224,899,254 bytes, 6,019 frames → on screen
+  in **1.0 – 1.1 s** (three runs: 1,042 / 1,041 / 1,133 ms), longest gap between two frames of the page **17 ms** (limit 100 ms). 162 frames
+  used, 5,857 skipped, 242 of the app's frames not covered, 13,279 boxes read, none left out.
+- The corners in the scene equal an independent calculation (plain JS in the script, not the
+  app's code): worst difference **0.0000026 m** (limit 0.002 m), checked on four frames of two
+  scenes and with 50, 45, 145, 31, 13 and 11 boxes.
+- Draw calls: without results 41 (1440×900) / 42 (1536×700) as before; with results **+1**,
+  whether 50 or 145 boxes; **+2** with one selected. The canvas is the same element throughout.
+- Back on `yolov8n` the bar reads `Report yolov8n This scene Precision 77% Recall 68%` again;
+  `localStorage` and `sessionStorage` have no new key.
+- 1536×700, 1280×720, 1024×768: one-line top bar and filter bar, no sideways scroll, no cut text.
+
+**Tests.** 1,485 pass (107 new: scanner 24, read-file / read-box / classes 33, shipped sample
+file 5, placing 5, wording and label classes 13, known frames 4, `lib/detection3d` 13, box wires 9,
+track wording 1). Type errors 0, lint errors 0 (19 warnings as before). Real app: `a.js` 82 / 82;
+regression of the folders whose screens were touched — 17 scripts, 733 / 733 (F10 step 0, F7.5, fix-usage-2, F9, COCO hidden), and on the final build 6 of them again, 201 / 201. The full regression (29 scripts,
+about 47 min) is left for step C.
+
+**Decisions made while building (not in the design).**
+- **Boxes are kept in the world (global) frame, not the ego frame** the design named: nothing is
+  converted at reading, drawing uses the labels' own `boxInFrame`, and step B can measure in the
+  global x-y plane exactly as the devkit does.
+- **Step A shows no score, and says so**: model boxes are one colour (sky, dashed), the panel
+  states "not compared with the labels", the legend reads `model box · not scored`. The outcome
+  colours of the approved mock-up (A1) arrive with the matching in step B.
+- **The class chips are the ten detection classes while 3D results are on screen** (design
+  decision 8), and the class filter is dropped whenever the vocabulary changes (Edge_F#10 Case 1).
+- **A file is used as soon as it is accepted**; a rejected one is shown in the menu. The confirm
+  dialog is step C.
+- `page.tsx` grew from 2,627 to 2,845 lines: the derivations are in `useModelBoxesOnScreen` and
+  `lib/`, what is left is connecting (the new branches, the menu's props, three handlers).
+- **Edge refs:** `docs/edgecases/Edge_F#10.md` (7 cases, 7 recorded and not fixed).
+
 <!-- KO (move to a localized file)
-## F10 — 3D 탐지 결과 올리기와 채점 🚧 진행 중 (설계 승인, 단계 0 완료 2026-11-30)
+## F10 — 3D 탐지 결과 올리기와 채점 🚧 진행 중 (설계 승인, 단계 0과 A 완료 2026-11-30)
 
 **목표.** 앱 밖의 3D 탐지 모델이 쓴 결과 파일(nuScenes 탐지 형식)을 화면에서 올리면, 그 3D 박스가 3D 화면에 라벨과 함께 그려지고
 nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평가(YOLO)는 그대로다. 설계: `docs/plan-feature/F10_3d_detection_results.md`
 (맨 위의 "승인 기록"에 승인 때 달라진 것). 시안, 측정, 스크립트: `docs/plan-feature/assets/F10/`.
 
-**단계.** 0 데이터 ✅ · A 읽기와 보기 · B 채점 · C 입구와 경계 · D(정해지지 않음: 사용자가 "나중에 보자") 올린 결과를 IndexedDB에 기억하기.
+**단계.** 0 데이터 ✅ · A 읽기와 보기 ✅ · B 채점 · C 입구와 경계 · D(정해지지 않음: 사용자가 "나중에 보자") 올린 결과를 IndexedDB에 기억하기.
 
 **정한 것 (사용자, 2026-11-30).**
 - 형식: nuScenes 탐지 결과 파일 그대로, 그것 하나. 채점기는 형식을 모른다(읽는 함수를 나중에 더할 수 있다). 형식을 고르는 틀은 지금 만들지 않는다.
@@ -2832,6 +2887,42 @@ nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평�
 - **테스트:** 1,369 → 1,378개(새 9개: 박스의 사실, LiDAR 순간의 차 위치, 묶음). 타입 오류 0, 린트 오류 0. 실제 앱(배포용 빌드, 3100번):
   `assets/F10/checks/step0.js` 12 / 12(바닥값 41 / 42, 2D 점수는 기록된 그대로), F9 `b.js` 50 / 50. 전체 회귀는 돌리지 않았다(화면이 바뀌지 않았다).
 - **저장 형식과 내보내기 형식은 바뀌지 않았다.** 공개된 Megvii 결과 파일은 저장소 밖 `C:\data\sets\nuscenes_detections\`에 있다.
+
+### 단계 A — 읽기와 보기 ✅ (2026-11-30. 사용자에게 보였다)
+- [x] **읽기(순수 함수, `lib/nuscenes/results/`).** `createResultScanner`가 파일을 바이트의 흐름으로 읽어(괄호 깊이 + "문자열 안인가") 앱이 가진
+      프레임의 목록과 `meta`만 남기고 나머지는 센다. `readResultBox`가 박스 하나를 검사한다(틀린 곳 여섯 가지). `buildResultFile`이 받거나
+      (쓴 것, 건너뛴 것, 뺀 것의 요약과 함께) 아홉 가지 이유 가운데 하나와 문장으로 거절한다. `readResultStream`이 이것들을 스트림에 돌린다.
+- [x] **Web Worker에서**(`result-file.worker.ts`. webpack 배포용 빌드에서 7.8KB 조각으로 따로 묶인다: 설계에서 "확인 필요"였다).
+- [x] **공통 모양(`lib/detection3d/`).** `ModelBox3D`, `det3d:<프레임>:<순서>` ID, 선택자. 데이터셋을 모른다.
+- [x] **그리기.** `lib/geometry/box-wire`(모서리 → 점선 토막)와 `ModelBoxes`: 프레임의 모델 박스 전부가 점선 `LineSegments` **하나**. 고른 /
+      마우스를 올린 박스는 두 번째 물체로 다시 그린다. 누르기용은 보이지 않는 `InstancedMesh` 하나.
+- [x] **모델 메뉴**(Evaluate 맨 위 줄의 칩): 화면의 모델 고르기, `Upload 3D results…`, 그리고 단계 C에서 당겨 온 `Remove uploaded results`(세 줄이다).
+- [x] **모델 박스 고르기**: `selectedObjectId` 하나로(목록의 줄, 3D 화면에서 누르기, J / K). 프레임·필터·화면의 모델이 그 박스를 가져가면 풀린다.
+- [x] 목록(`ModelBoxList`), 패널(`DetectionResultsPanel`: 고른 박스, 파일의 수, 장면별 범위), 필터 줄(파일의 가장 낮은 점수가 바닥인 점수
+      슬라이더, 탐지 클래스 10개), 타임라인(프레임별 모델 박스 수), 장면 목록("In file").
+
+**끝났다는 증거(설계 문서, 단계 A) — 배포용 빌드에서 잼, `assets/F10/checks/a.js` 82 / 82:**
+- 실제 파일이 그대로 올라간다: `megvii_val.json`, 224,899,254바이트, 6,019프레임 → **1.0 ~ 1.1초**(세 번: 1,042 / 1,041 / 1,133ms)에 화면에 나오고, 그동안 화면 사이의 가장 긴
+  간격은 **17ms**(한도 100ms). 162프레임을 쓰고 5,857개를 건너뛰고, 앱의 프레임 242개는 파일에 없다. 박스 13,279개를 읽었고 뺀 것은 없다.
+- 장면의 꼭짓점이 따로 계산한 값(스크립트의 순수 JS. 앱의 코드가 아니다)과 같다: 가장 큰 차이 **0.0000026m**(한도 0.002m). 두 장면의 네
+  프레임, 박스 50 · 45 · 145 · 31 · 13 · 11개로 확인.
+- 그리기 호출: 결과가 없을 때 41(1440×900) / 42(1536×700) 그대로. 있으면 **+1**(50개든 145개든), 하나를 고르면 **+2**. 캔버스는 계속 같은 것이다.
+- `yolov8n`으로 돌아가면 맨 위 줄이 다시 `Report yolov8n This scene Precision 77% Recall 68%`. `localStorage`와 `sessionStorage`에 새 키가 없다.
+- 1536×700, 1280×720, 1024×768: 맨 위 줄과 필터 줄이 한 줄, 가로 스크롤 없음, 잘린 글자 없음.
+
+**테스트.** 1,485개 통과(새 107개: 스캐너 24, 읽기·박스·클래스 33, 실려 있는 연습용 파일 5, 자리에 놓기 5, 문장과 라벨 클래스 13, 앱의
+프레임 목록 4, `lib/detection3d` 13, 박스 선 9, 궤적 문장 1). 타입 오류 0, 린트 오류 0(경고 19개 그대로). 실제 앱: `a.js` 82 / 82, 건드린
+화면을 지나는 폴더의 회귀 — 17 scripts, 733 / 733 (F10 step 0, F7.5, fix-usage-2, F9, COCO hidden), and on the final build 6 of them again, 201 / 201. 전체 회귀(스크립트 29개, 약 47분)는 단계 C에서 한다.
+
+**만들면서 정한 것(설계에 없던 것).**
+- **박스를 설계가 말한 차 기준 좌표가 아니라 전역 좌표로 들고 있다**: 읽을 때 아무것도 바꾸지 않고, 그릴 때 라벨을 놓는 `boxInFrame`을
+  그대로 쓰며, 단계 B가 devkit과 똑같이 전역 x-y 평면에서 잴 수 있다.
+- **단계 A는 점수를 보이지 않고, 그렇다고 말한다**: 모델 박스는 한 색(하늘색 점선)이고, 패널이 "not compared with the labels"라고 적으며,
+  범례가 `model box · not scored`다. 승인된 시안(A1)의 결과 색은 단계 B의 짝짓기와 함께 온다.
+- **3D 결과를 보는 동안 클래스 칩은 탐지 클래스 10개다**(설계 결정 8). 낱말 묶음이 바뀔 때마다 클래스 필터를 비운다(Edge_F#10 Case 1).
+- **받아들여진 파일은 바로 쓰인다.** 거절된 파일은 메뉴에 보인다. 확인 창은 단계 C다.
+- `page.tsx`가 2,627 → 2,845줄이 됐다: 계산은 `useModelBoxesOnScreen`과 `lib/`에 있고, 남은 것은 연결이다(새 갈림, 메뉴의 prop, 핸들러 셋).
+- **엣지:** `docs/edgecases/Edge_F#10.md`(사례 7, 고치지 않고 적어 둔 것 7).
 -->
 
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
