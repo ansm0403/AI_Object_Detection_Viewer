@@ -35,3 +35,10 @@ export {
 export { frameBoxesForCamera, selectFollowTarget, type CameraFraming } from './camera-framing';
 export { lerpVec3, slerpQuat } from './interpolation';
 export { zoomRegion, type ImageRegion } from './camera-zoom';
+export {
+  boxWireSegments,
+  dashSegments,
+  MODEL_BOX_DASH,
+  type DashPattern,
+  type WireBox,
+} from './box-wire';

@@ -10,6 +10,7 @@ import type { Path } from '@/lib/tracks';
 import { PointCloud } from './PointCloud';
 import { BBox3D } from './BBox3D';
 import { TrackPath } from './TrackPath';
+import { ModelBoxes, type ModelBoxView } from './ModelBoxes';
 
 type Props = {
   frame: Frame;
@@ -42,6 +43,9 @@ type Props = {
   // (F9) The selected object's path through the scene, already in this frame's
   // coordinates (`lib/tracks`). Absent / null → nothing is added to the scene.
   path?: Path | null;
+  // (F10) A model's 3D boxes for this frame, drawn dashed over the labels as one
+  // object. Absent or empty → nothing is added to the scene.
+  modelBoxes?: readonly ModelBoxView[];
 };
 
 // Roughly the midpoint of MIN_Z..MAX_Z in bbox-estimator.ts. Both the camera
@@ -67,6 +71,7 @@ export function Scene({
   placementKey,
   viewResetKey = 0,
   path,
+  modelBoxes,
 }: Props) {
   const visibleDetections3D = visibleIds
     ? frame.detections3D.filter((d) => visibleIds.has(d.id))
@@ -154,6 +159,14 @@ export function Scene({
       })}
 
       {path && <TrackPath path={path} />}
+
+      {modelBoxes && modelBoxes.length > 0 && (
+        <ModelBoxes
+          boxes={modelBoxes}
+          selectedId={selectedId}
+          onSelect={(id) => onSelect?.(id)}
+        />
+      )}
 
       {cameraPosition && (
         <CameraPlacement

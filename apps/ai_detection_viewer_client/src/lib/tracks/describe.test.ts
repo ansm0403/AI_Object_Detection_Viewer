@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { modelBoxId } from '@/lib/detection3d';
 import { predictionId } from '@/lib/evaluation/parse';
 import { describeNoPath, pathStatusOf, PATH_LEGEND, PATH_SWITCH } from './describe';
 import type { Track } from './track';
@@ -34,6 +35,12 @@ describe('pathStatusOf', () => {
     const id = predictionId('frame-token', 'CAM_FRONT', 3);
     expect(pathStatusOf(id, null)).toEqual({ kind: 'model-box' });
     expect(pathStatusOf(id, track(7))).toEqual({ kind: 'model-box' });
+  });
+
+  it('nor for a 3D model box of an uploaded result (F10)', () => {
+    const id = modelBoxId('frame-token', 17);
+    expect(pathStatusOf(id, null)).toEqual({ kind: 'model-box' });
+    expect(pathStatusOf(id, track(7), true)).toEqual({ kind: 'model-box' });
   });
 });
 

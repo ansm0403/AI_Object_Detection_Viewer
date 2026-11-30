@@ -25,7 +25,7 @@ import {
   usePhotoPreload,
   type CameraThumb,
 } from '@/components/camera';
-import { PathLegend, useSelectedPath, Viewer3D } from '@/components/viewer-3d';
+import { MODEL_BOX_COLOR, PathLegend, useSelectedPath, Viewer3D } from '@/components/viewer-3d';
 import { ObjectList } from '@/components/object-list';
 import { Filters } from '@/components/filters';
 import { Header, type DatasetId } from '@/components/header';
@@ -71,6 +71,21 @@ import {
   SamplePanel,
   useSampleCheckController,
 } from '@/components/sample-check';
+import {
+  DetectionResultsPanel,
+  ModelBoxLegend,
+  ModelBoxList,
+  ModelMenu,
+  useDetectionResults,
+  useModelBoxesOnScreen,
+} from '@/components/detection-results';
+import { DEFAULT_MIN_SCORE_3D, scoreSliderFloor } from '@/lib/detection3d';
+import {
+  DETECTION_CLASS_CHIPS,
+  describeCoverage,
+  knownFramesOf,
+  selectLabelIdsOfClasses,
+} from '@/lib/nuscenes/results';
 import { toSampleVerdict } from '@/lib/sampling';
 import {
   BICYCLE_RACK_CLASS,
@@ -199,6 +214,9 @@ const NO_POINTS: Point3D[] = [];
 const NO_CLASS_FILTER = new Set<string>();
 const NO_HITS: SearchHit[] = [];
 const NO_KIND_FILTER: ReadonlySet<EvalKind> = new Set();
+// (F10) The class chips while uploaded 3D results are on screen: the ten names
+// a result file uses (`pedestrian`, not the labels' `person`).
+const DETECTION_CHIPS: string[] = [...DETECTION_CLASS_CHIPS];
 // (F7) Explore: the wire colour of boxes that do NOT count toward the search.
 const SEARCH_DIM_COLOR = '#52525b'; // zinc-600
 // (F7) Conditions about the model (missed labels, false alarms) are offered
@@ -506,9 +524,39 @@ export default function Index() {
   // (F7) Explore mode is on screen. It searches the dataset's REAL boxes in
   // every scene, so — like evaluate — it is not available on a practice set.
   const exploring = mode === 'explore' && reviewEnabled && plantedErrors === null;
-  // (F7.5) The sample check is on screen.
-  const sampleCheckOn = evaluating && sampleChecking;
-  const reportOn = evaluating && reportOpen && !sampleChecking;
+  // ---- (F10) Uploaded 3D detection results ---------------------------------
+  // Every frame of the app, by scene: what an uploaded result file is read
+  // against. `null` until every scene has arrived or failed (`knownFramesOf`).
+  const knownFrames = useMemo(
+    () => knownFramesOf(scenes.catalog?.scenes, scenes.library.states, sceneLibrary),
+    [scenes.catalog, scenes.library.states, sceneLibrary],
+  );
+  // The filter bar belongs to the model on screen: its class chips change
+  // vocabulary (label classes ↔ the detection task's ten names) and its score
+  // slider changes model. Both start over when the model changes. Outside
+  // Evaluate nothing is touched — entering it sets them (`handleSelectMode`).
+  const applyModelFilters = useCallback(
+    (model: 'shipped' | 'uploaded') => {
+      if (mode !== 'evaluate') return;
+      resetFilters();
+      setMaxDistance(maxDistance); // the distance filter is review mode's (Edge_F#5 Case 1)
+      setConfidenceThreshold(model === 'uploaded' ? DEFAULT_MIN_SCORE_3D : DEFAULT_MIN_SCORE);
+    },
+    [mode, resetFilters, setMaxDistance, maxDistance, setConfidenceThreshold],
+  );
+  const handleResultsAccepted = useCallback(() => applyModelFilters('uploaded'), [applyModelFilters]);
+  // The uploaded results live NEXT TO the shipped 2D predictions (`predictions`
+  // above is not touched). A hook above the early return below, like every hook.
+  const detection = useDetectionResults(knownFrames, handleResultsAccepted);
+  // Evaluate is showing the uploaded 3D results instead of the shipped 2D
+  // model. Every branch below asks THIS — "is a 3D result on screen" — and
+  // never "is this nuScenes".
+  const showing3D = evaluating && detection.active && detection.loaded !== null;
+  const loadedResults = showing3D ? detection.loaded : null;
+  // (F7.5) The sample check is on screen. (F10) It and the report are about
+  // the shipped 2D model: neither is on screen while 3D results are.
+  const sampleCheckOn = evaluating && sampleChecking && !showing3D;
+  const reportOn = evaluating && reportOpen && !sampleChecking && !showing3D;
 
   // (F6) Which camera the camera cell shows. A VIEW setting (not a selection,
   // Rule #2): it follows the selected object — the photo that shows the box is
@@ -575,7 +623,10 @@ export default function Index() {
   // search), so none of those filters may hide boxes there.
   const labelThreshold = evaluating || exploring ? 0 : confidenceThreshold;
   const labelMaxDistance = evaluating || exploring ? DISTANCE_MAX : maxDistance;
-  const labelClasses = exploring ? NO_CLASS_FILTER : visibleClasses;
+  // (F10) With 3D results on screen the chips are detection classes, which a
+  // label does not carry: the labels are filtered through the class table
+  // instead (`selectLabelIdsOfClasses`, below).
+  const labelClasses = exploring || showing3D ? NO_CLASS_FILTER : visibleClasses;
 
   // Distance filter (F2-A): ids of 3D boxes within maxDistance of the ego
   // vehicle. On COCO this passes everything (estimated centers are well within
@@ -593,26 +644,32 @@ export default function Index() {
   // have no 2D projection (behind camera / off-screen, Edge_F#2 Case 1) — the
   // 3D set must still include it so the box renders. Both are intersected with
   // the distance filter. COCO is 1:1, so both sets coincide there.
-  const visibleIds = useMemo(
-    () =>
-      viewFrame
-        ? intersectIds(
-            selectVisibleDetectionIds(viewFrame, labelThreshold, labelClasses),
-            withinDistance,
-          )
-        : new Set<string>(),
-    [viewFrame, labelThreshold, labelClasses, withinDistance],
-  );
+  const visibleIds = useMemo(() => {
+    if (!viewFrame) return new Set<string>();
+    const ids = intersectIds(
+      selectVisibleDetectionIds(viewFrame, labelThreshold, labelClasses),
+      withinDistance,
+    );
+    return showing3D && currentFrame
+      ? intersectIds(ids, selectLabelIdsOfClasses(currentFrame.detections3D, visibleClasses))
+      : ids;
+  }, [viewFrame, labelThreshold, labelClasses, withinDistance, showing3D, currentFrame, visibleClasses]);
   // The 3D rule as a function of the frame, so the SAME rule can be applied to
   // a frame other than the current one (F4: the queue of the frame we are about
   // to jump to).
   const visibleIds3DOf = useCallback(
-    (frame: Frame) =>
-      intersectIds(
+    (frame: Frame) => {
+      const ids = intersectIds(
         selectVisibleDetectionIds3D(frame, labelThreshold, labelClasses),
         selectIdsWithinDistance(frame.detections3D, labelMaxDistance),
-      ),
-    [labelThreshold, labelClasses, labelMaxDistance],
+      );
+      // (F10) A chip such as "pedestrian" keeps the labels that COUNT as that
+      // detection class (the labels' own name for them is "person").
+      return showing3D
+        ? intersectIds(ids, selectLabelIdsOfClasses(frame.detections3D, visibleClasses))
+        : ids;
+    },
+    [labelThreshold, labelClasses, labelMaxDistance, showing3D, visibleClasses],
   );
   const visibleIds3D = useMemo(
     () => (currentFrame ? visibleIds3DOf(currentFrame) : new Set<string>()),
@@ -629,6 +686,26 @@ export default function Index() {
     currentFrame,
     selectedObjectId,
     visibleIdsOf: visibleIds3DOf,
+  });
+
+  // (F10) What the panes show of the uploaded results: the frame's model boxes
+  // at the filter bar's score and classes, the selected one (resolved from the
+  // one `selectedObjectId`, and dropped when it leaves the screen), the rows
+  // J / K walk, and the timeline's bar per frame. All derived in the hook.
+  const deselectObject = useCallback(() => setSelectedObject(null), [setSelectedObject]);
+  const {
+    frame: modelBoxes,
+    selected: selectedModelBox,
+    queue: modelBoxQueue,
+    badges: modelBoxBadges,
+  } = useModelBoxesOnScreen({
+    loaded: loadedResults,
+    frames,
+    frame: currentFrame,
+    minScore: confidenceThreshold,
+    classes: visibleClasses,
+    selectedObjectId,
+    deselect: deselectObject,
   });
 
   // (F7) The scene on screen and the one on its way, by name.
@@ -681,10 +758,12 @@ export default function Index() {
   );
   const evaluation = useMemo(
     () =>
-      evaluating && frames && predictions.set
+      // (F10) Not while 3D results are on screen: the slider then moves THEIR
+      // score, and the shipped model's numbers are not shown.
+      evaluating && !showing3D && frames && predictions.set
         ? evaluateFrames(frames, predictions.set, evaluationRules)
         : null,
-    [evaluating, frames, predictions.set, evaluationRules],
+    [evaluating, showing3D, frames, predictions.set, evaluationRules],
   );
   // Timeline badges in evaluate mode: how many labels the model missed in each
   // frame. A frame the model was not run on says so instead of "0 missed".
@@ -768,7 +847,7 @@ export default function Index() {
   // the slider moves, the "All scenes" block is shown as catching up.
   const deferredRules = useSettledValue(evaluationRules, ALL_SCENES_SETTLE_MS);
   const scenesEvaluation = useMemo(() => {
-    if (!evaluating || !catalogScenes) return null;
+    if (!evaluating || showing3D || !catalogScenes) return null;
     return evaluateScenes(
       catalogScenes.flatMap((info) => {
         const loaded = sceneLibrary.get(info.name);
@@ -788,7 +867,7 @@ export default function Index() {
       }),
       deferredRules,
     );
-  }, [evaluating, catalogScenes, sceneLibrary, deferredRules]);
+  }, [evaluating, showing3D, catalogScenes, sceneLibrary, deferredRules]);
   const scenesEvaluationStale = deferredRules !== evaluationRules;
   // (F7.5) The report's two tables: the same scores regrouped per drive, and
   // day against night band by band. Only computed while the report is open.
@@ -1124,6 +1203,17 @@ export default function Index() {
   // and only when the list asks (it is closed most of the time).
   const sceneStat = useCallback(
     (name: string): SceneStat | null => {
+      // (F10) 3D results on screen: how much of each scene the file covers.
+      if (loadedResults) {
+        const coverage = loadedResults.summary.scenes.find((entry) => entry.scene === name);
+        if (!coverage) return null;
+        return coverage.framesUsed > 0
+          ? {
+              text: `${coverage.framesUsed} / ${coverage.frames}`,
+              title: `The uploaded file covers ${coverage.framesUsed} of this scene's ${coverage.frames} frames (${coverage.boxes.toLocaleString('en-US')} boxes)`,
+            }
+          : { text: 'not in file', title: 'The uploaded file has no entry for any frame of this scene' };
+      }
       const loaded = sceneLibrary.get(name);
       if (!loaded) return null;
       if (evaluating) {
@@ -1142,7 +1232,7 @@ export default function Index() {
         tone: overall.total > 0 && overall.reviewed >= overall.total ? 'good' : 'default',
       };
     },
-    [sceneLibrary, evaluating, scenesEvaluation, reviewsByScope],
+    [sceneLibrary, evaluating, scenesEvaluation, reviewsByScope, loadedResults],
   );
 
   // ---- (F7) Explore: search every loaded scene ----------------------------
@@ -1526,6 +1616,12 @@ export default function Index() {
           handleToggleReason(action.reason);
           break;
         case 'step': {
+          // (F10) 3D results on screen: the list is the frame's model boxes.
+          if (showing3D) {
+            const id = stepInQueue(modelBoxQueue, selectedModelBox?.id ?? null, action.direction);
+            if (id) setSelectedObject(id);
+            break;
+          }
           // Evaluate mode walks the result list; review mode the box queue.
           const current = evaluating
             ? frameResults.selectedResult
@@ -1567,6 +1663,9 @@ export default function Index() {
       setCamera,
       frameResults.queue,
       frameResults.selectedResult,
+      showing3D,
+      modelBoxQueue,
+      selectedModelBox,
       handleVerdict,
       handleClearReview,
       handleToggleReason,
@@ -1662,6 +1761,7 @@ export default function Index() {
   // in evaluate mode it is the model's minimum score and starts at the
   // detector's default; in review mode on nuScenes there is no score to filter
   // by, so it goes back to 0 (= off).
+  const { active: resultsActive, setActive: setResultsActive, remove: removeResults } = detection;
   const evaluateBlocked =
     practice || plantedErrors !== null
       ? 'Not available in practice mode: its labels are deliberately modified, so they cannot be used to score a model. Turn Practice off first.'
@@ -1673,9 +1773,20 @@ export default function Index() {
       setMode(next);
       setSampleChecking(false); // (F7.5) the sample check does not outlive a mode switch
       setReportOpen(false); // (F7.5) nor does the report
-      setConfidenceThreshold(next === 'evaluate' ? DEFAULT_MIN_SCORE : 0);
+      // (F10) While the uploaded 3D results are the model Evaluate shows, its
+      // class chips are detection classes ("pedestrian") and the other modes'
+      // are label classes ("person"). A class filter must not cross that line
+      // in either direction — it would hide boxes under a chip that is not
+      // there — so it is dropped (the distance filter is put back).
+      if (resultsActive && (mode === 'evaluate' || next === 'evaluate')) {
+        resetFilters();
+        setMaxDistance(maxDistance);
+      }
+      setConfidenceThreshold(
+        next === 'evaluate' ? (resultsActive ? DEFAULT_MIN_SCORE_3D : DEFAULT_MIN_SCORE) : 0,
+      );
     },
-    [mode, evaluateBlocked, setConfidenceThreshold],
+    [mode, evaluateBlocked, setConfidenceThreshold, resultsActive, resetFilters, setMaxDistance, maxDistance],
   );
   // Reset in evaluate mode: classes back to "all", score back to its default
   // (not to 0, which would count every low-score guess as a prediction).
@@ -1685,9 +1796,26 @@ export default function Index() {
   const handleResetEvaluationFilters = useCallback(() => {
     resetFilters();
     setMaxDistance(maxDistance);
-    setConfidenceThreshold(DEFAULT_MIN_SCORE);
+    setConfidenceThreshold(showing3D ? DEFAULT_MIN_SCORE_3D : DEFAULT_MIN_SCORE);
     setIouThreshold(IOU_THRESHOLD); // (F7.5) Reset means the default rules again
-  }, [resetFilters, setMaxDistance, maxDistance, setConfidenceThreshold]);
+  }, [resetFilters, setMaxDistance, maxDistance, setConfidenceThreshold, showing3D]);
+  // (F10) Which model Evaluate shows: the shipped camera detector, or the
+  // uploaded 3D results. A VIEW setting — the frame stays, and so does a
+  // selected label (a selected model box of the other kind is dropped by its
+  // own effect: it is not on screen any more).
+  const handleSelectModel = useCallback(
+    (model: 'shipped' | 'uploaded') => {
+      const uploaded = model === 'uploaded';
+      if (uploaded === resultsActive) return;
+      setResultsActive(uploaded);
+      applyModelFilters(model);
+    },
+    [resultsActive, setResultsActive, applyModelFilters],
+  );
+  const handleRemoveResults = useCallback(() => {
+    removeResults();
+    if (resultsActive) applyModelFilters('shipped');
+  }, [removeResults, resultsActive, applyModelFilters]);
 
   // (F4-F) Enter / leave practice mode. The scene's practice set is built and
   // then swapped in (F7: the scene on screen stays until it is ready, so the 3D
@@ -1726,6 +1854,29 @@ export default function Index() {
   const cameraAspect = datasetId === 'nuscenes' ? 16 / 9 : 4 / 3;
   // The header stays live in every state (so a dataset switcher, when more
   // than one dataset is offered, is usable while loading or after a failed load).
+  // (F10) The model chip of Evaluate's top bar, as a menu: which model is on
+  // screen, and the way in for a 3D result file.
+  const modelMenu = evaluating ? (
+    <ModelMenu
+      shippedName={predictions.set?.model.name}
+      shippedDetail={`camera detector · boxes on the ${cameraSlots === 1 ? 'photo' : `${cameraSlots} photos`}${knownFrames ? ` · ${knownFrames.size} frames` : ''}`}
+      uploaded={
+        detection.loaded
+          ? {
+              fileName: detection.loaded.fileName,
+              coverage: describeCoverage(detection.loaded.summary),
+              synthetic: detection.loaded.summary.synthetic,
+            }
+          : null
+      }
+      active={showing3D ? 'uploaded' : 'shipped'}
+      onSelect={handleSelectModel}
+      upload={detection.upload}
+      onFile={detection.openFile}
+      onRemove={handleRemoveResults}
+      onDismiss={detection.dismiss}
+    />
+  ) : null;
   const header = (
     <Header
       frameIndex={frameIndex}
@@ -1770,7 +1921,7 @@ export default function Index() {
         </span>
       ) : evaluating ? (
         <>
-        {!sampleCheckOn && (
+        {!sampleCheckOn && !showing3D && (
           <button
             type="button"
             onClick={reportOn ? handleCloseReport : handleOpenReport}
@@ -1786,10 +1937,23 @@ export default function Index() {
             Report
           </button>
         )}
+        {showing3D ? (
+          // (F10) No score yet for 3D results: the bar says what IS on screen —
+          // how many of the model's boxes this frame shows.
+          <div className="flex items-center gap-3 text-xs text-zinc-400 tabular-nums">
+            {modelMenu}
+            <span className="whitespace-nowrap text-zinc-300">This frame</span>
+            <span className="whitespace-nowrap" data-part="model-box-count">
+              <span className="font-semibold text-zinc-100">{modelBoxes.shown.length}</span> model
+              {modelBoxes.shown.length === 1 ? ' box' : ' boxes'}
+            </span>
+          </div>
+        ) : (
         <EvaluationHeadline
           summary={evaluation?.summary ?? null}
           status={predictions.status === 'none' ? 'failed' : predictions.status}
           modelName={predictions.set?.model.name}
+          model={modelMenu}
           scope="This scene"
           basis={
             evaluation
@@ -1797,6 +1961,7 @@ export default function Index() {
               : undefined
           }
         />
+        )}
         </>
       ) : (
         reviewProgress && (
@@ -1848,7 +2013,7 @@ export default function Index() {
         states={scenes.library.states}
         // Practice verdicts are about modified boxes of one scene; the
         // per-scene numbers describe the real data, so they are hidden.
-        statLabel={plantedErrors ? undefined : evaluating ? 'Recall' : 'Reviewed'}
+        statLabel={plantedErrors ? undefined : showing3D ? 'In file' : evaluating ? 'Recall' : 'Reviewed'}
         stat={plantedErrors ? undefined : sceneStat}
       />
     ) : undefined;
@@ -1937,6 +2102,9 @@ export default function Index() {
     // (F8) With an edited box on screen the picture is no longer only the
     // dataset's labels — the tag says so (Rule #6), as it does for practice.
     (edited.inFrame.size > 0 ? ` · ${edited.inFrame.size} edited` : '') +
+    // (F10) With a model's boxes in the view not everything drawn is measured:
+    // the tag says which part is not (Rule #6).
+    (showing3D ? ' + model boxes' : '') +
     pointsNote;
   const label2D = isMeasured && activeCamera ? activeCamera : 'Image';
   const frameReviewCounts = reviewProgress?.byFrame.get(currentFrame.id);
@@ -2096,14 +2264,30 @@ export default function Index() {
           />
         ) : (
         <Filters
-          classes={allClasses}
+          // (F10) 3D results on screen: the chips are the ten names a result
+          // file uses, and the count is the frame's model boxes.
+          classes={showing3D ? DETECTION_CHIPS : allClasses}
           confidenceThreshold={confidenceThreshold}
           visibleClasses={visibleClasses}
           // (F5) Evaluate mode counts results (what the list shows), not boxes.
-          visibleCount={evaluating ? frameResults.queue.length : visibleIds3D.size}
-          totalCount={evaluating ? frameResults.ordered.length : totalCount}
+          visibleCount={
+            showing3D ? modelBoxes.shown.length : evaluating ? frameResults.queue.length : visibleIds3D.size
+          }
+          totalCount={
+            showing3D ? (modelBoxes.inFile ?? 0) : evaluating ? frameResults.ordered.length : totalCount
+          }
           filterMode={filterMode}
-          {...(evaluating
+          {...(showing3D && loadedResults
+            ? {
+                countNoun: 'model boxes',
+                thresholdLabel: 'Min score',
+                thresholdTitle:
+                  'Model boxes scoring below this are not drawn and not listed. The file itself is not changed: lower it and they are back.',
+                defaultThreshold: DEFAULT_MIN_SCORE_3D,
+                // The file holds no box below its lowest score.
+                thresholdMin: scoreSliderFloor(loadedResults.summary.scoreMin),
+              }
+            : evaluating
             ? {
                 countNoun: 'results',
                 thresholdLabel: 'Min score',
@@ -2122,13 +2306,16 @@ export default function Index() {
           onReset={evaluating ? handleResetEvaluationFilters : resetFilters}
           onDeselect={() => setSelectedObject(null)}
           // (F7.5) Evaluate mode: the overlap threshold, next to the score.
+          // (F10) The overlap (IoU) rule is the 2D model's: not shown for 3D results.
           afterMetric={
-            evaluating ? <IouChoice value={iouThreshold} onChange={setIouThreshold} /> : undefined
+            evaluating && !showing3D ? (
+              <IouChoice value={iouThreshold} onChange={setIouThreshold} />
+            ) : undefined
           }
-          afterMetricIsDefault={!evaluating || iouThreshold === IOU_THRESHOLD}
+          afterMetricIsDefault={!evaluating || showing3D || iouThreshold === IOU_THRESHOLD}
           // (F7.5) The way into the sample check, next to the numbers it is about.
           extra={
-            evaluating ? (
+            evaluating && !showing3D ? (
               <button
                 type="button"
                 onClick={handleEnterSampleCheck}
@@ -2175,6 +2362,16 @@ export default function Index() {
             scenesSearched={search.byScene.length}
             scenesPending={(scenes.catalog?.scenes.length ?? 0) - search.byScene.length}
             // "J / K", next first — the same order as the other two lists.
+            stepHint={`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`}
+          />
+        ) : showing3D ? (
+          // (F10) 3D results on screen: the frame's MODEL BOXES, highest score first.
+          <ModelBoxList
+            boxes={modelBoxes.shown}
+            inFile={modelBoxes.inFile}
+            minScore={confidenceThreshold}
+            selectedId={selectedModelBox?.id ?? null}
+            onSelect={setSelectedObject}
             stepHint={`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`}
           />
         ) : evaluating ? (
@@ -2272,7 +2469,10 @@ export default function Index() {
                 : undefined
           }
           legend={
-            exploringModel && frameResults.boxColors ? (
+            showing3D ? (
+              // (F10) Solid = the dataset's label, dashed = the model's box.
+              <ModelBoxLegend color={MODEL_BOX_COLOR} />
+            ) : exploringModel && frameResults.boxColors ? (
               <BoxColorLegend anyCamera={cameraRow.length > 1} />
             ) : exploring && searchBoxColors ? (
               <>
@@ -2295,6 +2495,9 @@ export default function Index() {
           pathLegend={
             showPath && tracksAcrossFrames ? <PathLegend status={selectedPath.status} /> : undefined
           }
+          // (F10) The uploaded model's boxes for this frame: one dashed object
+          // in the SAME canvas. Not passed → the scene holds nothing of them.
+          modelBoxes={showing3D ? modelBoxes.shown : undefined}
           escHint={escapeHint({ editing, sampleCheck: sampleCheckOn }) ?? undefined}
         />
       }
@@ -2320,7 +2523,7 @@ export default function Index() {
           // frame there is nothing to compare, and the labels show as usual.
           // (F7) Explore with a model condition: the results that condition counts.
           overlay={evaluating || exploringModel ? (frameResults.overlay ?? undefined) : undefined}
-          legend={evaluating || exploringModel ? <OverlayLegend /> : undefined}
+          legend={(evaluating && !showing3D) || exploringModel ? <OverlayLegend /> : undefined}
         />
       }
       cameraStrip={
@@ -2398,6 +2601,21 @@ export default function Index() {
                 />
               ) : undefined
             }
+          />
+        ) : showing3D && loadedResults ? (
+          // (F10) 3D results on screen: what is selected, and what the file holds.
+          <DetectionResultsPanel
+            loaded={loadedResults}
+            frameIndex={frameIndex}
+            shownInFrame={modelBoxes.shown.length}
+            inFileForFrame={modelBoxes.inFile}
+            minScore={confidenceThreshold}
+            selected={selectedModelBox}
+            selectedLabel={
+              selectedBox ? { class: selectedBox.class, distance: detectionDistance(selectedBox) } : null
+            }
+            currentScene={shownSceneName}
+            onOpenScene={handleSelectScene}
           />
         ) : evaluating ? (
           // (F5) In evaluate mode the details panel is the evaluation panel.
@@ -2599,7 +2817,7 @@ export default function Index() {
           // (F5) Evaluate mode: "N missed" per frame instead of review counts.
           reviewCounts={evaluating || exploring ? undefined : reviewProgress?.byFrame}
           // (F7) Explore mode: which frames match the search, and by how much.
-          badges={exploring ? searchBadges : evaluationBadges}
+          badges={exploring ? searchBadges : showing3D ? modelBoxBadges : evaluationBadges}
         />
       }
     />
