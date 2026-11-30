@@ -1,0 +1,9 @@
+# F10 · reading a result file in the browser · 2026-11-30T04:53:59.449Z · app frames 404
+
+## megvii_val.json · 214 MB
+worker-stream run 1 | ok true | 814 ms | frames kept 162 · boxes 13279 · samples in file 6019 · boxes in file 483959 | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 26 ms · 59.3 fps while reading | sent to the page 6 MB | page errors 0
+worker-stream run 2 | ok true | 797 ms | frames kept 162 · boxes 13279 · samples in file 6019 · boxes in file 483959 | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 26 ms · 59.5 fps while reading | sent to the page 6 MB | page errors 0
+worker-whole  run 1 | ok true | 899 ms (file.text 307 ms) | frames kept 162 · boxes 13279 · samples in file 6019 | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 28 ms · 59.3 fps while reading | sent to the page 6 MB | page errors 0
+worker-whole  run 2 | ok true | 876 ms (file.text 287 ms) | frames kept 162 · boxes 13279 · samples in file 6019 | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 36 ms · 60 fps while reading | sent to the page 6 MB | page errors 0
+main-whole    run 1 | ok true | 693 ms (file.text 278 ms) | frames kept 162 · boxes 13279 · samples in file 6019 | heap of the reading thread 46 MB → peak 410 MB → 410 MB | longest gap between screen frames 546 ms · 29.1 fps while reading | page errors 0
+main-whole    run 2 | ok true | 683 ms (file.text 268 ms) | frames kept 162 · boxes 13279 · samples in file 6019 | heap of the reading thread 46 MB → peak 410 MB → 410 MB | longest gap between screen frames 544 ms · 29.4 fps while reading | page errors 0

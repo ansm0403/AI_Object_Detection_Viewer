@@ -1168,3 +1168,92 @@ scored against frames whose labels (the answer key) the app holds.
 **Result file (결과 파일)** — 어떤 프레임들에 대한 모델의 답: 프레임마다 박스의 목록, 박스마다 클래스와 점수. 사진도 점도
 라벨도 들어 있지 않다. 앱이 라벨(정답지)을 갖고 있는 프레임에 대해서만 채점할 수 있다.
 -->
+
+## 3D Detection-Scoring Terms (2026-11-30 — F10, design phase)
+
+Facts below marked "devkit" were read from nuscenes-devkit's code (`eval/detection/algo.py`,
+`eval/common/loaders.py`, `configs/detection_cvpr_2019.json`) on 2026-11-30. See
+`docs/plan-feature/F10_3d_detection_results.md` section 2.
+
+**Centre-distance matching** — How a model's 3D box is paired with a label in the nuScenes
+benchmark: not by overlap (IoU) but by how far apart the two box CENTRES are on the ground (x, y
+only, metres). Think of two people marking the same parked car with a pin on a map: the answer
+counts if the pins are close enough, whatever the size of the box each drew. Rules (devkit):
+highest-scoring model box first; it takes the NEAREST label of the same class in the same frame
+that has no partner yet; it is a match only if that distance is BELOW the threshold (0.5, 1, 2 or
+4 m). This app's 2D evaluation (F5) matches by IoU instead — a different rule for a different kind
+of box.
+
+**AP (average precision)** — One number for "how good are this model's answers for one class, over
+ALL of its confidence levels", instead of at one minimum score. Sort the model's boxes by score,
+walk down the list, and at every step note precision (how many so far were right) and recall (how
+many labels were found so far): that is a curve. AP is the average height of that curve. In the
+benchmark (devkit): the curve is sampled at 101 recall steps, the part up to recall 0.1 and the
+precision below 0.1 are cut off, and what is left is averaged. AP does NOT depend on the Min score
+slider; the found / missed / false-alarm counts do.
+
+**mAP (mean AP)** — The mean of the APs: per class over the four distance thresholds, then over the
+classes. The benchmark averages over its 10 classes and counts a class with NO label as 0 — on a
+few scenes that pulls the number down for classes that simply do not occur (scene-0916: 0.434 by
+that rule, 0.723 over the 6 classes that have labels; measured 2026-11-30 with the Megvii file).
+
+**True-positive errors (ATE / ASE / AOE)** — For the pairs that DID match (at 2 m): how far off the
+model's box is. ATE = centre distance in metres; ASE = 1 − overlap of the two boxes when centred
+and aligned (size only); AOE = heading difference in radians. The benchmark has two more — AVE
+(velocity) and AAE (attribute) — and combines all five with mAP into **NDS** (nuScenes detection
+score). This app's labels carry no velocity or attribute, so it cannot compute AVE, AAE or NDS.
+
+**Detection range (class range)** — Before scoring, the benchmark drops every box — label and
+model box — whose centre is at or beyond a per-class distance from the car: 50 m for car, truck,
+bus, trailer, construction vehicle; 40 m for pedestrian, motorcycle, bicycle; 30 m for traffic
+cone and barrier (devkit). It also drops labels with no LiDAR and no radar point, and bicycles /
+motorcycles whose centre lies in a bicycle-rack box.
+
+**Streaming read** — Reading a file as it flows past, a piece at a time, keeping only what is
+needed — like checking parcels on a conveyor belt and taking 162 of 6,019 off it, instead of
+unloading the whole truck into the room first. Needed because a result file can be larger than
+the browser can hold as one text (a 1 GB file could not be read with `file.text()`; measured).
+
+**Web Worker** — A second thread of the browser page: code that runs next to the page, so heavy
+work there does not stop the screen from being redrawn. It cannot touch the DOM; the page and the
+worker exchange messages. Measured 2026-11-30: reading a 214 MB result file on the main thread
+froze the screen for 0.5–0.9 s; in a worker the longest gap between two screen frames was 26 ms.
+
+<!-- KO (move to a localized file)
+## 3D 탐지 채점 용어 (2026-11-30 — F10, 설계 단계)
+
+아래에서 "devkit"이라고 적은 사실은 2026-11-30에 nuscenes-devkit의 코드에서 읽었다. `docs/plan-feature/F10_3d_detection_results.md` 2장.
+
+**Centre-distance matching (중심 거리로 짝짓기)** — nuScenes 벤치마크가 모델의 3D 박스와 라벨을 짝짓는 방법. 겹침(IoU)이 아니라
+두 박스의 **중심**이 바닥 위에서(x, y만) 몇 m 떨어졌는지로 본다. 두 사람이 지도에서 같은 주차된 차에 핀을 꽂는 것과 같다: 각자
+그린 상자의 크기와 상관없이 핀이 충분히 가까우면 맞은 것이다. 규칙(devkit): 점수가 높은 모델 박스부터 / 같은 프레임, 같은
+클래스의, 아직 짝이 없는 라벨 가운데 **가장 가까운 것** / 그 거리가 문턱(0.5, 1, 2, 4m) **미만**일 때만 짝. 이 앱의 2D 평가(F5)는
+IoU로 짝짓는다: 다른 종류의 박스에 쓰는 다른 규칙이다.
+
+**AP (average precision, 평균 정밀도)** — "이 모델이 한 클래스에 대해 낸 답이 얼마나 좋은가"를 최소 점수 하나가 아니라 **모든
+점수 수준에 걸쳐** 한 숫자로 말한 것. 모델의 박스를 점수 순으로 늘어놓고 하나씩 내려가며, 그때까지의 정밀도(맞은 비율)와
+재현율(찾은 라벨의 비율)을 적으면 곡선이 된다. AP는 그 곡선의 평균 높이다. 벤치마크(devkit): 재현율 101칸으로 곡선을 뜨고,
+재현율 0.1까지와 정밀도 0.1 아래를 잘라 낸 뒤 평균한다. AP는 Min score 슬라이더와 무관하다. 찾음 / 놓침 / 헛짚음의 수는
+슬라이더를 따른다.
+
+**mAP (AP의 평균)** — 클래스마다 네 거리 문턱의 AP를 평균하고, 그것을 다시 클래스로 평균한 값. 벤치마크는 10개 클래스로
+평균하면서 **라벨이 하나도 없는 클래스를 0으로** 센다. 장면이 적으면 그냥 나오지 않는 클래스 때문에 숫자가 내려간다(scene-0916:
+그 방식으로 0.434, 라벨이 있는 6개 클래스만이면 0.723. Megvii 파일로 2026-11-30에 잰 값).
+
+**True-positive errors (맞은 짝의 오차: ATE / ASE / AOE)** — (2m에서) 짝이 **된** 것들에 대해 모델의 박스가 얼마나 어긋났는가.
+ATE = 중심 거리(m), ASE = 중심과 방향을 맞췄을 때의 1 − 겹침(크기만 본다), AOE = 방향의 차이(rad). 벤치마크에는 둘이 더 있고
+(AVE 속도, AAE 속성), 다섯을 mAP와 합친 것이 **NDS**(nuScenes detection score)다. 이 앱의 라벨에는 속도와 속성이 없어서 AVE,
+AAE, NDS는 계산할 수 없다.
+
+**Detection range (클래스별 채점 거리)** — 벤치마크는 채점 전에, 중심이 차에서 클래스별 거리 이상인 박스를 라벨과 모델 박스
+모두에서 뺀다: 차·트럭·버스·트레일러·공사차량 50m, 보행자·오토바이·자전거 40m, 콘·방호벽 30m(devkit). LiDAR 점도 레이더 점도
+없는 라벨, 자전거 거치대 박스 안에 중심이 든 자전거·오토바이도 뺀다.
+
+**Streaming read (흘려 읽기)** — 파일을 통째로 올려놓지 않고, 흘러가는 대로 한 토막씩 읽으며 필요한 것만 건지는 방법. 컨베이어
+벨트 위의 소포 6,019개 가운데 162개만 집어 내리는 것과 같다(트럭의 짐을 방에 다 내려놓고 찾는 것이 아니라). 결과 파일이
+브라우저가 글자 하나로 담을 수 있는 크기보다 클 수 있어서 필요하다(1GB 파일은 `file.text()`로 읽히지 않았다. 잰 값).
+
+**Web Worker (웹 워커)** — 브라우저 페이지의 두 번째 스레드: 페이지 옆에서 따로 도는 코드. 거기서 무거운 일을 해도 화면을 다시
+그리는 일이 멈추지 않는다. DOM은 만질 수 없고, 페이지와 메시지를 주고받는다. 2026-11-30에 잰 값: 214MB 결과 파일을 주
+스레드에서 읽으면 화면이 0.5 ~ 0.9초 멈췄고, 워커에서 읽으면 화면 사이의 가장 긴 간격이 26ms였다.
+-->

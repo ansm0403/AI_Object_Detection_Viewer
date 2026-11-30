@@ -2741,6 +2741,99 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
   표시. 사용법 페이지는 건드리지 않았고 타임라인이 보이는 화면 전부에서 낡았다(인수인계 "순서 ㉡").
 -->
 
+## F10 — 3D detection results: upload and score 🚧 In progress (design approved, step 0 done 2026-11-30)
+
+**Goal.** A result file written by a 3D detector outside this app (nuScenes detection format) is
+uploaded on screen; its 3D boxes are drawn in the 3D view together with the labels, and it is scored
+against the labels by the nuScenes detection benchmark's rules. The shipped 2D evaluation (YOLO)
+stays as it is. Design: `docs/plan-feature/F10_3d_detection_results.md` (its "승인 기록" lists what
+changed at approval). Mock-ups, measurements and scripts: `docs/plan-feature/assets/F10/`.
+
+**Steps.** 0 data ✅ · A reading and drawing · B scoring · C entrance and edge cases ·
+D (undecided: the user said "later") remember the uploaded results in IndexedDB.
+
+**Decisions (user, 2026-11-30).**
+- Format: the nuScenes detection result file as it is, and only that. The scorer does not know the
+  format (a second reader could be added later); no format-plug-in framework is built now.
+- Scoring: the benchmark's rules "without compromise" — centre-distance matching, the class ranges,
+  the zero-point and bike-rack filters, per-class AP, **mAP by the official rule** (10 classes, a
+  class without labels counts 0; the mean over labelled classes is shown next to it as a secondary
+  number), the five true-positive errors and **NDS**. The design doc had left velocity / attribute
+  errors and NDS out; the user's answer put them in.
+- Screen: the model chip in the header becomes the model menu (also the upload entrance); labels
+  solid and model boxes dashed, both in outcome colours; only the selected model box is drawn into
+  the photo.
+- Sample data: a SYNTHETIC result file made from the labels is shipped (not a model's output, and
+  it says so); third-party result files are not shipped (no licence in the archive).
+- Kept in the tab's memory only, unless step D is chosen. Sample check and Report are hidden while
+  a 3D result is the model being scored; the locked numbers of the 2D evaluation do not change.
+- The official tool (nuscenes-devkit) will be installed in step B to compare numbers — the user is
+  asked again, with the size, before installing.
+
+**Facts measured before the design** (design doc, section 2): the devkit's matching code read line
+by line; drawing every model box as its own object costs +91 … +145 draw calls, all boxes in one
+object +1, the floor (41 / 42) unchanged when off; reading the real 214 MB file freezes the screen
+for 0.55 s on the main thread and not at all when streamed in a Web Worker (0.8 s; a 1 GB file:
+whole-file reading fails, streaming takes 3.6 s); the labels carried no radar point count, which
+would have dropped 147 more labels than the benchmark does on the four validation scenes.
+
+### Step 0 — data ✅ (2026-11-30)
+- [x] `scripts/prep_nuscenes.py` writes four more raw values (prepped format 1.3 → 1.4, all
+      optional): `annotation.numRadarPts`, `annotation.attribute`, `frame.lidar.egoPose`,
+      `scene.split` (in `scenes.json`). JSON regenerated with `--skip-photos`.
+- [x] The 10 regenerated `frames.json` are byte-identical to the old ones once the three new fields
+      are removed (compared by script); `scenes.json` differs by the version and `split` only; the
+      404 point files and the photos did not change. 7,811,094 → 8,688,367 bytes (+11.2%).
+- [x] `lib/nuscenes` (types, parser, catalog) and `lib/types` read the new values
+      (`BoxAnnotationInfo.radarPoints` / `attribute`, `Frame.lidarEgoPose`, `SceneInfo.split`). No
+      screen uses them yet.
+- [x] `scripts/make_sample_results.py` → `public/sample-data/nuscenes/sample-results/synthetic_3d_results.json`
+      (162 frames of the four validation scenes, 5,000 boxes, 1,305,779 bytes, fixed seed,
+      `--check` reproduces it). `meta.synthetic: true`.
+- **Tests:** 1,369 → 1,378 (9 new: annotation facts, LiDAR-time pose, split). Type errors 0, lint
+  errors 0. On the real app (production build, :3100): `assets/F10/checks/step0.js` 12 / 12 (floor
+  41 / 42 draw calls, the 2D scores as recorded), F9 `b.js` 50 / 50. The full regression was not
+  run (no screen changed).
+- **No stored format and no export format changed.** Not committed data outside the repository:
+  the public Megvii result files stay in `C:\data\sets\nuscenes_detections\`.
+
+<!-- KO (move to a localized file)
+## F10 — 3D 탐지 결과 올리기와 채점 🚧 진행 중 (설계 승인, 단계 0 완료 2026-11-30)
+
+**목표.** 앱 밖의 3D 탐지 모델이 쓴 결과 파일(nuScenes 탐지 형식)을 화면에서 올리면, 그 3D 박스가 3D 화면에 라벨과 함께 그려지고
+nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평가(YOLO)는 그대로다. 설계: `docs/plan-feature/F10_3d_detection_results.md`
+(맨 위의 "승인 기록"에 승인 때 달라진 것). 시안, 측정, 스크립트: `docs/plan-feature/assets/F10/`.
+
+**단계.** 0 데이터 ✅ · A 읽기와 보기 · B 채점 · C 입구와 경계 · D(정해지지 않음: 사용자가 "나중에 보자") 올린 결과를 IndexedDB에 기억하기.
+
+**정한 것 (사용자, 2026-11-30).**
+- 형식: nuScenes 탐지 결과 파일 그대로, 그것 하나. 채점기는 형식을 모른다(읽는 함수를 나중에 더할 수 있다). 형식을 고르는 틀은 지금 만들지 않는다.
+- 채점: 벤치마크의 규칙을 "타협하지 말고" — 중심 거리 짝짓기, 클래스별 거리, 점 0개와 거치대 거르기, 클래스별 AP, **공식 방식의 mAP**(10개
+  클래스, 라벨이 없는 클래스는 0. 라벨이 있는 클래스만의 평균은 옆에 보조로), 맞은 짝의 오차 다섯, **NDS**. 설계 문서는 속도·속성 오차와
+  NDS를 뺐었는데 사용자의 답으로 들어갔다.
+- 화면: 맨 위 줄의 모델 칩이 모델 메뉴가 된다(올리는 입구를 겸한다). 라벨은 실선, 모델 박스는 점선, 색은 둘 다 결과 색. 사진에는 고른 모델 박스만.
+- 예시 데이터: 라벨로 만든 **연습용** 결과 파일을 싣는다(모델의 출력이 아니고, 그렇게 말한다). 남의 결과 파일은 싣지 않는다(묶음에 이용 조건이 없다).
+- 단계 D를 고르지 않으면 탭의 메모리에만 둔다. 3D 결과를 채점하는 동안 Sample check와 Report는 감춘다. 2D 평가의 잠긴 숫자는 바뀌지 않는다.
+- 공식 도구(nuscenes-devkit)는 단계 B에서 설치해 숫자를 대조한다. 설치 전에 용량을 말하고 다시 묻는다.
+
+**설계 전에 잰 사실**(설계 문서 2장): devkit의 짝짓기 코드를 줄 단위로 읽음 / 모델 박스를 하나씩 그리면 그리기 호출 +91 ~ +145, 한 물체로 묶으면
++1, 끄면 바닥값(41 / 42) 그대로 / 실제 214MB 파일은 주 스레드에서 0.55초 화면이 멈추고 Web Worker에서 흘려 읽으면 멈추지 않는다(0.8초. 1GB
+파일은 통째로 읽기가 실패하고 흘려 읽기는 3.6초) / 라벨에 레이더 점의 수가 없어서, 그대로였으면 네 검증 장면에서 벤치마크보다 라벨 147개를 더 뺐다.
+
+### 단계 0 — 데이터 ✅ (2026-11-30)
+- [x] `scripts/prep_nuscenes.py`가 원본 값 넷을 더 싣는다(형식 1.3 → 1.4, 모두 선택 필드): `annotation.numRadarPts`, `annotation.attribute`,
+      `frame.lidar.egoPose`, `scene.split`(`scenes.json`). `--skip-photos`로 JSON만 다시 만들었다.
+- [x] 다시 만든 `frames.json` 10개는 새 필드 셋을 빼면 이전 파일과 바이트까지 같다(스크립트로 비교). `scenes.json`은 판 번호와 `split`만 다르다.
+      점 파일 404개와 사진은 바뀌지 않았다. 7,811,094 → 8,688,367바이트(+11.2%).
+- [x] `lib/nuscenes`(타입, 파서, 목차)와 `lib/types`가 새 값을 읽는다(`BoxAnnotationInfo.radarPoints` / `attribute`, `Frame.lidarEgoPose`,
+      `SceneInfo.split`). 아직 어느 화면도 쓰지 않는다.
+- [x] `scripts/make_sample_results.py` → `public/sample-data/nuscenes/sample-results/synthetic_3d_results.json`(네 검증 장면의 162프레임, 박스
+      5,000개, 1,305,779바이트, 난수 씨앗 고정, `--check`로 같은 파일이 다시 나온다). `meta.synthetic: true`.
+- **테스트:** 1,369 → 1,378개(새 9개: 박스의 사실, LiDAR 순간의 차 위치, 묶음). 타입 오류 0, 린트 오류 0. 실제 앱(배포용 빌드, 3100번):
+  `assets/F10/checks/step0.js` 12 / 12(바닥값 41 / 42, 2D 점수는 기록된 그대로), F9 `b.js` 50 / 50. 전체 회귀는 돌리지 않았다(화면이 바뀌지 않았다).
+- **저장 형식과 내보내기 형식은 바뀌지 않았다.** 공개된 Megvii 결과 파일은 저장소 밖 `C:\data\sets\nuscenes_detections\`에 있다.
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

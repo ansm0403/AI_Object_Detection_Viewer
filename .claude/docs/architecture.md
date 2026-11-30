@@ -1336,7 +1336,7 @@ Design: `docs/plan-feature/F7_scene_exploration.md`; edge cases: `Edge_F#7.md`. 
 and the F4 / F5 / F6 sections above disagree about how much data there is or how it is loaded, this
 section is current** (those describe the ten-frame, single-file state they were written in).
 
-### Files (prepped format 1.3)
+### Files (prepped format 1.3; F10 added four optional fields as 1.4 — see "3D detection results (F10)")
 
 ```
 public/sample-data/nuscenes/
@@ -2311,6 +2311,56 @@ frames (as the mode draws them)            page: `frames` = edits laid over in r
   가까운 프레임의 박스로). ④ 재생 중에는 프레임마다 바뀐다(LiDAR 점처럼. 프레임 사이의 자리는 그리지 않는다). ⑤ 비용: 끄면
   물체도 호출도 없다(41 / 42), 켜면 +2. 모든 물체의 길은 재 보고 만들지 않았다(물체마다 선 하나면 158 → 313). ⑥ 잰 폭:
   타임라인 조작부 324px(전 264), 범례 칩 202 + 241px(1024px에서 접힌다).
+-->
+
+## 3D detection results (F10) — in progress; what exists so far (2026-11-30, step 0)
+
+Only the DATA side exists. The reading, drawing and scoring modules (`lib/detection3d/`,
+`lib/nuscenes/results/`, `components/detection-results/`) are designed
+(`docs/plan-feature/F10_3d_detection_results.md`, section 6) and not written yet.
+
+**Prepped format 1.4** (`scripts/prep_nuscenes.py`; every new field is optional, so 1.3 files still parse):
+
+| In the file | Read into | Why |
+|---|---|---|
+| `annotation.numRadarPts` | `Detection3D.annotation.radarPoints` | The benchmark drops a label only when LiDAR points + radar points = 0 |
+| `annotation.attribute` (string or null) | `Detection3D.annotation.attribute` (absent when null) | Attribute error (AAE) |
+| `frame.lidar.egoPose` | `Frame.lidarEgoPose` | The benchmark measures a box's distance from the car AT LIDAR TIME; `Frame.egoPose` is the base camera's moment (median 0.18 m, up to 0.54 m away) |
+| `scene.split` in `scenes.json` (`"train"` / `"val"`) | `SceneInfo.split` (`null` when absent or unknown) | Scenes of the training split may have been seen by an uploaded model — a property of the DATA, never a constant in the code |
+
+- The parser treats the new fields like the F4 ones: a wrong-typed value drops only that field,
+  the box and the frame stay valid, no warning (`parser.test.ts`, "scoring facts (F10, format 1.4)").
+- `public/sample-data/nuscenes/sample-results/synthetic_3d_results.json` — a result file in the
+  nuScenes detection format made FROM THE LABELS by `scripts/make_sample_results.py` (perturbed
+  positions / sizes / headings, some labels dropped, some false boxes added, fixed seed). It is not
+  a model's output; `meta.synthetic` is `true` and the app must say so wherever it is shown.
+- Rules step A onward must keep (from the design): scoring maths knows nothing about nuScenes;
+  everything nuScenes-specific about result files lives in `lib/nuscenes/results/`; a new branch
+  asks "is there a 3D result" and not "is this nuScenes"; the 2D evaluation (`lib/evaluation`,
+  `predictions`) is not touched; model boxes are ONE three.js object (+1 draw call), nothing is
+  added to the scene when no result is in use; a result file is read as a stream in a Web Worker.
+
+<!-- KO (move to a localized file)
+## 3D 탐지 결과 (F10) — 진행 중. 지금까지 있는 것 (2026-11-30, 단계 0)
+
+**데이터 쪽만 있다.** 읽기, 그리기, 채점 모듈(`lib/detection3d/`, `lib/nuscenes/results/`, `components/detection-results/`)은 설계만 돼 있고
+(`docs/plan-feature/F10_3d_detection_results.md` 6장) 아직 쓰지 않았다.
+
+**준비된 형식 1.4**(`scripts/prep_nuscenes.py`. 새 필드는 모두 선택이라 1.3 파일도 읽힌다):
+- `annotation.numRadarPts` → `Detection3D.annotation.radarPoints`: 벤치마크는 LiDAR 점 + 레이더 점이 0일 때만 라벨을 뺀다.
+- `annotation.attribute`(글자 또는 null) → `Detection3D.annotation.attribute`(null이면 없음): 속성 오차(AAE).
+- `frame.lidar.egoPose` → `Frame.lidarEgoPose`: 벤치마크는 **LiDAR 순간**의 차에서 박스까지의 거리를 잰다. `Frame.egoPose`는 앞 카메라의
+  순간이다(가운데 값 0.18m, 최대 0.54m 차이).
+- `scenes.json`의 `scene.split`(`"train"` / `"val"`) → `SceneInfo.split`(없거나 모르는 값이면 `null`): 학습용 묶음의 장면은 올린 모델이 이미
+  봤을 수 있다. **데이터**의 성질이고 코드의 상수가 아니다.
+
+- 파서는 새 필드를 F4의 필드처럼 다룬다: 타입이 틀린 값은 그 필드만 빠지고 박스와 프레임은 유효하다. 경고도 없다.
+- `public/sample-data/nuscenes/sample-results/synthetic_3d_results.json`: `scripts/make_sample_results.py`가 **라벨에서** 만든 nuScenes 탐지
+  형식의 결과 파일(위치·크기·방향을 흔들고, 일부를 빼고, 헛것을 더함. 난수 씨앗 고정). 모델의 출력이 아니다. `meta.synthetic`이 `true`이고
+  앱은 이것을 보이는 모든 곳에서 그렇게 말해야 한다.
+- 단계 A부터 지킬 것(설계에서): 채점 계산은 nuScenes를 모른다 / 결과 파일의 nuScenes 전용 코드는 `lib/nuscenes/results/` 한 곳 / 새 갈림은
+  "nuScenes인가"가 아니라 "3D 결과가 있는가" / 2D 평가(`lib/evaluation`, `predictions`)는 건드리지 않는다 / 모델 박스는 three.js 물체 **하나**
+  (그리기 호출 +1), 결과를 쓰지 않으면 장면에 아무것도 더하지 않는다 / 결과 파일은 Web Worker에서 흘려 읽는다.
 -->
 
 ## Separation of Concerns

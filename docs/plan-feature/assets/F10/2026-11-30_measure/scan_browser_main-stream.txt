@@ -1,0 +1,5 @@
+# F10 · reading a result file in the browser · 2026-11-30T05:04:40.604Z · app frames 404
+
+## megvii_val.json · 214 MB
+main-stream   run 1 | ok true | 914 ms | frames kept 162 · boxes 13279 · samples in file 6019 · boxes in file 483959 | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 913 ms · 16.5 fps while reading  | chunks 110 (largest 2048 KB, slowest 16.4 ms) | page errors 0
+main-stream   run 2 | ok true | 914 ms | frames kept 162 · boxes 13279 · samples in file 6019 · boxes in file 483959 | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 912 ms · 17.3 fps while reading  | chunks 110 (largest 2048 KB, slowest 14.9 ms) | page errors 0
