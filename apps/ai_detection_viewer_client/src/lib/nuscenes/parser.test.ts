@@ -441,6 +441,73 @@ describe('parseNuScenes cameras (F6)', () => {
   });
 });
 
+describe('parseNuScenes scoring facts (F10, format 1.4)', () => {
+  const POINTS_PATH = '/sample-data/nuscenes/scenes/scene-x/points/sample-token-1.json';
+  const LIDAR_POSE = { translation: [10.5, 20.25, 0], rotation: [0.5, 0.5, 0.5, 0.5] };
+  const withLidar = (lidar: unknown): unknown => {
+    const base = preppedWith([FRONT]);
+    return { version: '1.4', scene: 'scene-x', frames: [{ ...base.frames[0], lidar }] };
+  };
+  const annotationOf = (extra: Record<string, unknown>) =>
+    parseNuScenes(preppedWith([{ ...FRONT, ...extra } as NuScenesAnnotation]))[0].detections3D[0].annotation;
+
+  it('reads the radar point count and the attribute of a box', () => {
+    expect(annotationOf({ numLidarPts: 0, numRadarPts: 3, attribute: 'vehicle.parked' })).toEqual({
+      lidarPoints: 0,
+      radarPoints: 3,
+      attribute: 'vehicle.parked',
+    });
+    // 0 radar points is a fact about the box, not a missing value.
+    expect(annotationOf({ numRadarPts: 0 })).toEqual({ radarPoints: 0 });
+  });
+
+  it('a box without an attribute (null in the file) carries none', () => {
+    expect(annotationOf({ numRadarPts: 1, attribute: null })).toEqual({ radarPoints: 1 });
+    expect(annotationOf({ numRadarPts: 1, attribute: '' })).toEqual({ radarPoints: 1 });
+  });
+
+  it('a wrong-typed value drops only that field: the box and its other facts stay', () => {
+    expect(annotationOf({ numLidarPts: 7, numRadarPts: '3', attribute: 12 })).toEqual({ lidarPoints: 7 });
+    expect(annotationOf({ numLidarPts: 7, numRadarPts: -1 })).toEqual({ lidarPoints: 7 });
+    expect(annotationOf({ numLidarPts: 7, numRadarPts: 2.5 })).toEqual({ lidarPoints: 7 });
+  });
+
+  it('a file prepped before 1.4 (no radar count, no attribute) parses exactly as before', () => {
+    expect(annotationOf({ numLidarPts: 7 })).toEqual({ lidarPoints: 7 });
+    expect(annotationOf({})).toBeUndefined();
+  });
+
+  it('takes the car pose at LiDAR time from the points reference', () => {
+    const [frame] = parseNuScenes(withLidar({ path: POINTS_PATH, pointCount: 10, egoPose: LIDAR_POSE }));
+    expect(frame.lidarEgoPose).toEqual(LIDAR_POSE);
+    // The frame's own pose (the base camera's moment) is a different value and is untouched.
+    expect(frame.egoPose).not.toEqual(LIDAR_POSE);
+    expect(frame.pointCloudSource).toEqual({ url: POINTS_PATH, count: 10 });
+  });
+
+  it('takes it from inline points as well (one-file formats always carried it)', () => {
+    const [frame] = parseNuScenes(preppedWith([FRONT], lidarWith([1, 2, 3])));
+    expect(frame.lidarEgoPose).toEqual({ translation: [0, 0, 0], rotation: IDENTITY_WXYZ });
+  });
+
+  it('leaves it out when the reference has no pose or a malformed one — the frame is still valid', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    for (const egoPose of [undefined, null, 'pose', { translation: [1, 2], rotation: [1, 0, 0, 0] }, { translation: [1, 2, Number.NaN], rotation: [1, 0, 0, 0] }]) {
+      const [frame] = parseNuScenes(withLidar({ path: POINTS_PATH, pointCount: 10, ...(egoPose === undefined ? {} : { egoPose }) }));
+      expect(frame).not.toHaveProperty('lidarEgoPose');
+      expect(frame.pointCloudSource).toEqual({ url: POINTS_PATH, count: 10 });
+      expect(frame.detections3D).toHaveLength(1);
+    }
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('a frame without lidar has no LiDAR-time pose', () => {
+    const [frame] = parseNuScenes(preppedWith([FRONT]));
+    expect(frame).not.toHaveProperty('lidarEgoPose');
+  });
+});
+
 describe('parseNuScenes scene files (F7, format 1.3)', () => {
   const POINTS_PATH = '/sample-data/nuscenes/scenes/scene-x/points/sample-token-1.json';
   const THUMB_PATH = '/sample-data/nuscenes/scenes/scene-x/thumb/sample-token-1.webp';

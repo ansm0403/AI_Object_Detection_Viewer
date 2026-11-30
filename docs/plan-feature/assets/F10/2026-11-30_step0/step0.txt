@@ -1,0 +1,14 @@
+step0 · http://localhost:3100 · 12 passed, 0 failed
+
+PASS  S0-1440 review opens on scene-0916: "Frame 1/41 · 40 boxes"  — AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 0 / 2424 · this sc
+PASS  S0-1440 draw calls at rest are the recorded floor (41)  — 41
+PASS  S0-1440 no page errors  — []
+PASS  S0-1536 review opens on scene-0916: "Frame 1/41 · 40 boxes"  — AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 0 / 2424 · this sc
+PASS  S0-1536 draw calls at rest are the recorded floor (42)  — 42
+PASS  S0-1536 no page errors  — []
+PASS  S0 evaluate: the shipped 2D model scores this scene as before (Precision 77%, Recall 68%)  — valuate Frame 1/41 · 40 boxes Report yolov8n This scene Precision 77% Recall 68%
+PASS  S0 evaluate: "1364 of 1778 model boxes matched a label"
+PASS  S0 evaluate: "1364 of 2012 labels in 246 photos were found"
+PASS  S0 evaluate: all scenes — "6,726 of 12,018 labels found"  — 6,726 of 12,018 labels found
+PASS  S0 review: the details panel of a selected box still shows its LiDAR points and visibility  — REVIEW Frame 1 · 0/40 LiDAR 6 pts Visible 0–40% Seen by BR · FR ✓ Approve A ✕ Reject R Unsure U Not reviewed ✎ Edit box E K prev J next SELECTED Class car Confi
+PASS  S0 review: nothing on screen mentions radar or attribute yet (step 0 changes no screen)
