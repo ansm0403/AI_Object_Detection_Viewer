@@ -108,6 +108,96 @@ Fixed in the script; the second run was 82 / 82.
 - **A size that is not positive, or a rotation of length zero**, leaves the box out here; the
   devkit would load it (and compute nonsense from it). Counted under "left out".
 
+## Context (step B — scoring, 2026-11-30)
+
+Step B compares the uploaded boxes with the labels by the benchmark's rules. The cases below are
+what was found while building and checking it. Numbers: the public Megvii file on the four
+validation scenes, production build on :3100.
+
+## Case 8 — A false alarm of a class that has no label (the reference was wrong, not the app)
+
+- **Found:** the app counted 649 false alarms at 2 m / 0.30; the reference calculation of the
+  design phase said 625 (the figure quoted in the design doc).
+- **Cause:** the reference returned early for a class with no scored label ("nothing to score"),
+  dropping that class's model boxes from the COUNTS too. 24 `construction_vehicle` boxes scoring
+  ≥ 0.30 sit in scenes where no construction vehicle is labelled.
+- **Decision:** 649. A box that says "there is a construction vehicle here" where the labels have
+  none is a false alarm — it must lower precision. (AP for such a class is 0 by the official rule
+  either way; this is about the counts.) `reference_eval2.js` counts them; the design doc's 625
+  stays as written (it is the record of what was planned) and is corrected in "단계 B의 결과".
+
+## Case 9 — Matching on the page's thread stopped the screen for 0.2 s
+
+- **Found:** right after an upload the longest gap between two frames was ~200 ms (limit 100).
+  Reading runs in the Worker; the MATCHING (140 ms for 162 frames) ran in a `useMemo`.
+- **Fix:** `matchFramesInSteps` — a generator that yields after each class at each distance — run
+  in 8 ms slices from an effect. Longest gap after: 17 ms. Until it is done the hook returns
+  `null` and the panes say `scoring…` / `Comparing the file with the labels…`.
+- **Not chosen:** moving the matching into the Worker. It would have to receive the labels of all
+  frames (copied) and return the matching (copied); 140 ms in slices does not need that.
+
+## Case 10 — The check script read colours that are stored linear
+
+- `ModelBoxes` writes one colour per vertex; three.js stores them LINEAR. The script turned the
+  stored numbers into a hex code and got `#09a651` for `#34d399`. Script fixed (linear → sRGB
+  before comparing); the labels' colours were never affected (read through `getHexString`).
+
+## Case 11 — Text cut at 1024 px that the "cut text" check could not see
+
+- **Found by eye in the capture**, with the script green: the notes next to the scores ended in
+  "…matched a…", "…were…", "AOE 0.523 · AV…", and the sentence of a found pair lost its last
+  measurement ("· attribute" and nothing after).
+- **Why the check missed it:** it skips elements that carry `truncate` (deliberate ellipsis), and
+  it measures width only — a paragraph of fixed height that hides its third line is not "wide".
+- **Fix:** the notes wrap (no `truncate`); the sentence has three lines (`h-12`). New check
+  `CLIPPED` in `b.js` (the sentence's `scrollHeight`, the notes' `scrollWidth`) at 1536, 1280, 1024.
+
+## Case 12 — A pair is one result (closes step A's first "not fixed" item)
+
+- In step A a model box drawn over a label took whichever click hit first, and the two were two
+  selections. Now a found label and its model box are ONE row (id = the label's id);
+  `rowOfSelection` maps either id to it, both boxes are highlighted, the panel describes the pair.
+
+## Case 13 — Step A's script went stale, as expected
+
+- 30 of its 82 items described the step A screen (a list of model boxes, "not scored", `N model
+  boxes` in the bar and on the timeline). Each was decided as "the screen changed on purpose" and
+  rewritten for the scored screen — the reading, drawing, menu and draw-call items needed nothing.
+  The shared reader also counted the four MATCH WITHIN buttons as class chips (2 items).
+
+## Case 14 — The read time went to 14 – 17 s for a while (the machine, not the code)
+
+- **Seen:** during step B the 214 MB upload took 14 – 17 s instead of 1.0 – 1.1 s.
+- **Ruled out, by measuring:** the disk (reading the file in Node: normal), the scanner (Node:
+  normal), the page's thread (idle), step B's code — an A/B against the step A build (a copy of
+  `HEAD` served on :3101) was just as slow. A bare Worker reading the file took 5 – 9 s on the app
+  page and 0.12 s on a blank page at that time.
+- **Then:** Windows stopped with `KERNEL_SECURITY_CHECK_FAILURE` during a measurement run. After
+  the reboot: 1.0 – 1.1 s, longest gap 17 ms, three runs. Repository checked after the crash
+  (`git fsck`, no empty or zero-filled files, types 0, all tests pass).
+- **Kept as a rule:** when a timing is off by 10×, measure the SAME build of an earlier commit
+  before suspecting the new code. Also noted: `.next/cache` had grown to 966 MB (webpack's cache
+  grows with every build; safe to delete).
+
+## Not fixed, recorded (step B)
+
+- **Not compared with the official tool — the user's decision.** The app equals the reference
+  calculation. nuscenes-devkit 1.2.0 pins `numpy < 2`, and numpy 1.26 has no wheel for this
+  machine's Python 3.13, so it would likely not run; told so, the user chose not to install it.
+  The devkit only recomputes scores; reading an uploaded file does not depend on it.
+- **The name tag of a box near the edge of the 3D view is cut by the view's edge** (seen at
+  1024 px: "mode…"). The tag is anchored to the box (F1's `BBoxLabel`); labels' tags behave the
+  same. Not new, not touched.
+- **The photo keeps class colours** for the labels' boxes while the 3D view uses outcome colours.
+  The photo is the supporting view (Rule 5) and shows what Review shows, plus the selected model box.
+- **At 1536×700 the panel scrolls** to reach NDS and the class table (its own scroll, not the
+  page's) once a result's sentence takes three lines.
+- **MATCH WITHIN changes the counts only.** The errors are always measured at 2 m and AP over all
+  four distances, as the benchmark does; the tooltip of the conditions line says so.
+- **A label's velocity at the first or last frame of a scene** uses the one neighbour it has; with
+  none (an object seen once) it is unknown and its pair is left out of AVE — the devkit's rule.
+- Still open from step A: no confirm dialog, scores outside 0 … 1, more than 500 boxes in a frame.
+
 <!-- KO (move to a localized file)
 # 엣지 케이스 기록 — F10: 3D 탐지 결과 (올리기, 그리기, 채점)
 
@@ -161,4 +251,75 @@ NaN 위치는 그 박스 하나만 잃는다. 단위 테스트가 있다. Megvii
 - 0 ~ 1 밖의 점수도 받는다(devkit도 검사하지 않는다). 슬라이더는 0 ~ 1이다. 단계 C.
 - 박스가 500개를 넘는 프레임은 devkit이 거절한다. 여기서는 세기만 한다. 단계 C.
 - 크기가 0 이하이거나 방향의 길이가 0인 박스는 뺀다(devkit은 읽는다). "left out"으로 센다.
+
+## 배경 (단계 B — 채점, 2026-11-30)
+
+단계 B는 올린 박스를 벤치마크의 규칙으로 라벨과 견준다. 아래는 만들고 확인하면서 찾은 것이다. 숫자는 공개된 Megvii 파일과 네 검증 장면,
+배포용 빌드(3100번)에서 잰 값이다.
+
+## Case 8 — 라벨이 없는 클래스의 잘못 찾음 (틀린 쪽은 앱이 아니라 참조 계산)
+
+- **찾은 것:** 앱은 2m / 0.30에서 잘못 찾음을 649개로 셌고, 설계 단계의 참조 계산은 625개였다(설계 문서에 적힌 숫자).
+- **원인:** 참조 계산이 채점되는 라벨이 없는 클래스를 "채점할 것이 없다"며 일찍 끝내면서, 그 클래스의 모델 박스를 **수**에서도 빼 버렸다.
+  0.30 이상의 `construction_vehicle` 박스 24개가, 공사 차량 라벨이 없는 장면에 있다.
+- **결정:** 649. 라벨에 공사 차량이 없는 곳에 "공사 차량이 있다"고 한 박스는 잘못 찾음이다. 정밀도를 낮춰야 한다(그 클래스의 AP는 공식
+  규칙으로 어차피 0이다. 이것은 수의 문제다). `reference_eval2.js`가 이것을 센다. 설계 문서의 625는 쓴 그대로 두고(계획의 기록이다)
+  "단계 B의 결과"에서 바로잡는다.
+
+## Case 9 — 페이지의 스레드에서 짝지으니 화면이 0.2초 멈췄다
+
+- **찾은 것:** 올린 직후 화면 사이의 가장 긴 간격이 약 200ms였다(한도 100). 읽기는 Worker에서 돌지만 **짝짓기**(162프레임에 140ms)가
+  `useMemo`에서 돌았다.
+- **고침:** `matchFramesInSteps`(클래스의 거리마다 멈추는 제너레이터)를 effect에서 8ms 토막으로 돌린다. 그 뒤 가장 긴 간격 17ms. 끝나기 전에는
+  훅이 `null`을 돌려주고 칸들이 `scoring…` / `Comparing the file with the labels…`라고 적는다.
+- **고르지 않은 것:** 짝짓기를 Worker로 옮기기. 모든 프레임의 라벨을 복사해 보내고 결과를 복사해 받아야 한다. 140ms를 토막 내는 데는 필요 없다.
+
+## Case 10 — 확인 스크립트가 선형으로 저장된 색을 읽었다
+
+- `ModelBoxes`는 꼭짓점마다 색을 쓰고 three.js는 그것을 **선형**으로 저장한다. 스크립트가 저장된 숫자를 16진수로 바꿔 `#34d399`를 `#09a651`로
+  읽었다. 스크립트를 고쳤다(견주기 전에 선형 → sRGB). 라벨의 색은 처음부터 문제없었다(`getHexString`으로 읽는다).
+
+## Case 11 — 1024px에서 잘린 글자를 "잘린 글자" 검사가 보지 못했다
+
+- **스크립트는 통과했는데 캡처에서 눈으로 찾았다:** 점수 옆의 설명이 "…matched a…", "…were…", "AOE 0.523 · AV…"로 끝났고, 찾은 짝의 문장은
+  마지막 측정값을 잃었다("· attribute" 뒤가 없다).
+- **검사가 놓친 까닭:** `truncate`가 붙은 요소는 건너뛰고(일부러 줄인 것으로 본다), 너비만 잰다. 높이가 고정돼 셋째 줄을 감추는 문단은
+  "넓지" 않다.
+- **고침:** 설명이 줄바꿈된다(`truncate` 없음). 문장은 세 줄을 쓴다(`h-12`). `b.js`에 새 검사 `CLIPPED`(문장의 `scrollHeight`, 설명의
+  `scrollWidth`)를 1536, 1280, 1024에서.
+
+## Case 12 — 짝은 결과 하나다 (단계 A의 첫 "고치지 않은 것"을 닫는다)
+
+- 단계 A에서는 라벨 위에 그려진 모델 박스가 먼저 닿는 쪽이 눌렸고 둘은 서로 다른 선택이었다. 이제 찾은 라벨과 그 모델 박스는 **한 줄**이고
+  (ID = 라벨의 ID) `rowOfSelection`이 어느 ID든 그 줄로 바꾼다. 두 박스가 함께 강조되고 패널은 짝을 설명한다.
+
+## Case 13 — 단계 A의 스크립트가 낡았다 (예상한 대로)
+
+- 82항목 가운데 30개가 단계 A의 화면을 말하고 있었다(모델 박스의 목록, "not scored", 맨 위 줄과 타임라인의 `N model boxes`). 하나씩 "화면이
+  일부러 바뀐 것"으로 판단하고 채점된 화면에 맞게 다시 썼다. 읽기, 그리기, 메뉴, 그리기 호출 항목은 손댈 것이 없었다. 함께 쓰는 읽기 함수가
+  MATCH WITHIN 버튼 넷을 클래스 칩으로 세기도 했다(2항목).
+
+## Case 14 — 읽는 시간이 한동안 14 ~ 17초였다 (코드가 아니라 기계)
+
+- **본 것:** 단계 B 도중 214MB 올리기가 1.0 ~ 1.1초가 아니라 14 ~ 17초 걸렸다.
+- **재서 지운 것:** 디스크(Node로 파일 읽기: 정상), 스캐너(Node: 정상), 페이지의 스레드(한가함), 단계 B의 코드. 단계 A 빌드(`HEAD`의 복사본을
+  3101번에 띄움)와 A/B로 견주니 똑같이 느렸다. 그때 Worker만으로 파일을 읽으면 앱 페이지에서 5 ~ 9초, 빈 페이지에서 0.12초였다.
+- **그 뒤:** 측정 중에 Windows가 `KERNEL_SECURITY_CHECK_FAILURE`로 멈췄다. 다시 켠 뒤: 1.0 ~ 1.1초, 가장 긴 간격 17ms, 세 번. 저장소를
+  확인했다(`git fsck`, 비었거나 0으로 채워진 파일 없음, 타입 오류 0, 테스트 전부 통과).
+- **남긴 규칙:** 시간이 10배 어긋나면 새 코드를 의심하기 전에 **앞 커밋의 같은 빌드**를 잰다. 함께 적어 둠: `.next/cache`가 966MB까지 커져
+  있었다(webpack의 캐시는 빌드마다 커진다. 지워도 된다).
+
+## 고치지 않고 적어 둔 것 (단계 B)
+
+- **공식 도구와는 견주지 않았다 — 사용자의 결정.** 앱은 참조 계산과 같다. nuscenes-devkit 1.2.0은 `numpy < 2`를 요구하는데 numpy 1.26은
+  이 기계의 Python 3.13용 설치 파일이 없어 돌지 않을 가능성이 크다. 그렇게 말했고 사용자가 설치하지 않기로 했다. devkit은 점수를 다시
+  계산해 볼 뿐이고, 올린 파일을 읽는 일은 거기에 기대지 않는다.
+- **3D 화면의 가장자리 가까운 박스의 이름표가 화면 가장자리에서 잘린다**(1024px에서 "mode…"). 이름표는 박스에 붙어 있다(F1의 `BBoxLabel`).
+  라벨의 이름표도 똑같다. 새로 생긴 것이 아니고 건드리지 않았다.
+- **사진은 라벨 박스를 클래스 색으로 둔다.** 3D 화면은 결과 색이다. 사진은 보조 화면이고(규칙 5) Review가 보이는 것에 고른 모델 박스를 더해 보인다.
+- **1536×700에서 패널을 스크롤해야** NDS와 클래스 표가 보인다(페이지가 아니라 패널 안의 스크롤). 결과의 문장이 세 줄을 쓰게 된 뒤다.
+- **MATCH WITHIN은 수만 바꾼다.** 오차는 늘 2m에서, AP는 네 거리 전부로 잰다(벤치마크가 그렇다). 조건 줄의 툴팁이 그렇게 말한다.
+- **장면의 첫 프레임이나 끝 프레임에서 라벨의 속도**는 있는 이웃 하나로 계산한다. 이웃이 없으면(한 번만 보인 물체) 모름이고 그 짝은 AVE에서
+  빠진다. devkit의 규칙이다.
+- 단계 A에서 그대로 열려 있는 것: 확인 창 없음, 0 … 1 밖의 점수, 한 프레임에 박스 500개 초과.
 -->

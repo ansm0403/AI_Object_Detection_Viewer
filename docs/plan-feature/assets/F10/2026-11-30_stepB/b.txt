@@ -1,0 +1,60 @@
+b · http://localhost:3100 · 54 passed, 0 failed
+
+NOTE  reference (4 scenes): labels / boxes scored, counts at 2 m and 0.30, mAP, NDS  — [4831,10960,{"found":3607,"missed":1224,"falseAlarm":649},0.6009,0.6436]
+NOTE  uploading megvii_val.json and scoring it: ms until the scores are on screen / longest gap between two frames (ms)  — [1143,17]
+PASS  B-01 the page keeps drawing while the file is read AND scored: no gap of 100 ms or more  — 17 ms
+PASS  B-02 top bar: "3D megvii_val.json This scene Precision 85% Recall 81%" (the reference's counts for scene-0916)  — 3D megvii_val.json This scene Precision 85% Recall 81%
+PASS  B-03 its tooltip says what was compared: the file, the frames, the rules, the score and the distance  — scene-0916: the 41 frames the file covers, its 3D boxes against this app's labels by the nuScenes detection rules · score ≥ 0.30 · centre < 2 m · one scene — see "Scenes in this file" in the panel
+PASS  B-04 panel: 1,534 of 1,799 model boxes matched · 1,534 of 1,904 labels in 41 frames found  — {"scope":"This scene scene-0916 · all classes","scopeAmber":false,"PRECISION":["85%","1,534 of 1,799 model boxes matched a label"],"RECALL":["81%","1,534 of 1,904 labels in 41 frames were found"],"MAP":["0.434","0.723 over the 6 classes labelled here"],"NDS":["0.496","ATE 0.519 · ASE 0.517 · AOE 0.523 · AVE 0.328 · AAE 0.321"]}
+PASS  B-05 mAP 0.434 by the official rule, and 0.723 over the 6 classes labelled here as the secondary number  — ["0.434","0.723 over the 6 classes labelled here"]
+PASS  B-06 NDS 0.496 and the five errors (ATE 0.519 · ASE 0.517 · AOE 0.523 · AVE 0.328 · AAE 0.321)  — ["0.496","ATE 0.519 · ASE 0.517 · AOE 0.523 · AVE 0.328 · AAE 0.321"]
+PASS  B-07 AP by class: the 6 labelled classes, AP to three decimals, centre / size / heading error, label count — all the reference's  — ["car 0.865 0.18 m 0.16 0.16 1,183","truck 0.825 0.19 m 0.16 0.04 79","bus 0.983 0.20 m 0.13 0.07 33","pedestrian 0.853 0.17 m 0.24 0.69 397","motorcycle 0.744 0.19 m 0.27 0.25 197","bicycle 0.067 0.25 m 0.21 0.49 15"]
+PASS  B-08 the classes with no scored label here are named, with why mAP is below every bar  — No scored label in this scene: trailer, construction_vehicle, traffic_cone, barrier. The benchmark counts each as AP 0, which is why mAP is below every bar above.
+PASS  B-09 conditions line: file · 3D boxes · score ≥ 0.30 · centre < 2 m  — megvii_val.json · 3D boxes · score ≥ 0.30 · centre < 2 m
+PASS  B-10 "Scenes in this file": Precision 85% · Recall 75% · mAP 0.601 · NDS 0.644 · 162 frames  — Precision 85%·Recall 75%·mAP 0.601·NDS 0.644162 frames
+PASS  B-11 one row per scene: recall and labels found, the reference's for each of the four; the other six "not in the file"  — ["scene-0061 not in the file","scene-0103 78% 1,166/1,489","scene-0553 57% 595/1,040","scene-0655 not in the file","scene-0757 not in the file","scene-0796 78% 312/398","scene-0916 81% 1,534/1,904","scene-1077 not in the file","scene-1094 not in the file","scene-1100 not in the file"]
+PASS  B-12 no text on the screen calls any of this "performance" or "accuracy of the model"
+NOTE  frame 19, counted in the script: found / missed / false alarms / labels not scored / shown boxes not scored  — [43,7,6,22,1]
+PASS  B-13 frame 19: 7 missed · 6 false alarms · 43 found · 23 not scored — panel, list chips and list rows agree  — {"frame":"Frame 19 7 6 43 23","kinds":["+Missed: 7","+False alarm: 6","+Found: 43","+Not scored: 23"],"rows":79}
+PASS  B-14 list order: missed, then false alarms, then found, then not scored  — [0,7,13,56]
+PASS  B-15 the false-alarm rows are exactly the model boxes the script found no label for  — ["pedestrian 35 m 0.53 model","car 36 m 0.47 model","traffic_cone 9 m 0.42 model","construction_vehicle 43 m 0.35 model","car 23 m 0.31 model","pedestrian 13 m 0.31 model"]
+PASS  B-16 the found rows are exactly the labels the script matched
+PASS  B-17 filter bar: MATCH WITHIN 0.5 | 1 | 2 | 4 with 2 chosen; no IoU choice, no Sample check; "79/79 results"  — {"match":["-0.5","-1","+2","-4"],"bar":"cone barrier 79/79 results Reset filters"}
+PASS  B-18 3D view: the 50 model boxes are still one dashed object at the file's positions, now in outcome colours: 43 green, 6 amber, 1 grey  — {"#34d399":43,"#fbbf24":6,"#71717a":1}
+PASS  B-19 the labels are solid, in the colour of what the file made of them: 43 green, 7 rose, 22 grey  — {"#34d399":43,"#71717a":22,"#fb7185":7}
+PASS  B-20 legend: label found / missed / not scored · model: matched / false alarm  — label found missed not scored model: matched false alarm
+PASS  B-21 draw calls: +1 with the scored boxes on screen  — 74 → 75
+PASS  B-22 timeline: the labels each frame missed (frame 1: 25, frame 19: 7), as for the 2D model  — ["Frame 1: 25 missed","Frame 19: 7 missed"]
+PASS  B-23 a false alarm selected: the panel says which box and the one fact behind it (how far the nearest free label of its class is)  — False alarm model box: pedestrian · 35 m · score 0.53 | no free label of its class within 2 m of its centre — the nearest free pedestrian label is 19.6 m away
+PASS  B-24 the photo goes to a camera that sees that model box and draws it as a projected 3D box  — CAM_BACK_RIGHT FULL ZOOM Z 3D box projected front · thumbnails that see it: 1
+PASS  B-25 3D view: the selected model box is white; draw calls +2  — 76
+PASS  B-26 a found row selected: the panel gives the box's score, its centre distance and the errors that could be measured  — Found car · 5 m · score 0.93 | a model box scoring 0.93 has its centre 0.07 m from the label’s (limit 2 m) · size 1 − IoU 0.12 · heading 0.00 rad off · velocity 0.0 m/s off · attribute right
+PASS  B-27 both boxes of the pair are highlighted: the label (white, solid) and the model box that found it (white, dashed)  — {"#34d399":42,"#71717a":22,"#ffffff":1,"#fb7185":7}
+PASS  B-27b the whole sentence is on screen (five measurements take three lines), and no note next to the scores is cut  — []
+PASS  B-28 J goes to the next row of the list
+PASS  B-29 Esc deselects  — No result selected
+NOTE  the found row that was selected  — car 5 m 0.93 11a08f
+PASS  B-30 "Show only" false alarms: the list has the 6 rows and the 3D view only those model boxes; the labels stay  — {"rows":6,"boxes":6,"labels":72}
+PASS  B-31 the numbers do not move with it  — Frame 19 7 6 43 23
+PASS  B-32 MIN SCORE 0.10: the reference's counts at 0.10 (Precision 44%, Recall 95%, 1,813 found)  — {"scope":"This scene scene-0916 · all classes","scopeAmber":false,"PRECISION":["44%","1,813 of 4,122 model boxes matched a label"],"RECALL":["95%","1,813 of 1,904 labels in 41 frames were found"],"MAP":["0.434","0.723 over the 6 classes labelled here"],"NDS":["0.496","ATE 0.519 · ASE 0.517 · AOE 0.523 · AVE 0.328 · AAE 0.321"]}
+PASS  B-33 mAP, NDS and the AP of every class did not move (they use every score in the file)  — ["0.434","0.723 over the 6 classes labelled here"]
+PASS  B-34 frame 19 at 0.10: 0 missed · 73 false alarms · 50 found  — Frame 19 0 73 50 44
+PASS  B-35 MATCH WITHIN 0.5 m, frame 19: 8 missed · 7 false alarms · 42 found (counted in the script); conditions say "centre < 0.5 m"  — Frame 19 8 7 42 23 | megvii_val.json · 3D boxes · score ≥ 0.30 · centre < 0.5 m
+PASS  B-36 a tighter distance finds fewer: recall is lower than at 2 m; mAP and NDS are the same  — ["76%","1,438 of 1,904 labels in 41 frames were found"]
+PASS  B-37 "Reset filters": 0.30 and 2 m again, the first numbers again  — {"slider":"0.3","match":["-0.5","-1","+2","-4"]}
+PASS  B-38 chip "pedestrian": only pedestrian rows; the scores say "all classes — not filtered" in amber and stay as they were  — This scene scene-0916 · all classes — not filtered
+PASS  B-39 scene-0103: Precision 85% Recall 78%, mAP 0.348, NDS 0.428 — the reference's  — 3D megvii_val.json This scene Precision 85% Recall 78% | 0.348 | 0.428
+PASS  B-40 scene list: recall per scene (the uploaded file's), "not in file" for the others  — SCENE DRIVE · DESCRIPTION FRAMES BOXES RECALL scene-0061 day 2018-07-24 · singapore-onenorth Parked truck, construction, intersection, turn left, following a van 39 4,699 not in file scene-0103 day 20
+PASS  B-41 a scene the file does not cover: "not in the file" in the bar, the list and the panel; no colours, no legend, no model boxes  — {"headline":"3D megvii_val.json This scene not in the file","head":"this scene is not in the file"}
+PASS  B-42 the menu is headed "Model to score"  — MODEL TO SCORE megvii_val.json 3D UPLOAD
+PASS  B-43 back on yolov8n: "Report yolov8n This scene Precision 77% Recall 68%", score 0.25, the IoU choice and Sample check; nothing of the 3D results in the scene  —  72 boxes Report yolov8n This scene Precision 77% Recall 68%
+PASS  B-44 the same canvas throughout; no new key in localStorage or sessionStorage  — {"local":[],"session":[]}
+PASS  B-45 no error in the browser console in the whole run  — []
+PASS  B-1280 one-line top bar (44 px) and filter bar (40 px), no sideways or page scroll  — {"header":44,"bar":40,"side":false,"page":false}
+PASS  B-1280 no cut text in the top bar, the list or the panel; the list title is one line  — {"header":[],"bar":[],"list":[],"details":[]}
+PASS  B-1280 3D view: the legend is inside the view (it may take two lines) and the name tag does not run into "Reset view"  — {"inside":true,"height":19,"tagClearOfReset":true,"view":648}
+PASS  B-1280 a found pair selected: its whole sentence is on screen, and the notes next to the scores wrap instead of being cut  — []
+PASS  B-1024 one-line top bar (44 px) and filter bar (40 px), no sideways or page scroll  — {"header":44,"bar":40,"side":false,"page":false}
+PASS  B-1024 no cut text in the top bar, the list or the panel; the list title is one line  — {"header":[],"bar":[],"list":[],"details":[]}
+PASS  B-1024 3D view: the legend is inside the view (it may take two lines) and the name tag does not run into "Reset view"  — {"inside":true,"height":36,"tagClearOfReset":true,"view":392}
+PASS  B-1024 a found pair selected: its whole sentence is on screen, and the notes next to the scores wrap instead of being cut  — []

@@ -1358,3 +1358,121 @@ worker the `File` (a handle — not the 214 MB), the worker posts back the 13,27
 손잡이) 함께 쓰지 않고 **복사해** 넘긴다. 페이지는 워커에게 `File`(손잡이일 뿐 214MB가 아니다)을 건네고, 워커는 남긴 박스
 13,279개를 돌려준다.
 -->
+
+## 3D Detection-Scoring Terms (2026-11-30 — F10 step B, scoring)
+
+Numbers below were measured on 2026-11-30 with the public Megvii result file on this app's four
+validation scenes (162 frames), by the app and by a reference calculation that agree.
+
+**Rule table (`ScoringRules`)** — Everything a benchmark decides, written down as DATA and handed
+to the scorer: which classes count, how far from the car each class is scored, how the distance
+between a label and a box is measured, the match distances, which labels are left out, which
+errors a class has. Like the rule sheet a referee is given before a match: the referee (the
+scorer in `lib/detection3d`) knows how to referee, not which league it is. The nuScenes sheet is
+`NUSCENES_DETECTION_RULES` in `lib/nuscenes/results/rules.ts` — the only place those values exist.
+
+**Outcome of a 3D result (found / missed / false alarm / not scored)** — What became of each box
+once the file was compared with the labels at ONE match distance and ONE minimum score. *Found*:
+a label that a model box matched (the pair is one row of the list). *Missed*: a scored label no
+counted model box matched. *False alarm*: a model box with no free label of its class within the
+distance. *Not scored*: a label or a model box the rules leave out before any matching (wrong
+kind of object, beyond its class range, no LiDAR or radar point, inside a bike rack) — it is
+neither right nor wrong, and it is in none of the numbers. In the 3D view the LINE says whose box
+it is (solid = label, dashed = model) and the COLOUR says the outcome.
+
+**Missed because of the minimum score** — A label can be missed although a model box sits right on
+it: the box scores below the Min score slider, so it does not count. The panel then says "a model
+box is within 2 m of it, but scores 0.22". Lower the slider and that label turns green. This is
+why precision and recall move with the slider and AP does not: AP already looked at every score.
+
+**NDS (nuScenes detection score)** — The benchmark's one combined number:
+`NDS = (5 × mAP + the five error scores) ÷ 10`, where an error score is `1 − error`, never below
+0. Half of it is "did it find the objects" (mAP), half is "how well do the found boxes fit"
+(position, size, heading, velocity, attribute). Megvii on the four scenes: mAP 0.601, errors
+0.304 / 0.314 / 0.252 / 0.313 / 0.385 → NDS **0.644**. On ONE scene it is lower (scene-0916:
+0.496), mostly because classes that do not occur there count as AP 0.
+
+**AVE and AAE (velocity and attribute error)** — The two true-positive errors the design had left
+out. AVE: the difference between the model's velocity and the label's, in m/s (x, y). A label has
+no velocity of its own in nuScenes — it is computed from where the same object is in the frame
+before and the frame after (position difference ÷ time difference), exactly as the devkit's
+`box_velocity` does; with no neighbour it is "unknown" and that pair is not measured. AAE: 1 if
+the model's attribute (`vehicle.moving`, `pedestrian.standing`, …) differs from the label's, 0 if
+it is the same; a label without an attribute is not measured. Traffic cones have neither;
+barriers have neither.
+
+**Official mAP and the mean over labelled classes** — Two means of the same per-class APs. The
+official one divides by all 10 classes and counts a class with no scored label as 0 (so it can be
+compared with the published leaderboard, which is computed on 150 scenes where every class
+occurs). The secondary one divides by the classes that do have labels here. scene-0916: 0.434 and
+0.723 (6 classes labelled). The screen shows the official one large, the other next to it, and
+names the classes that count as 0.
+
+**Reference calculation** — A second, independent program that computes the same numbers from the
+ORIGINAL dataset tables, sharing no code with the app (`docs/plan-feature/assets/F10/checks/
+reference_eval2.js`). If the app and the reference agree, a mistake would have to be made the
+same way twice. It is not the official tool; comparing with the devkit itself is a separate step.
+
+**Time slicing (cooperative scheduling)** — Doing a long calculation in short pieces and giving
+the page a turn in between, so the screen keeps redrawing. Like a cook who stirs one pot for a
+few seconds and then looks at the other pans, instead of standing at one pot for a minute. Here:
+the matching of a whole file (0.14 s) runs in 8 ms slices — a generator function that pauses
+after each class and distance, driven by `setTimeout`. Different from a Web Worker (a second
+thread): slicing stays on the page's thread and needs no copying of data.
+
+**Linear and sRGB colour (three.js)** — A colour written `#34d399` is an sRGB value: the numbers
+are spaced the way the eye sees brightness. The GPU calculates with LINEAR values (spaced the way
+light adds up). three.js converts a colour to linear when it is stored (in a material or in
+per-vertex colours) and back to sRGB when the picture is written to the screen. So the numbers in
+a geometry's colour attribute are not the hex code you typed — `#34d399` is stored as about
+(0.034, 0.651, 0.319). A check script that read them raw reported `#09a651` (Edge_F#10 Case 10).
+
+<!-- KO (move to a localized file)
+## 3D 탐지 채점 용어 (2026-11-30 — F10 단계 B, 채점)
+
+아래 숫자는 2026-11-30에 공개된 Megvii 결과 파일을 이 앱의 네 검증 장면(162프레임)에 견주어 잰 값이다. 앱과 참조 계산이 같은 값을 낸다.
+
+**규칙표 (`ScoringRules`)** — 벤치마크가 정하는 모든 것을 **데이터**로 적어 채점기에 건네는 것: 어떤 클래스를 세는가, 클래스마다 차에서 몇 m까지
+채점하는가, 라벨과 박스 사이의 거리를 어떻게 재는가, 짝짓는 거리, 어떤 라벨을 빼는가, 클래스마다 어떤 오차가 있는가. 경기 전에 심판이 받는
+규칙지와 같다: 심판(`lib/detection3d`의 채점기)은 심판 보는 법을 알 뿐, 어느 리그인지는 모른다. nuScenes의 규칙지는
+`lib/nuscenes/results/rules.ts`의 `NUSCENES_DETECTION_RULES`이고, 그 값은 거기에만 있다.
+
+**3D 결과의 판정 (found / missed / false alarm / not scored)** — 파일을 **짝짓는 거리 하나, 최소 점수 하나**로 라벨과 견준 뒤 박스마다 무엇이
+됐는가. *찾음*: 모델 박스가 짝지은 라벨(짝은 목록의 한 줄이다). *놓침*: 세는 모델 박스 가운데 아무것도 짝짓지 못한 라벨. *잘못 찾음*: 그 거리
+안에 같은 클래스의 남은 라벨이 없는 모델 박스. *채점 안 함*: 짝짓기 전에 규칙이 빼는 라벨이나 모델 박스(채점하지 않는 종류, 클래스의 거리 밖,
+LiDAR·레이더 점이 없음, 자전거 거치대 안). 맞지도 틀리지도 않았고 어떤 숫자에도 들어가지 않는다. 3D 화면에서 **선**이 누구의 박스인지(실선 =
+라벨, 점선 = 모델)를, **색**이 판정을 말한다.
+
+**최소 점수 때문에 놓침** — 모델 박스가 바로 위에 있는데도 라벨이 놓침일 수 있다: 그 박스의 점수가 Min score 슬라이더보다 낮아서 세지 않는
+것이다. 그때 패널이 "a model box is within 2 m of it, but scores 0.22"라고 적는다. 슬라이더를 내리면 그 라벨이 초록이 된다. 정밀도와 재현율은
+슬라이더를 따라 움직이고 AP는 움직이지 않는 까닭이 이것이다: AP는 이미 모든 점수를 다 보았다.
+
+**NDS (nuScenes detection score)** — 벤치마크의 합친 숫자 하나: `NDS = (5 × mAP + 오차 점수 다섯) ÷ 10`. 오차 점수는 `1 − 오차`이고 0 아래로
+내려가지 않는다. 절반은 "물체를 찾았는가"(mAP), 절반은 "찾은 박스가 얼마나 잘 맞는가"(위치, 크기, 방향, 속도, 속성)다. 네 장면의 Megvii:
+mAP 0.601, 오차 0.304 / 0.314 / 0.252 / 0.313 / 0.385 → NDS **0.644**. 장면 **하나**에서는 더 낮다(scene-0916: 0.496). 그 장면에 나오지 않는
+클래스가 AP 0으로 세어지는 것이 큰 이유다.
+
+**AVE와 AAE (속도 오차와 속성 오차)** — 설계가 뺐던 두 오차. AVE: 모델의 속도와 라벨의 속도의 차이(m/s, x와 y). nuScenes의 라벨에는 속도가
+적혀 있지 않다. 같은 물체가 앞 프레임과 뒤 프레임에서 어디 있는지로 계산한다(위치의 차 ÷ 시간의 차). devkit의 `box_velocity`와 똑같이. 이웃
+프레임이 없으면 "모름"이고 그 짝은 재지 않는다. AAE: 모델의 속성(`vehicle.moving`, `pedestrian.standing` 등)이 라벨과 다르면 1, 같으면 0.
+속성이 없는 라벨은 재지 않는다. 콘과 방호벽은 둘 다 재지 않는다.
+
+**공식 mAP와 라벨이 있는 클래스만의 평균** — 같은 클래스별 AP의 두 가지 평균. 공식 방식은 10개 클래스 전부로 나누고, 채점되는 라벨이 없는
+클래스를 0으로 센다(그래서 공개된 순위표와 견줄 수 있다. 순위표는 모든 클래스가 나오는 150개 장면으로 계산한다). 보조 숫자는 여기에 라벨이 있는
+클래스로만 나눈다. scene-0916: 0.434와 0.723(라벨이 있는 클래스 6개). 화면은 공식 숫자를 크게, 다른 하나를 옆에 보이고 0으로 세는 클래스의
+이름을 적는다.
+
+**참조 계산** — 같은 숫자를 데이터셋의 **원본 표**에서 계산하는, 앱과 코드를 나누지 않는 두 번째 프로그램
+(`docs/plan-feature/assets/F10/checks/reference_eval2.js`). 앱과 참조가 같으면, 틀리려면 같은 실수를 두 번 따로 해야 한다. 공식 도구는
+아니다: devkit 자체와 견주는 것은 별도의 일이다.
+
+**시간 쪼개기 (time slicing, 협력적 스케줄링)** — 긴 계산을 짧은 토막으로 나누고 사이사이에 페이지에게 차례를 주어, 화면이 계속 그려지게
+하는 것. 냄비 하나를 1분 내내 젓는 대신 몇 초 젓고 다른 팬을 살피는 요리사와 같다. 여기서는 파일 전체의 짝짓기(0.14초)를 8ms 토막으로
+돌린다: 클래스와 거리마다 멈추는 제너레이터 함수를 `setTimeout`이 이어 돌린다. [[Web Worker]](두 번째 스레드)와 다르다: 쪼개기는 페이지의
+스레드에 남아 있고 데이터를 복사해 넘길 일이 없다.
+
+**선형 색과 sRGB 색 (three.js)** — `#34d399`라고 쓴 색은 sRGB 값이다: 눈이 밝기를 느끼는 간격으로 매긴 숫자다. GPU는 **선형** 값(빛이 더해지는
+간격으로 매긴 숫자)으로 계산한다. three.js는 색을 저장할 때(머티리얼이나 꼭짓점 색에) 선형으로 바꾸고, 그림을 화면에 쓸 때 sRGB로 되돌린다.
+그래서 지오메트리의 색 속성에 든 숫자는 적어 넣은 16진수 코드가 아니다. `#34d399`는 약 (0.034, 0.651, 0.319)로 저장된다. 그 숫자를 그대로
+읽은 확인 스크립트가 `#09a651`이라고 알렸다(Edge_F#10 Case 10).
+-->

@@ -2741,7 +2741,7 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
   표시. 사용법 페이지는 건드리지 않았고 타임라인이 보이는 화면 전부에서 낡았다(인수인계 "순서 ㉡").
 -->
 
-## F10 — 3D detection results: upload and score 🚧 In progress (design approved; steps 0 and A done 2026-11-30)
+## F10 — 3D detection results: upload and score 🚧 In progress (design approved; steps 0, A and B done 2026-11-30)
 
 **Goal.** A result file written by a 3D detector outside this app (nuScenes detection format) is
 uploaded on screen; its 3D boxes are drawn in the 3D view together with the labels, and it is scored
@@ -2749,7 +2749,7 @@ against the labels by the nuScenes detection benchmark's rules. The shipped 2D e
 stays as it is. Design: `docs/plan-feature/F10_3d_detection_results.md` (its "승인 기록" lists what
 changed at approval). Mock-ups, measurements and scripts: `docs/plan-feature/assets/F10/`.
 
-**Steps.** 0 data ✅ · A reading and drawing ✅ · B scoring · C entrance and edge cases ·
+**Steps.** 0 data ✅ · A reading and drawing ✅ · B scoring ✅ · C entrance and edge cases ·
 D (undecided: the user said "later") remember the uploaded results in IndexedDB.
 
 **Decisions (user, 2026-11-30).**
@@ -2852,14 +2852,77 @@ about 47 min) is left for step C.
   `lib/`, what is left is connecting (the new branches, the menu's props, three handlers).
 - **Edge refs:** `docs/edgecases/Edge_F#10.md` (7 cases, 7 recorded and not fixed).
 
+### Step B — scoring ✅ (2026-11-30; shown to the user: "좋다". The official tool is not installed — the user's decision)
+- [x] **The scorer (pure, `lib/detection3d/`, knows no dataset).** `rules.ts` (the rule table it
+      is handed), `quat.ts`, `prepare.ts` (what is left out before matching), `match.ts`
+      (centre-distance matching, every class at every distance; also as a generator),
+      `metrics.ts` (AP, mAP, the five true-positive errors, the combined score), `outcomes.ts`
+      (found / missed / false alarm at one distance and one minimum score), `rows.ts` (the list
+      and one sentence per row).
+- [x] **The nuScenes side (`lib/nuscenes/results/`).** `rules.ts` — `NUSCENES_DETECTION_RULES`,
+      the only place the benchmark's values exist; `scoring-input.ts` — `scoringFramesOf` (labels
+      back to the global frame, the car at LiDAR time, LiDAR + radar points, label velocity from
+      the neighbouring frames, racks as regions); `photo.ts` — the selected model box in the photo.
+- [x] **`useDetectionScoring`** connects them: matching once per file in 8 ms slices, scores per
+      file and per scene, counts re-read on every slider step.
+- [x] **Screen.** Labels solid and model boxes dashed, both in outcome colours; the list is the
+      frame's RESULTS (missed → false alarms → found → not scored, "Show only" chips); a found
+      label and its model box are one row and one selection; `MATCH WITHIN 0.5 | 1 | 2 | 4 m`;
+      the panel (selected result and its one sentence, conditions line, precision / recall / mAP /
+      NDS with the counts behind them, the frame's counts, AP and errors per class, one row per
+      scene, the file's facts); top bar `3D <file> This scene Precision NN% Recall NN%`; timeline
+      = labels missed per frame; scene list = recall per scene; the selected model box projected
+      into the photo, the camera going to one that sees it.
+- [x] `ModelBoxList` (step A's list of model boxes) is deleted; `ResultList3D` replaces it.
+
+**Done when (design doc, step B) — production build, `assets/F10/checks/b.js` 54 / 54:**
+- **The app's numbers equal the reference calculation** (`reference_eval2.js`: the original
+  nuScenes tables, no code shared with the app), Megvii file, four validation scenes: labels
+  scored 4,831 (left out: class 114, range 1,740, no points 536), boxes scored 10,960 (range
+  2,293, rack 26); at 2 m / 0.30 **found 3,607 · missed 1,224 · false alarms 649**; mAP **0.601**
+  (0.668 over the 9 labelled classes); ATE 0.304 · ASE 0.314 · AOE 0.252 · AVE 0.313 · AAE 0.385;
+  NDS **0.644**; AP of every class to three decimals. Also per scene (scene-0916: precision 85 %,
+  recall 81 %, mAP 0.434 / 0.723 over 6 classes, NDS 0.496), at 0.10, and for the shipped
+  synthetic file (found 3,446 · missed 1,385 · false alarms 392, mAP 0.618, NDS 0.619).
+- **649, not the design's 625**: the design-phase reference dropped the false alarms of classes
+  with no label (24 boxes). Edge_F#10 Case 8.
+- One frame (scene-0916, frame 19) counted a third way, in the check script: 43 found · 7 missed
+  · 6 false alarms · 23 not scored — list, chips, panel and the colours in the 3D scene agree.
+- MIN SCORE and MATCH WITHIN move the counts; mAP, NDS and every AP do not.
+- The 214 MB file: on screen WITH scores in 1.1 s, longest gap between two frames 17 ms.
+- Draw calls +1 with the scored boxes, +2 with one selected; without results 41 / 42 as before.
+- Back on `yolov8n`: `Report yolov8n This scene Precision 77% Recall 68%`, score 0.25, IoU choice
+  and Sample check; no new key in `localStorage` / `sessionStorage`; no export or stored format changed.
+- 1536×700, 1280×720, 1024×768: one-line bars, no sideways scroll, no cut text (incl. the new
+  check for text clipped by height, Edge_F#10 Case 11).
+- **Not done, by the user's decision:** the design's optional second proof — the same numbers from
+  nuscenes-devkit on `mini_val` (81 frames). Its newest version pins `numpy < 2`, which has no
+  wheel for this machine's Python 3.13, so it would likely not run; the user: "안돌확률이 높으면 우선
+  재지말자". The devkit only recomputes scores — it plays no part in reading an uploaded file.
+
+**Tests.** 1,560 pass (75 new: scorer 41, rows 11, nuScenes rules / label velocity / scoring input
+/ the synthetic file's numbers 20, model box in the photo 3). Type errors 0, lint errors 0 (19
+warnings as before). Real app: `b.js` 54 / 54; `a.js` 82 / 82 after 30 of its items were rewritten
+for the scored screen; regression of the folders whose screens were touched — 17 scripts, 733 / 733 (F10 step
+0, F7.5, fix-usage-2, F9, COCO hidden). The full regression (about 47 min) is step C.
+
+**Decisions made while building (not in the design).**
+- **Counts are read off the all-score matching**, never matched again per slider step; a label
+  held by a box below the minimum score is "missed", and the panel says which box and its score.
+- **The matching runs on the page's thread in 8 ms slices**, not in the Worker (Edge_F#10 Case 9).
+- **A false alarm of a class with no label counts** (Case 8).
+- **The class chips never narrow the scores** — the panel says `all classes — not filtered`.
+- `page.tsx` 2,845 → 2,957 lines: the derivations are in `useDetectionScoring` and `lib/`.
+- **Edge refs:** `docs/edgecases/Edge_F#10.md` Cases 8 – 14 and "Not fixed, recorded (step B)".
+
 <!-- KO (move to a localized file)
-## F10 — 3D 탐지 결과 올리기와 채점 🚧 진행 중 (설계 승인, 단계 0과 A 완료 2026-11-30)
+## F10 — 3D 탐지 결과 올리기와 채점 🚧 진행 중 (설계 승인, 단계 0 · A · B 완료 2026-11-30)
 
 **목표.** 앱 밖의 3D 탐지 모델이 쓴 결과 파일(nuScenes 탐지 형식)을 화면에서 올리면, 그 3D 박스가 3D 화면에 라벨과 함께 그려지고
 nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평가(YOLO)는 그대로다. 설계: `docs/plan-feature/F10_3d_detection_results.md`
 (맨 위의 "승인 기록"에 승인 때 달라진 것). 시안, 측정, 스크립트: `docs/plan-feature/assets/F10/`.
 
-**단계.** 0 데이터 ✅ · A 읽기와 보기 ✅ · B 채점 · C 입구와 경계 · D(정해지지 않음: 사용자가 "나중에 보자") 올린 결과를 IndexedDB에 기억하기.
+**단계.** 0 데이터 ✅ · A 읽기와 보기 ✅ · B 채점 ✅ · C 입구와 경계 · D(정해지지 않음: 사용자가 "나중에 보자") 올린 결과를 IndexedDB에 기억하기.
 
 **정한 것 (사용자, 2026-11-30).**
 - 형식: nuScenes 탐지 결과 파일 그대로, 그것 하나. 채점기는 형식을 모른다(읽는 함수를 나중에 더할 수 있다). 형식을 고르는 틀은 지금 만들지 않는다.
@@ -2923,6 +2986,53 @@ nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평�
 - **받아들여진 파일은 바로 쓰인다.** 거절된 파일은 메뉴에 보인다. 확인 창은 단계 C다.
 - `page.tsx`가 2,627 → 2,845줄이 됐다: 계산은 `useModelBoxesOnScreen`과 `lib/`에 있고, 남은 것은 연결이다(새 갈림, 메뉴의 prop, 핸들러 셋).
 - **엣지:** `docs/edgecases/Edge_F#10.md`(사례 7, 고치지 않고 적어 둔 것 7).
+
+### 단계 B — 채점 ✅ (2026-11-30. 사용자에게 보였다: "좋다". 공식 도구는 설치하지 않는다 — 사용자의 결정)
+- [x] **채점기(순수 함수, `lib/detection3d/`, 데이터셋을 모른다).** `rules.ts`(건네받는 규칙표), `quat.ts`, `prepare.ts`(짝짓기 전에 빼는 것),
+      `match.ts`(중심 거리 짝짓기, 모든 클래스의 모든 거리. 제너레이터로도), `metrics.ts`(AP, mAP, 맞은 짝의 오차 다섯, 합친 점수),
+      `outcomes.ts`(거리 하나와 최소 점수 하나에서의 찾음 / 놓침 / 잘못 찾음), `rows.ts`(목록과 줄마다 한 문장).
+- [x] **nuScenes 쪽(`lib/nuscenes/results/`).** `rules.ts`: `NUSCENES_DETECTION_RULES`. 벤치마크의 값이 있는 유일한 곳. `scoring-input.ts`:
+      `scoringFramesOf`(라벨을 전역 좌표로, LiDAR 순간의 차, LiDAR + 레이더 점, 이웃 프레임으로 구한 라벨의 속도, 거치대는 구역).
+      `photo.ts`: 사진 위의 고른 모델 박스.
+- [x] **`useDetectionScoring`**이 둘을 잇는다: 짝짓기는 파일마다 한 번 8ms 토막으로, 점수는 파일·장면마다, 수는 슬라이더를 움직일 때마다 다시 읽는다.
+- [x] **화면.** 라벨은 실선, 모델 박스는 점선, 색은 둘 다 결과 색. 목록은 프레임의 **결과**(놓침 → 잘못 찾음 → 찾음 → 채점 안 함, "Show only"
+      칩). 찾은 라벨과 그 모델 박스는 한 줄이고 한 선택이다. `MATCH WITHIN 0.5 | 1 | 2 | 4 m`. 패널(고른 결과와 한 문장, 조건 줄, 정밀도 /
+      재현율 / mAP / NDS와 그 뒤의 수, 프레임의 수, 클래스별 AP와 오차, 장면마다 한 줄, 파일의 사실). 맨 위 줄
+      `3D <파일> This scene Precision NN% Recall NN%`. 타임라인은 프레임마다 놓친 라벨 수, 장면 목록은 장면별 재현율. 고른 모델 박스를 사진에
+      투영하고 카메라가 그것이 보이는 쪽으로 간다.
+- [x] `ModelBoxList`(단계 A의 모델 박스 목록)를 지웠다. `ResultList3D`가 대신한다.
+
+**끝났다는 증거(설계 문서, 단계 B) — 배포용 빌드, `assets/F10/checks/b.js` 54 / 54:**
+- **앱의 숫자가 참조 계산과 같다**(`reference_eval2.js`: nuScenes의 원본 표를 읽고 앱과 코드를 나누지 않는다). Megvii 파일, 네 검증 장면:
+  채점된 라벨 4,831개(뺀 것: 클래스 114, 거리 1,740, 점 없음 536), 채점된 박스 10,960개(거리 2,293, 거치대 26). 2m / 0.30에서
+  **찾음 3,607 · 놓침 1,224 · 잘못 찾음 649**. mAP **0.601**(라벨이 있는 9개 클래스로는 0.668). ATE 0.304 · ASE 0.314 · AOE 0.252 ·
+  AVE 0.313 · AAE 0.385. NDS **0.644**. 클래스별 AP가 소수 셋째 자리까지. 장면별로도(scene-0916: 정밀도 85%, 재현율 81%, mAP 0.434 /
+  6개 클래스로 0.723, NDS 0.496), 0.10에서도, 실려 있는 연습용 파일로도(찾음 3,446 · 놓침 1,385 · 잘못 찾음 392, mAP 0.618, NDS 0.619).
+- **설계의 625가 아니라 649**: 설계 단계의 참조 계산이 라벨이 없는 클래스의 잘못 찾음(박스 24개)을 뺐다. Edge_F#10 Case 8.
+- 한 프레임(scene-0916의 19번)을 확인 스크립트에서 세 번째 방법으로 셌다: 찾음 43 · 놓침 7 · 잘못 찾음 6 · 채점 안 함 23. 목록, 칩, 패널,
+  3D 장면의 색이 모두 같다.
+- MIN SCORE와 MATCH WITHIN은 수를 움직이고 mAP, NDS, 클래스별 AP는 움직이지 않는다.
+- 214MB 파일: 점수까지 1.1초에 화면에 나오고, 화면 사이의 가장 긴 간격은 17ms.
+- 그리기 호출: 채점된 박스가 있으면 +1, 하나를 고르면 +2. 결과가 없으면 41 / 42 그대로.
+- `yolov8n`으로 돌아가면 `Report yolov8n This scene Precision 77% Recall 68%`, 점수 0.25, IoU 고르기와 Sample check. `localStorage` /
+  `sessionStorage`에 새 키 없음. 내보내기 형식과 저장 형식은 바뀌지 않았다.
+- 1536×700, 1280×720, 1024×768: 줄들이 한 줄, 가로 스크롤 없음, 잘린 글자 없음(높이로 잘리는 글자를 보는 새 검사 포함. Edge_F#10 Case 11).
+- **하지 않은 것(사용자의 결정):** 설계의 두 번째(선택) 증거. `mini_val`(81프레임)에서 nuscenes-devkit이 내는 숫자와 같은가. 최신판이
+  `numpy < 2`를 요구하는데 그 numpy는 이 기계의 Python 3.13용 설치 파일이 없어 돌지 않을 가능성이 크다. 사용자: "안돌확률이 높으면 우선
+  재지말자". devkit은 점수를 다시 계산해 볼 뿐이고, 올린 파일을 읽는 일과는 관계가 없다.
+
+**테스트.** 1,560개 통과(새 75개: 채점기 41, 줄 11, nuScenes 규칙·라벨의 속도·채점 입력·연습용 파일의 숫자 20, 사진 위의 모델 박스 3). 타입
+오류 0, 린트 오류 0(경고 19개 그대로). 실제 앱: `b.js` 54 / 54. `a.js`는 30항목을 채점된 화면에 맞게 다시 쓴 뒤 82 / 82. 건드린 화면을
+지나는 폴더의 회귀 — 17 scripts, 733 / 733 (F10 step 0, F7.5, fix-usage-2, F9, COCO hidden). 전체 회귀(약 47분)는 단계 C다.
+
+**만들면서 정한 것(설계에 없던 것).**
+- **수는 모든 점수의 짝짓기에서 읽는다.** 슬라이더를 움직일 때마다 다시 짝짓지 않는다. 최소 점수 아래의 박스가 잡고 있는 라벨은 "놓침"이고,
+  패널이 어느 박스이고 점수가 몇인지 말한다.
+- **짝짓기는 Worker가 아니라 페이지의 스레드에서 8ms 토막으로 돈다**(Edge_F#10 Case 9).
+- **라벨이 없는 클래스의 잘못 찾음도 센다**(Case 8).
+- **클래스 칩은 점수를 좁히지 않는다.** 패널이 `all classes — not filtered`라고 적는다.
+- `page.tsx` 2,845 → 2,957줄: 계산은 `useDetectionScoring`과 `lib/`에 있다.
+- **엣지:** `docs/edgecases/Edge_F#10.md`의 Case 8 ~ 14와 "고치지 않고 적어 둔 것 (단계 B)".
 -->
 
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet

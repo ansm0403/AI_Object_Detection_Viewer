@@ -25,7 +25,7 @@
 <body>
 <header>
   <h1>F10 — 3D 탐지 결과 올리기 · 시안 (2026-11-30 14:00 KST, 실제 앱 위에 그림)</h1>
-  <div class="hint">← → 로 넘긴다. 점선 버튼 = 시안, 회색 실선 버튼 = 만들기 전의 화면, <b style="color:#6ee7b7">초록 실선 버튼 = 만든 뒤의 실제 화면</b>(단계 A, 2026-11-30 15:30 KST. 확인 82 / 82: 2026-11-30_stepA/a.txt), ★ = 추천. 그림은 1:1 크기다.
+  <div class="hint">← → 로 넘긴다. 점선 버튼 = 시안, 회색 실선 버튼 = 만들기 전의 화면, <b style="color:#6ee7b7">초록 실선 버튼 = 만든 뒤의 실제 화면</b>(단계 A, 2026-11-30 15:30 KST. 확인 82 / 82: 2026-11-30_stepA/a.txt. 단계 B, 2026-11-30 17:30 KST. 확인 54 / 54: 2026-11-30_stepB/b.txt. 단계 A의 그림은 그때의 화면이다: 목록과 패널은 단계 B에서 바뀌었다), ★ = 추천. 그림은 1:1 크기다.
     3D의 모델 박스와 채점 결과는 실제 Megvii 결과 파일(scene-0916, 19번 프레임, 점수 0.30 이상, 2m)로 계산해 그렸다. 타임라인의 막대는 지금 화면(YOLO)의 것 그대로다.</div>
   <div class="groups" id="groups"></div>
 </header>
@@ -64,6 +64,15 @@ const SCREENS = [
   { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '1280×720', f: 'a_10_selected_1280.jpg', n: '맨 위 줄 한 줄(44px), 필터 줄 한 줄(40px), 가로 스크롤 없음, 잘린 글자 없음.' },
   { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '★ 1024×768 (가장 좁은 폭)', f: 'a_10_selected_1024.jpg', n: '맨 위 줄과 필터 줄이 한 줄이고 가로 스크롤이 없다. 3D 화면은 392px: 이름표와 범례가 안에 들고 `Reset view`와 겹치지 않는다. 클래스 칩 10개는 지금처럼 옆으로 밀어 본다(여섯 개가 보인다).' },
   { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '1024×768 — 메뉴', f: 'a_11_menu_1024.jpg', n: '메뉴(330px)가 화면 안에 든다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '★ megvii_val.json을 올리면 채점된다', f: 'b_01_scored_frame19_1536.jpg', n: '공개된 실제 파일(214MB)을 그대로 올렸다. 점수까지 1.1초, 그동안 화면 간격은 최대 17ms. 3D 화면: 실선 = 라벨, 점선 = 모델 박스, 색 = 결과(초록 찾음 / 장미 놓침 / 호박 잘못 찾음 / 회색 채점 안 함). 목록은 이 프레임의 결과 79개: 놓침 7, 잘못 찾음 6, 찾음 43, 채점 안 함 23. 맨 위 줄 `This scene Precision 85% Recall 81%`. 패널의 숫자는 참조 계산과 같다(1,534 of 1,799 / 1,534 of 1,904, mAP 0.434, 라벨이 있는 6개 클래스로는 0.723).' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '잘못 찾음을 고르면', f: 'b_02_false_alarm_selected_1536.jpg', n: '목록의 `pedestrian 35 m 0.53 model` 줄. 패널이 이유를 한 문장으로 말한다: 2m 안에 같은 클래스의 남은 라벨이 없고, 가장 가까운 것은 19.6m. 3D 화면에서 그 박스가 흰 점선이 되고, 사진은 그 박스가 보이는 카메라(CAM_BACK_RIGHT)로 가서 3D 박스를 투영해 그린다. 사진에서 그 박스는 건물의 기둥 위에 그려진다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '찾은 짝을 고르면 (한 줄 = 라벨 + 모델 박스)', f: 'b_03_found_pair_selected_1536.jpg', n: '찾은 라벨과 그것을 찾은 모델 박스는 한 줄이고 한 선택이다. 두 박스가 함께 흰색이 된다(실선과 점선). 패널: 모델 박스의 점수 0.93, 중심 거리 0.07m(한도 2m), 크기 1 − IoU 0.12, 방향 0.00rad, 속도 0.0m/s, 속성 맞음. 문장은 세 줄까지 쓴다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: 'Show only — 잘못 찾음만', f: 'b_04_show_only_false_alarms_1536.jpg', n: '목록의 칩으로 결과의 종류를 좁힌다. 목록에 6줄, 3D 화면의 모델 박스도 그 6개만. 라벨은 그대로 남고 숫자는 움직이지 않는다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: 'MATCH WITHIN 0.5 m', f: 'b_05_match_within_half_metre_1536.jpg', n: '짝짓는 거리를 2m에서 0.5m로 좁혔다. 이 프레임: 놓침 7 → 8, 잘못 찾음 6 → 7, 찾음 43 → 42. 장면의 재현율 81% → 76%. mAP와 NDS는 그대로다(네 거리를 다 쓰는 숫자다). 조건 줄이 `centre < 0.5 m`로 바뀐다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '1280×720', f: 'b_06_false_alarm_selected_1280.jpg', n: '맨 위 줄 한 줄(44px), 필터 줄 한 줄(40px), 가로 스크롤 없음.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '★ 1024×768 (가장 좁은 폭)', f: 'b_06_false_alarm_selected_1024.jpg', n: '범례가 두 줄이 되어 3D 화면 안에 든다. 패널의 설명은 잘리지 않고 줄바꿈된다(처음에는 `…matched a…`처럼 잘렸다. 캡처에서 눈으로 찾아 고쳤다).' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '1024×768 — 찾은 짝', f: 'b_07_found_pair_selected_1024.jpg', n: '가장 긴 문장(측정값 다섯)이 세 줄에 다 들어간다. 오차 다섯(ATE … AAE)도 두 줄로 다 보인다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '1280×720 — 찾은 짝', f: 'b_07_found_pair_selected_1280.jpg', n: '같은 선택을 1280에서.' },
   { g: '패널', t: '1536×900 — 패널의 아래쪽(AP 표, 장면 표)', f: 'E_1536x900_selected.jpg', n: '세로가 넉넉한 창에서 본 패널: 이 장면의 정밀도·재현율·mAP, 프레임의 수, 클래스별 AP·위치 오차·라벨 수, 파일이 다루는 장면(val / train 표시, 파일에 없는 장면은 `not in file`).\n1536×700에서는 패널이 232px라 AP 표는 스크롤해야 보인다(대가).' },
 ];
 const groups = document.getElementById('groups');
@@ -76,7 +85,7 @@ for (const [g, list] of byGroup) {
   groups.appendChild(el);
 }
 // Opens on the result of the step that was built last (the real file, uploaded).
-let at = Math.max(0, SCREENS.findIndex((s) => s.result && s.t.startsWith('★')));
+let at = Math.max(0, SCREENS.findIndex((s) => s.result && s.g.startsWith('단계 B') && s.t.startsWith('★')));
 function show(i) {
   at = (i + SCREENS.length) % SCREENS.length;
   const s = SCREENS[at];

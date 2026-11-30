@@ -60,7 +60,7 @@ const READ_MODEL = () => {
     if (o.name === 'model-boxes-highlight') highlight = o;
     if (o.isInstancedMesh) pick = o;
   });
-  const read = (o) => (o ? { positions: Array.from(o.geometry.attributes.position.array), colors: Array.from(o.geometry.attributes.color.array).slice(0, 3), visible: o.visible } : null);
+  const read = (o) => (o ? { positions: Array.from(o.geometry.attributes.position.array), colors: Array.from(o.geometry.attributes.color.array).slice(0, 3), allColors: Array.from(o.geometry.attributes.color.array), visible: o.visible } : null);
   return { wires: read(wires), highlight: read(highlight), objects: named, pick: pick ? { count: pick.count, visible: pick.visible } : null };
 };
 /** Solid label wires in the scene (one LineSegments each), by colour. */
@@ -118,19 +118,29 @@ const READ_UI = () => {
       width: Math.round(menuRect.width),
     } : null,
     count: clean(q('[data-part="model-box-count"]')),
-    bar: bar ? { text: clean(bar), height: Math.round(bar.getBoundingClientRect().height), chips: [...bar.querySelectorAll('button[aria-pressed]')].map((b) => `${b.getAttribute('aria-pressed') === 'true' ? '+' : '-'}${b.getAttribute('aria-label')}`) } : null,
+    bar: bar ? { text: clean(bar), height: Math.round(bar.getBoundingClientRect().height), chips: [...bar.querySelectorAll('button[aria-pressed]')].filter((b) => !b.closest('[aria-label="Match within (metres)"]')).map((b) => `${b.getAttribute('aria-pressed') === 'true' ? '+' : '-'}${b.getAttribute('aria-label')}`) } : null,
     slider: slider ? { min: slider.min, value: slider.value, shown: clean(slider.nextElementSibling) } : null,
     listTitle: list ? clean(list.querySelector('h2')) : null,
     listHeadHeight: list && list.querySelector('h2') ? Math.round(list.querySelector('h2').parentElement.getBoundingClientRect().height) : null,
-    rows: rows.map((li) => ({ text: clean(li), id: li.querySelector('span.font-mono') ? li.querySelector('span.font-mono').getAttribute('title') : null, selected: li.getAttribute('data-selected') === 'true' })),
+    rows: rows.map((li) => ({ text: clean(li), kind: li.getAttribute('data-kind'), id: li.querySelector('span.font-mono') ? li.querySelector('span.font-mono').getAttribute('title') : null, selected: li.getAttribute('data-selected') === 'true' })),
+    kinds: list ? [...list.querySelectorAll('[aria-label="Outcomes to show"] button')].map((b) => `${b.getAttribute('aria-pressed') === 'true' ? '+' : '-'}${b.getAttribute('aria-label')}`) : [],
+    match: (() => { const g = q('[aria-label="Match within (metres)"]'); return g ? [...g.querySelectorAll('button')].map((b) => `${b.getAttribute('aria-pressed') === 'true' ? '+' : '-'}${b.innerText.trim()}`) : null; })(),
     listEmpty: list && rows.length === 0 ? clean(list.querySelector('p')) : null,
     listFoot: list ? clean([...list.querySelectorAll('p')].pop()) : null,
     panelTitle: details ? clean(details.querySelector('h2')) : null,
     panelHead: details ? clean(details.querySelector('h2 + span')) : null,
-    selected: clean(q('[data-part="selected-model-box"]')),
+    selected: clean(q('[data-part="selected-result-3d"]')),
+    selectedDetail: q('[data-part="selected-result-3d"]') ? clean(q('[data-part="selected-result-3d"]').nextElementSibling) : null,
+    headline: clean(q('[data-part="headline-3d"]')),
+    headlineTitle: q('[data-part="headline-3d"]') ? q('[data-part="headline-3d"]').getAttribute('title') : null,
+    scene: (() => { const s = q('[data-part="scene-scores"]'); if (!s) return null; const out = { scope: clean(s.querySelector('p')), scopeAmber: /amber/.test((s.querySelector('[data-part="score-scope"]') || {}).className || '') }; s.querySelectorAll('dl dt').forEach((dt) => { out[clean(dt)] = [clean(dt.nextElementSibling), clean(dt.nextElementSibling.nextElementSibling)]; }); return out; })(),
+    frameCounts: clean(q('[data-part="frame-counts"]')),
+    classRows: [...document.querySelectorAll('[data-part="class-table"] li')].map((li) => clean(li)),
+    unlabelled: clean(q('[data-part="unlabelled-classes"]')),
+    fileScores: clean(q('[data-part="file-scores"]')),
+    syntheticNote: clean(q('[data-part="synthetic-note"]')),
     conditions: details ? clean(details.querySelector('[aria-label="Conditions"]')) : null,
-    notScored: clean(q('[data-part="not-scored"]')),
-    file: details ? Object.fromEntries([...details.querySelectorAll('dl dt')].map((dt) => [clean(dt), `${clean(dt.nextElementSibling)} | ${clean(dt.nextElementSibling.nextElementSibling)}`])) : null,
+    file: details ? Object.fromEntries([...details.querySelectorAll('dl dt')].filter((dt) => !dt.closest('[data-part="scene-scores"]')).map((dt) => [clean(dt), `${clean(dt.nextElementSibling)} | ${clean(dt.nextElementSibling.nextElementSibling)}`])) : null,
     scenes: details ? [...details.querySelectorAll('[aria-label="Scenes in this file"] li')].map(clean) : [],
     tag3d: view ? clean(view.querySelector('span.absolute')) : null,
     legend3d: view ? clean(view.querySelector('.absolute.top-8')) : null,
@@ -181,7 +191,13 @@ const bind = (session) => {
     const vertex = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
     // The app writes the boxes in list order, each as 12 edges of dashes: walk them in that order.
     let at = 0; let worstCorner = 0; let worstOff = 0; let boxes = 0;
+    // the colour each box is drawn in (its first vertex), as "#rrggbb"
+    // Vertex colours are stored LINEAR (three.js colour management); the screen and the app's constants are sRGB.
+    const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+    const hex = (i) => `#${[0, 1, 2].map((k) => Math.round(toSrgb(got.allColors[i * 3 + k]) * 255).toString(16).padStart(2, '0')).join('')}`;
+    const colors = [];
     for (const box of expected) {
+      if (at < vertices) colors.push(hex(at));
       for (const [a, b] of EDGES) {
         const A = box.corners[a]; const B = box.corners[b];
         if (at >= vertices) return { ok: false, why: `ran out of vertices at box ${boxes}`, boxes };
@@ -198,7 +214,8 @@ const bind = (session) => {
       }
       boxes += 1;
     }
-    return { ok: at === vertices && worstCorner < 2e-3 && worstOff < 2e-3, boxes, vertices, used: at, worstCorner: Number(worstCorner.toExponential(2)), worstOff: Number(worstOff.toExponential(2)) };
+    const byColor = {}; for (const c of colors) byColor[c] = (byColor[c] || 0) + 1;
+    return { ok: at === vertices && worstCorner < 2e-3 && worstOff < 2e-3, boxes, vertices, used: at, worstCorner: Number(worstCorner.toExponential(2)), worstOff: Number(worstOff.toExponential(2)), byColor, colors };
   };
   const storageKeys = () => s.page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage).sort() }));
   return { ...s, ui, model, labels, project, chip, openMenu, menuItem, upload, setScore, classChip, compareWires, storageKeys };

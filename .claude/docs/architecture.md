@@ -2318,11 +2318,11 @@ frames (as the mode draws them)            page: `frames` = edits laid over in r
   타임라인 조작부 324px(전 264), 범례 칩 202 + 241px(1024px에서 접힌다).
 -->
 
-## 3D detection results (F10) — in progress; steps 0 (data) and A (read and draw) exist (2026-11-30)
+## 3D detection results (F10) — in progress; steps 0 (data), A (read and draw) and B (scoring) exist (2026-11-30)
 
-A result file is uploaded, read and DRAWN; it is **not scored yet** (step B) and the screen says
-so. Design: `docs/plan-feature/F10_3d_detection_results.md` (section 6; its "승인 기록" overrides
-the body). What follows first is step 0's data, then step A's structure.
+A result file is uploaded, read, drawn and — since step B — SCORED against the labels. Design: `docs/plan-feature/F10_3d_detection_results.md` (section 6; its "승인 기록" overrides
+the body). What follows first is step 0's data, then step A's structure, then step B's. (Step A's
+text below is kept as written: where it says "not scored" or names `ModelBoxList`, step B replaced it.)
 
 **Prepped format 1.4** (`scripts/prep_nuscenes.py`; every new field is optional, so 1.3 files still parse):
 
@@ -2428,14 +2428,100 @@ across a class-range limit).
 it in every state (also while the 2D predictions are loading or failed). The chip's TEXT is still
 `yolov8n` (the caret is an SVG), so the bar still reads `yolov8n This scene Precision 77% Recall 68%`.
 
-**Not there yet (steps B, C):** scoring, outcome colours, `MATCH WITHIN`, the selected model box in
-the photo, the confirm dialog (a file is used as soon as it is accepted; a rejected one is shown in
-the menu), `val` / `train` marks, `Download sample results`, README.
+### Step B — scoring (2026-11-30)
+
+The uploaded boxes are compared with the labels by the nuScenes detection benchmark's rules, and
+every pane shows the result. Two halves, kept apart on purpose:
+
+```
+lib/detection3d/        knows NO dataset — it is handed ONE rule table (ScoringRules) and frames
+   rules.ts     ScoringRules, ScoringLabel, ScoringFrame, centerGroundDistance
+   quat.ts      unitQuat · conjugate · rotateVec · yawOf · angleDiff · pointInBox
+   prepare.ts   prepareFrame       what the rules leave out BEFORE matching (class → range → points → region)
+   match.ts     matchClass · matchFrames · matchFramesInSteps (a generator: one class at one distance per step)
+   metrics.ts   interp · cumulativeMean · accumulate · averagePrecision · meanError · scoreMatching
+   outcomes.ts  frameOutcomes · countsByFrame · countOutcomes   (found / missed / false alarm at ONE distance and ONE minimum score)
+   rows.ts      resultRows · filterRows · countRows · rowOfSelection · describeRow   (the list, and one sentence per row)
+
+lib/nuscenes/results/   everything that IS nuScenes
+   rules.ts          NUSCENES_DETECTION_RULES (the table), NUSCENES_ERROR_NAMES (ATE … AAE), NUSCENES_COMBINED_SCORE = 'NDS'
+   scoring-input.ts  scoringFramesOf(scenes, results) — this app's frames in the scorer's terms; labelVelocity
+   photo.ts          frameWithModelBox — the selected model box as a projected 3D box in every camera that sees it
+```
+
+**The rule table (`ScoringRules`).** `classes` (ten), `classRange` (m, per class), `distance(label,
+box)` (centre distance over the ground), `matchThresholds` (0.5 / 1 / 2 / 4 m), `errorThreshold`
+(2 m: the errors are measured on the pairs matched within it), `minRecall` / `minPrecision` (0.1),
+`dropLabelsWithoutPoints`, `regionExcludedClasses` (bicycle, motorcycle — inside a bike rack),
+`errors` + `errorsNotScored` (cone: no heading / velocity / attribute; barrier: no velocity /
+attribute), `headingPeriod` (barrier: π), `meanApWeight` (5), `maxBoxesPerFrame` (500). The
+values were read from the devkit's `detection_cvpr_2019.json` and code; `scoring.test.ts` locks them.
+
+**What is computed when** (`components/detection-results/useDetectionScoring.ts`):
+
+| What | When | Cost (Megvii, 162 frames, Node) |
+|---|---|---|
+| `scoringFramesOf` — labels back to the global frame, the car's position at LiDAR time, points = LiDAR + radar, label velocity from the neighbouring frames, racks as regions | once per file | 25 ms |
+| the matching — every class at every distance, all frames | once per file, **in 8 ms slices** (`matchFramesInSteps` driven by `setTimeout`) | 140 ms |
+| `scoreMatching` — AP, mAP, the five errors, NDS, for the file and for the scene on screen | once per file / per scene | 21 ms |
+| `countsByFrame` — found / missed / false alarm | on every step of MIN SCORE or MATCH WITHIN | 0.9 ms |
+
+- The counts are READ OFF the all-score matching, not matched again: the benchmark matches in
+  score order, so the boxes at or above a score are a prefix of that order, and a box below it
+  that holds a label is reported as `missed { below }` ("a model box is within 2 m, but scores
+  0.22"). MIN SCORE and MATCH WITHIN therefore move the counts and the colours and never AP, mAP,
+  the errors or NDS — which use every score in the file and all four distances.
+- While the matching is not there yet the hook returns `null`: the bar says `scoring…`, the list
+  `Comparing the file with the labels…`. Done in one go on the page's thread it was a 0.2 s
+  standstill right after an upload; in slices the longest gap between two frames is 17 ms.
+- **mAP is the official one**: the mean over all ten classes, a class with no scored label counting
+  0. The mean over the labelled classes is shown next to it as the secondary number
+  (`meanApLabelled`, `labelledClasses`), and the panel names the classes that count as 0.
+- A FALSE ALARM of a class with no label in the scope is still a false alarm (24 such
+  `construction_vehicle` boxes at ≥ 0.30 in the four validation scenes): see Edge_F#10 Case 8.
+
+**One selection.** A found label and the model box that found it are ONE row whose id is the
+label's id; a false alarm or a model box the rules leave out is a row of its own with its `det3d:`
+id. `rowOfSelection` maps the single `selectedObjectId` (a label id or a model box id) to its row,
+so clicking either box of a pair in the 3D view selects the same row. `Viewer3D` gets
+`selectedId` (the label of the row) and `selectedModelBoxId` (its model box): both are highlighted.
+
+**The screen while `showing3D`.**
+- 3D view: labels solid, model boxes dashed, both in OUTCOME colours (`OUTCOME_COLOR` of
+  `lib/evaluation`: found green, missed rose, false alarm amber, not scored grey) — `boxColors =
+  scoring.labelColors`, `modelBoxes = scoring.viewBoxes`. Still one `LineSegments`: draw calls
+  74 → 75 → 76 as in step A. Legend `data-part="scored-legend"`.
+- List `ResultList3D`: missed → false alarms → found → not scored; "Show only" chips; J / K.
+- Filter bar: MIN SCORE, `MatchChoice` (`MATCH WITHIN 0.5 | 1 | 2 | 4 m`), the ten class chips
+  (they narrow the list and the view, never the scores — the panel then says `all classes — not
+  filtered` in amber).
+- Panel `DetectionResultsPanel`: the selected result and its one sentence (`describeRow`), the
+  conditions line (`file · 3D boxes · score ≥ … · centre < … m`), this scene's precision / recall
+  / mAP / NDS with the counts behind them, the frame's four counts, AP and errors per class, one
+  row per scene, the file's facts.
+- Top bar: `3D <file> This scene Precision NN% Recall NN%`; timeline: labels missed per frame;
+  scene list: recall per scene.
+- Photo: the labels as in Review, plus the SELECTED model box projected (`frameWithModelBox` →
+  `photoFrame`), and the camera goes to one that sees it.
+
+**Unchanged.** `lib/evaluation` and `predictions` (the 2D evaluation) are not touched, no store
+was added, nothing is written to `localStorage` / `sessionStorage`, no export or stored format
+changed. `Frame.timestamp?` is new in `lib/types` (the parser carries the prepped file's value;
+`labelVelocity` needs it).
+
+**Checked against** a reference calculation that shares no code with the app
+(`assets/F10/checks/reference_eval2.js`, reads the ORIGINAL nuScenes tables): labels and boxes
+kept, the counts at 0.30 and 0.10, AP per class, mAP, the five errors and NDS are equal for the
+file, for each scene and for the shipped synthetic file (`b.js`, `scoring.test.ts`). Not
+compared with the devkit itself: the user decided not to install it (2026-11-30).
+
+**Not there yet (step C):** the confirm dialog (a file is used as soon as it is accepted; a
+rejected one is shown in the menu), `val` / `train` marks, `Download sample results`, README.
 
 <!-- KO (move to a localized file)
-## 3D 탐지 결과 (F10) — 진행 중. 단계 0(데이터)과 A(읽기와 보기)가 있다 (2026-11-30)
+## 3D 탐지 결과 (F10) — 진행 중. 단계 0(데이터), A(읽기와 보기), B(채점)가 있다 (2026-11-30)
 
-결과 파일을 올리면 읽고 **그린다**. 아직 **채점하지 않으며**(단계 B) 화면이 그렇게 말한다. 설계: `docs/plan-feature/F10_3d_detection_results.md`
+결과 파일을 올리면 읽고 그리고, 단계 B부터 라벨과 견주어 **채점한다**(아래 단계 A의 글은 쓴 그대로 둔다: "채점하지 않는다"와 `ModelBoxList`는 단계 B가 바꿨다). 설계: `docs/plan-feature/F10_3d_detection_results.md`
 (6장. 맨 위의 "승인 기록"이 본문보다 우선한다). 아래는 먼저 단계 0의 데이터, 이어서 단계 A의 구조다.
 
 **준비된 형식 1.4**(`scripts/prep_nuscenes.py`. 새 필드는 모두 선택이라 1.3 파일도 읽힌다):
@@ -2485,8 +2571,48 @@ the menu), `val` / `train` marks, `Download sample results`, README.
   (새 키가 없는 것을 확인했다).
 - **맨 위 줄.** `EvaluationHeadline`이 이름 칩 자리에 `model?: ReactNode`를 받아 모든 상태에서 보인다(2D 예측이 로딩 중이거나 실패해도). 칩의
   **글자**는 그대로 `yolov8n`이다(세모는 SVG): 맨 위 줄은 여전히 `yolov8n This scene Precision 77% Recall 68%`로 읽힌다.
-- **아직 없는 것(단계 B, C).** 채점, 결과 색, `MATCH WITHIN`, 사진 위의 고른 모델 박스, 확인 창(지금은 받아들여지면 바로 쓰고, 거절된 파일은
-  메뉴에 보인다), `val` / `train` 표시, `Download sample results`, README.
+### 단계 B — 채점 (2026-11-30)
+
+올린 박스를 nuScenes 탐지 벤치마크의 규칙으로 라벨과 견주고, 모든 칸이 그 결과를 보인다. 일부러 둘로 나눠 두었다.
+
+- **`lib/detection3d/`는 데이터셋을 모른다.** 규칙표(`ScoringRules`) 하나와 프레임을 건네받는다. `rules.ts`(규칙표와 입력의 모양),
+  `quat.ts`(쿼터니언 계산), `prepare.ts`(짝짓기 전에 규칙이 빼는 것: 클래스 → 거리 → 점 → 구역), `match.ts`(짝짓기. `matchFramesInSteps`는
+  한 클래스의 한 거리마다 멈추는 제너레이터), `metrics.ts`(AP, mAP, 오차 다섯, 합친 점수), `outcomes.ts`(거리 하나와 최소 점수 하나에서의
+  찾음 / 놓침 / 잘못 찾음), `rows.ts`(목록의 줄과 줄마다 한 문장).
+- **`lib/nuscenes/results/`가 nuScenes인 것 전부다.** `rules.ts`(규칙표의 값, 오차의 이름 ATE … AAE, 합친 점수의 이름 `NDS`),
+  `scoring-input.ts`(`scoringFramesOf`: 앱의 프레임을 채점기의 말로. `labelVelocity`), `photo.ts`(`frameWithModelBox`: 고른 모델 박스를
+  그것이 보이는 카메라마다 투영한 3D 박스로).
+- **규칙표의 값**은 devkit의 `detection_cvpr_2019.json`과 코드에서 읽었고 `scoring.test.ts`가 잠근다: 클래스 10개, 클래스별 거리, 지면 위의
+  중심 거리, 짝짓는 거리 0.5 / 1 / 2 / 4m, 오차를 재는 거리 2m, 최소 재현율·정밀도 0.1, 점 0개인 라벨 빼기, 거치대 안의 자전거·오토바이
+  빼기, 클래스별로 재지 않는 오차(콘: 방향·속도·속성, 방호벽: 속도·속성), 방호벽의 방향 주기 π, mAP의 무게 5, 프레임당 박스 500개.
+- **언제 무엇을 계산하는가**(`useDetectionScoring`. Megvii 162프레임, Node에서 잰 값): `scoringFramesOf` 파일마다 한 번 25ms / 짝짓기
+  파일마다 한 번 140ms를 **8ms 토막으로**(`setTimeout`) / `scoreMatching` 파일·장면마다 21ms / `countsByFrame`은 MIN SCORE나 MATCH
+  WITHIN을 움직일 때마다 0.9ms.
+- **수는 모든 점수의 짝짓기에서 읽는다(다시 짝짓지 않는다).** 벤치마크가 점수 순으로 짝지으므로, 어떤 점수 이상의 박스는 그 순서의 앞부분이다.
+  그 점수 아래의 박스가 라벨을 잡고 있으면 `missed { below }`로 알린다("2m 안에 모델 박스가 있지만 점수가 0.22"). 그래서 MIN SCORE와
+  MATCH WITHIN은 수와 색만 움직이고 AP, mAP, 오차, NDS는 움직이지 않는다(이것들은 파일의 모든 점수와 네 거리를 다 쓴다).
+- 짝짓기가 끝나기 전에는 훅이 `null`을 돌려준다: 맨 위 줄 `scoring…`, 목록 `Comparing the file with the labels…`. 한 번에 하면 올린 직후
+  화면이 0.2초 멈췄고, 토막으로 나누니 화면 사이의 가장 긴 간격이 17ms다.
+- **mAP는 공식 방식이다**: 10개 클래스 전체의 평균, 채점되는 라벨이 없는 클래스는 0. 라벨이 있는 클래스만의 평균은 옆에 보조 숫자로 두고,
+  0으로 세는 클래스의 이름을 패널이 적는다.
+- 라벨이 없는 클래스의 잘못 찾음도 잘못 찾음이다(네 검증 장면에서 0.30 이상의 `construction_vehicle` 박스 24개): Edge_F#10 Case 8.
+- **선택은 하나.** 찾은 라벨과 그것을 찾은 모델 박스는 **한 줄**이고 그 줄의 ID는 라벨의 ID다. 잘못 찾음과 규칙이 뺀 모델 박스는 `det3d:` ID를
+  가진 자기 줄이다. `rowOfSelection`이 `selectedObjectId` 하나(라벨 ID든 모델 박스 ID든)를 줄로 바꾸므로 3D 화면에서 짝의 어느 박스를 눌러도
+  같은 줄이 골라진다. `Viewer3D`는 `selectedId`(줄의 라벨)와 `selectedModelBoxId`(줄의 모델 박스)를 받아 둘 다 강조한다.
+- **화면(`showing3D`일 때).** 3D 화면: 라벨은 실선, 모델 박스는 점선, 색은 둘 다 결과 색(찾음 초록, 놓침 장미, 잘못 찾음 호박, 채점 안 함
+  회색). 여전히 `LineSegments` 하나라 그리기 호출은 단계 A처럼 74 → 75 → 76. 목록 `ResultList3D`: 놓침 → 잘못 찾음 → 찾음 → 채점 안 함,
+  "Show only" 칩, J / K. 필터 줄: MIN SCORE, `MATCH WITHIN 0.5 | 1 | 2 | 4 m`, 클래스 칩 10개(목록과 화면만 좁히고 점수는 좁히지 않는다.
+  그때 패널이 호박색으로 `all classes — not filtered`라고 적는다). 패널: 고른 결과와 한 문장, 조건 줄, 이 장면의 정밀도 / 재현율 / mAP /
+  NDS와 그 뒤의 수, 프레임의 네 수, 클래스별 AP와 오차, 장면마다 한 줄, 파일의 사실. 맨 위 줄 `3D <파일> This scene Precision NN% Recall NN%`,
+  타임라인은 프레임마다 놓친 라벨 수, 장면 목록은 장면별 재현율. 사진: Review처럼 라벨, 그리고 **고른** 모델 박스의 투영(카메라가 그것이
+  보이는 쪽으로 간다).
+- **그대로인 것.** `lib/evaluation`과 `predictions`(2D 평가)는 건드리지 않았다. 스토어를 더하지 않았고 `localStorage` / `sessionStorage`에
+  쓰지 않으며, 내보내기 형식과 저장 형식이 바뀌지 않았다. `lib/types`의 `Frame.timestamp?`가 새로 생겼다(`labelVelocity`가 쓴다).
+- **대조한 것.** 앱과 코드를 나누지 않는 참조 계산(`assets/F10/checks/reference_eval2.js`. nuScenes의 **원본 표**를 읽는다)과 남긴 라벨·박스의
+  수, 0.30과 0.10에서의 수, 클래스별 AP, mAP, 오차 다섯, NDS가 파일 전체·장면별·실려 있는 연습용 파일에서 같다(`b.js`, `scoring.test.ts`).
+  devkit 자체와는 대조하지 않았다: 사용자가 설치하지 않기로 했다(2026-11-30).
+- **아직 없는 것(단계 C).** 확인 창(지금은 받아들여지면 바로 쓰고, 거절된 파일은 메뉴에 보인다), `val` / `train` 표시,
+  `Download sample results`, README.
 -->
 
 ## Separation of Concerns
