@@ -1125,3 +1125,411 @@ nothing is predicted.
 **Past / future part of a path (지나온 길 / 갈 길)** — 길을 지금 프레임에서 나눈 것. 앞의 프레임은 밝게, 뒤의 프레임은 흐리게.
 "갈 길"은 "녹화의 뒤쪽 프레임"이라는 뜻일 뿐이다. 장면 전체가 이미 녹화돼 있고, 예측한 것은 없다.
 -->
+
+## Dataset-Split Terms (2026-11-30 — needed by F10, 3D detection results)
+
+**Train / validation / test split** — A dataset is cut into three parts before any model is
+trained, and each part has one job. Think of a school year: the **training set** is the workbook
+(problems WITH answers, studied over and over), the **validation set** is the mock exam (answers
+exist, but the student never studied these problems — the teacher uses it to see how the student
+is doing), the **test set** is the real exam (the answers are kept by the examiner).
+- nuScenes: train 700 scenes, validation 150 scenes (confirmed from the devkit's `splits.py`, see
+  `F7_scene_exploration.md` 13.2); test 150 scenes whose labels are not published — a result is
+  scored by the official server (general knowledge, NOT verified in this project).
+- The split is by SCENE: a scene is in exactly one part.
+
+**Seen data** — Scenes a model was trained on. A score on them says how well the model memorised,
+not how well it detects: it looks better than the truth. The 10 shipped scenes (nuScenes-mini) are
+4 validation scenes (scene-0103, 0553, 0796, 0916) and 6 training scenes (0061, 0655, 0757, 1077,
+1094, 1100 — all three night scenes are among them). For a model trained on the nuScenes training
+set, only the 4 validation scenes give a fair score. This holds for 3D detectors trained on
+nuScenes; the shipped YOLO (trained on COCO photos) never saw any nuScenes scene.
+
+**Result file (detection results)** — A model's answers for a set of frames: per frame, a list of
+boxes with a class and a score. It contains no photos, no points and no labels. It can only be
+scored against frames whose labels (the answer key) the app holds.
+
+<!-- KO (move to a localized file)
+## 데이터 묶음 용어 (2026-11-30 — F10 3D 탐지 결과에 필요)
+
+**Train / validation / test split (학습용 / 검증용 / 시험용 묶음)** — 모델을 학습시키기 전에 데이터를 셋으로 나누고, 묶음마다
+하는 일이 하나씩 있다. 학교에 비유하면 **학습용**은 문제집(답이 달린 문제를 여러 번 푼다), **검증용**은 모의고사(답은 있지만
+학생이 공부한 적 없는 문제. 선생이 실력을 보려고 쓴다), **시험용**은 본시험(답을 출제자가 쥐고 있다)이다.
+- nuScenes: 학습용 700개 장면, 검증용 150개 장면(devkit의 `splits.py`로 확인. `F7_scene_exploration.md` 13.2). 시험용 150개
+  장면은 라벨이 공개되지 않고 공식 서버가 채점한다(일반 지식이며 이 프로젝트에서 확인하지 않았다).
+- 장면 단위로 나눈다: 한 장면은 한 묶음에만 속한다.
+
+**Seen data (이미 본 데이터)** — 모델이 학습에 쓴 장면. 그 장면의 점수는 얼마나 잘 찾는지가 아니라 얼마나 잘 외웠는지를
+말한다: 실제보다 좋게 나온다. 실려 있는 10개 장면(nuScenes-mini)은 검증용 4개(scene-0103, 0553, 0796, 0916)와 학습용 6개
+(0061, 0655, 0757, 1077, 1094, 1100. 밤 장면 3개가 모두 여기다)다. nuScenes 학습용으로 학습한 모델이라면 검증용 4개 장면만
+공정한 점수를 준다. 이것은 nuScenes로 학습한 3D 탐지 모델의 이야기다. 실려 있는 YOLO는 COCO 사진으로 학습해서 nuScenes
+장면을 하나도 본 적이 없다.
+
+**Result file (결과 파일)** — 어떤 프레임들에 대한 모델의 답: 프레임마다 박스의 목록, 박스마다 클래스와 점수. 사진도 점도
+라벨도 들어 있지 않다. 앱이 라벨(정답지)을 갖고 있는 프레임에 대해서만 채점할 수 있다.
+-->
+
+## 3D Detection-Scoring Terms (2026-11-30 — F10, design phase)
+
+Facts below marked "devkit" were read from nuscenes-devkit's code (`eval/detection/algo.py`,
+`eval/common/loaders.py`, `configs/detection_cvpr_2019.json`) on 2026-11-30. See
+`docs/plan-feature/F10_3d_detection_results.md` section 2.
+
+**Centre-distance matching** — How a model's 3D box is paired with a label in the nuScenes
+benchmark: not by overlap (IoU) but by how far apart the two box CENTRES are on the ground (x, y
+only, metres). Think of two people marking the same parked car with a pin on a map: the answer
+counts if the pins are close enough, whatever the size of the box each drew. Rules (devkit):
+highest-scoring model box first; it takes the NEAREST label of the same class in the same frame
+that has no partner yet; it is a match only if that distance is BELOW the threshold (0.5, 1, 2 or
+4 m). This app's 2D evaluation (F5) matches by IoU instead — a different rule for a different kind
+of box.
+
+**AP (average precision)** — One number for "how good are this model's answers for one class, over
+ALL of its confidence levels", instead of at one minimum score. Sort the model's boxes by score,
+walk down the list, and at every step note precision (how many so far were right) and recall (how
+many labels were found so far): that is a curve. AP is the average height of that curve. In the
+benchmark (devkit): the curve is sampled at 101 recall steps, the part up to recall 0.1 and the
+precision below 0.1 are cut off, and what is left is averaged. AP does NOT depend on the Min score
+slider; the found / missed / false-alarm counts do.
+
+**mAP (mean AP)** — The mean of the APs: per class over the four distance thresholds, then over the
+classes. The benchmark averages over its 10 classes and counts a class with NO label as 0 — on a
+few scenes that pulls the number down for classes that simply do not occur (scene-0916: 0.434 by
+that rule, 0.723 over the 6 classes that have labels; measured 2026-11-30 with the Megvii file).
+
+**True-positive errors (ATE / ASE / AOE)** — For the pairs that DID match (at 2 m): how far off the
+model's box is. ATE = centre distance in metres; ASE = 1 − overlap of the two boxes when centred
+and aligned (size only); AOE = heading difference in radians. The benchmark has two more — AVE
+(velocity) and AAE (attribute) — and combines all five with mAP into **NDS** (nuScenes detection
+score). (Written in the design phase: "this app's labels carry no velocity or attribute". Since F10
+step 0 a label carries its attribute, and step B computes a label's velocity from its neighbouring
+frames the way the benchmark does — so all five and NDS are to be computed.)
+
+**Detection range (class range)** — Before scoring, the benchmark drops every box — label and
+model box — whose centre is at or beyond a per-class distance from the car: 50 m for car, truck,
+bus, trailer, construction vehicle; 40 m for pedestrian, motorcycle, bicycle; 30 m for traffic
+cone and barrier (devkit). It also drops labels with no LiDAR and no radar point, and bicycles /
+motorcycles whose centre lies in a bicycle-rack box.
+
+**Streaming read** — Reading a file as it flows past, a piece at a time, keeping only what is
+needed — like checking parcels on a conveyor belt and taking 162 of 6,019 off it, instead of
+unloading the whole truck into the room first. Needed because a result file can be larger than
+the browser can hold as one text (a 1 GB file could not be read with `file.text()`; measured).
+
+**Web Worker** — A second thread of the browser page: code that runs next to the page, so heavy
+work there does not stop the screen from being redrawn. It cannot touch the DOM; the page and the
+worker exchange messages. Measured 2026-11-30: reading a 214 MB result file on the main thread
+froze the screen for 0.5–0.9 s; in a worker the longest gap between two screen frames was 26 ms.
+
+<!-- KO (move to a localized file)
+## 3D 탐지 채점 용어 (2026-11-30 — F10, 설계 단계)
+
+아래에서 "devkit"이라고 적은 사실은 2026-11-30에 nuscenes-devkit의 코드에서 읽었다. `docs/plan-feature/F10_3d_detection_results.md` 2장.
+
+**Centre-distance matching (중심 거리로 짝짓기)** — nuScenes 벤치마크가 모델의 3D 박스와 라벨을 짝짓는 방법. 겹침(IoU)이 아니라
+두 박스의 **중심**이 바닥 위에서(x, y만) 몇 m 떨어졌는지로 본다. 두 사람이 지도에서 같은 주차된 차에 핀을 꽂는 것과 같다: 각자
+그린 상자의 크기와 상관없이 핀이 충분히 가까우면 맞은 것이다. 규칙(devkit): 점수가 높은 모델 박스부터 / 같은 프레임, 같은
+클래스의, 아직 짝이 없는 라벨 가운데 **가장 가까운 것** / 그 거리가 문턱(0.5, 1, 2, 4m) **미만**일 때만 짝. 이 앱의 2D 평가(F5)는
+IoU로 짝짓는다: 다른 종류의 박스에 쓰는 다른 규칙이다.
+
+**AP (average precision, 평균 정밀도)** — "이 모델이 한 클래스에 대해 낸 답이 얼마나 좋은가"를 최소 점수 하나가 아니라 **모든
+점수 수준에 걸쳐** 한 숫자로 말한 것. 모델의 박스를 점수 순으로 늘어놓고 하나씩 내려가며, 그때까지의 정밀도(맞은 비율)와
+재현율(찾은 라벨의 비율)을 적으면 곡선이 된다. AP는 그 곡선의 평균 높이다. 벤치마크(devkit): 재현율 101칸으로 곡선을 뜨고,
+재현율 0.1까지와 정밀도 0.1 아래를 잘라 낸 뒤 평균한다. AP는 Min score 슬라이더와 무관하다. 찾음 / 놓침 / 헛짚음의 수는
+슬라이더를 따른다.
+
+**mAP (AP의 평균)** — 클래스마다 네 거리 문턱의 AP를 평균하고, 그것을 다시 클래스로 평균한 값. 벤치마크는 10개 클래스로
+평균하면서 **라벨이 하나도 없는 클래스를 0으로** 센다. 장면이 적으면 그냥 나오지 않는 클래스 때문에 숫자가 내려간다(scene-0916:
+그 방식으로 0.434, 라벨이 있는 6개 클래스만이면 0.723. Megvii 파일로 2026-11-30에 잰 값).
+
+**True-positive errors (맞은 짝의 오차: ATE / ASE / AOE)** — (2m에서) 짝이 **된** 것들에 대해 모델의 박스가 얼마나 어긋났는가.
+ATE = 중심 거리(m), ASE = 중심과 방향을 맞췄을 때의 1 − 겹침(크기만 본다), AOE = 방향의 차이(rad). 벤치마크에는 둘이 더 있고
+(AVE 속도, AAE 속성), 다섯을 mAP와 합친 것이 **NDS**(nuScenes detection score)다. (설계 단계에서 "이 앱의 라벨에는 속도와 속성이
+없다"고 적었다. F10 단계 0부터 라벨에 속성이 실려 있고, 속도는 단계 B에서 벤치마크와 같은 방법(앞뒤 프레임의 위치 차이)으로
+계산한다. 그래서 다섯 오차와 NDS를 모두 낸다.)
+
+**Detection range (클래스별 채점 거리)** — 벤치마크는 채점 전에, 중심이 차에서 클래스별 거리 이상인 박스를 라벨과 모델 박스
+모두에서 뺀다: 차·트럭·버스·트레일러·공사차량 50m, 보행자·오토바이·자전거 40m, 콘·방호벽 30m(devkit). LiDAR 점도 레이더 점도
+없는 라벨, 자전거 거치대 박스 안에 중심이 든 자전거·오토바이도 뺀다.
+
+**Streaming read (흘려 읽기)** — 파일을 통째로 올려놓지 않고, 흘러가는 대로 한 토막씩 읽으며 필요한 것만 건지는 방법. 컨베이어
+벨트 위의 소포 6,019개 가운데 162개만 집어 내리는 것과 같다(트럭의 짐을 방에 다 내려놓고 찾는 것이 아니라). 결과 파일이
+브라우저가 글자 하나로 담을 수 있는 크기보다 클 수 있어서 필요하다(1GB 파일은 `file.text()`로 읽히지 않았다. 잰 값).
+
+**Web Worker (웹 워커)** — 브라우저 페이지의 두 번째 스레드: 페이지 옆에서 따로 도는 코드. 거기서 무거운 일을 해도 화면을 다시
+그리는 일이 멈추지 않는다. DOM은 만질 수 없고, 페이지와 메시지를 주고받는다. 2026-11-30에 잰 값: 214MB 결과 파일을 주
+스레드에서 읽으면 화면이 0.5 ~ 0.9초 멈췄고, 워커에서 읽으면 화면 사이의 가장 긴 간격이 26ms였다.
+-->
+
+## 3D Detection-Result Terms (2026-11-30 — F10 step A, reading and drawing)
+
+**Detection result file** — What a 3D detector writes after it has looked at a set of frames, in
+the nuScenes benchmark's format: `{"meta": {…}, "results": {<frame id>: [box, …]}}`. Each box has a
+centre (`translation`, global frame), a `size` ([width, length, height]), a `rotation`
+(quaternion, w first), a `velocity`, a class name (`detection_name`), a score
+(`detection_score`) and an attribute. It is the model's ANSWER SHEET for frames the dataset
+already has — no photos, no points, no labels are in it. The file names no model.
+
+**Model box (3D)** — One box of a detection result file: "the model says there is a car here, and
+it is 94 % sure". Not a measurement and not a label. In the 3D view it is always DASHED (a label
+is solid), its name tag starts with "model ·", and its id is `det3d:<frame id>:<position in the
+file's list for that frame>` — it belongs to one frame and is not followed into the next.
+
+**Detection class / label category** — Two vocabularies for "what kind of object". The dataset's
+labels use 23 category names (`human.pedestrian.adult`, `vehicle.bus.bendy`, …); the detection
+task folds them into TEN detection classes (`pedestrian`, `bus`, …) and leaves nine categories out
+(animals, strollers, bicycle racks, ambulances, …). A result file speaks detection classes; this
+app's label chips speak a shortened form of the categories (`person`). While 3D results are on
+screen the class chips are the ten detection classes, and a label follows the chip of the class it
+COUNTS as (`lib/nuscenes/results/classes`).
+
+**Byte scanner (streaming JSON scan)** — How the result file is read without ever holding it as
+text. The scanner looks at each byte once and remembers only two things: how many brackets deep it
+is, and whether it is inside a quoted string. That is enough to know "this is where frame X's list
+starts and ends". It copies the bytes of the frames the app holds and counts the rest. Like
+walking down a library aisle reading only the shelf labels, and pulling out 162 folders of 6,019
+without opening the others.
+
+**Nesting depth** — How many `{` or `[` are open at a point of a JSON text. In a result file the
+whole document is depth 1, `results` and `meta` are at depth 2, each frame's list at depth 3 and
+each box at depth 4 — which is how the scanner tells a frame's list from a box's `size` list.
+
+**NaN in JSON** — "Not a number", the value a broken calculation produces (0 ÷ 0). JSON has no way
+to write it, but Python's `json` writes the bare word `NaN` anyway, and detectors do produce NaN
+velocities. A browser's `JSON.parse` refuses such a file whole. The reader replaces the bare words
+`NaN` / `Infinity` by `null`, so one NaN costs at most the box that has it.
+
+**Dashed geometry** — A dashed line made by cutting the line itself into short pieces, instead of
+asking the material to draw dashes. It lets many boxes live in ONE three.js object with ONE plain
+material (one draw call), and every edge starts and ends on a dash so a dashed box keeps its
+corners. (three.js' own `LineDashedMaterial` restarts its pattern at every vertex and leaves short
+edges bare.)
+
+**Click target (pick mesh)** — An invisible shape that exists only to be hit by the mouse ray: a
+wire box is thin lines, nearly impossible to click. For the labels it is one hidden box per label;
+for model boxes it is one [[InstancedMesh]] — one object holding a copy of a unit cube per box,
+each stretched and turned into place — with `visible = false`, so it is never drawn (0 draw calls)
+and still answers the [[Raycaster]], which does not look at `visible`.
+
+**Structured clone** — How a value travels between the page and a [[Web Worker]]: the browser
+copies it (objects, arrays, `Map`s, a `File` handle) instead of sharing it. The page hands the
+worker the `File` (a handle — not the 214 MB), the worker posts back the 13,279 boxes it kept.
+
+<!-- KO (move to a localized file)
+## 3D 탐지 결과 용어 (2026-11-30 — F10 단계 A, 읽기와 보기)
+
+**Detection result file (탐지 결과 파일)** — 3D 탐지 모델이 프레임들을 보고 나서 쓰는 파일. nuScenes 벤치마크의 형식이다:
+`{"meta": {…}, "results": {<프레임 ID>: [박스, …]}}`. 박스마다 중심(`translation`, 전역 좌표), 크기(`size`, [폭, 길이, 높이]),
+방향(`rotation`, w가 앞인 쿼터니언), 속도(`velocity`), 클래스 이름(`detection_name`), 점수(`detection_score`), 속성이 있다.
+데이터셋이 이미 가진 프레임에 대한 모델의 **답안지**다: 사진도, 점도, 라벨도 들어 있지 않다. 모델의 이름도 없다.
+
+**Model box (모델 박스, 3D)** — 탐지 결과 파일의 박스 하나: "모델이 여기 차가 있다고 하고, 94% 자신한다". 측정도 아니고 라벨도
+아니다. 3D 화면에서는 항상 **점선**이고(라벨은 실선), 이름표가 "model ·"로 시작하며, ID는 `det3d:<프레임 ID>:<그 프레임
+목록에서의 순서>`다. 한 프레임에만 속하고 다음 프레임으로 이어지지 않는다.
+
+**Detection class / label category (탐지 클래스 / 라벨 카테고리)** — "무슨 종류의 물체인가"를 말하는 두 가지 낱말 묶음. 데이터셋의
+라벨은 23가지 카테고리 이름을 쓰고(`human.pedestrian.adult`, `vehicle.bus.bendy` 등), 탐지 과제는 그것을 **10개의 탐지 클래스**로
+모으며(`pedestrian`, `bus` 등) 9가지는 뺀다(동물, 유모차, 자전거 거치대, 구급차 등). 결과 파일은 탐지 클래스로 말하고, 이 앱의
+라벨 칩은 카테고리를 줄인 이름(`person`)으로 말한다. 3D 결과를 보는 동안 클래스 칩은 10개의 탐지 클래스이고, 라벨은 자기가
+**치는** 클래스의 칩을 따른다(`lib/nuscenes/results/classes`).
+
+**Byte scanner (바이트 스캐너, 흘려 읽는 JSON 훑기)** — 결과 파일을 글자로 통째로 들지 않고 읽는 방법. 스캐너는 바이트를 한 번씩
+보면서 두 가지만 기억한다: 괄호가 몇 겹 열려 있는가, 따옴표로 묶인 글자 안인가. 그것만으로 "여기가 프레임 X의 목록이 시작하고
+끝나는 곳"을 안다. 앱이 가진 프레임의 바이트만 복사하고 나머지는 센다. 서가를 걸으며 선반의 이름표만 읽고, 6,019개의 서류철
+가운데 162개만 뽑아 드는 것과 같다(나머지는 펼치지 않는다).
+
+**Nesting depth (겹친 깊이)** — JSON 글의 어느 자리에서 `{`나 `[`가 몇 개 열려 있는가. 결과 파일에서 문서 전체는 깊이 1, `results`와
+`meta`는 깊이 2, 프레임마다의 목록은 깊이 3, 박스 하나는 깊이 4다. 스캐너가 프레임의 목록과 박스 안의 `size` 목록을 가리는 방법이다.
+
+**NaN in JSON (JSON 속의 NaN)** — "숫자가 아님". 깨진 계산(0 ÷ 0)이 내는 값이다. JSON에는 이것을 적는 방법이 없는데, Python의
+`json`은 그냥 `NaN`이라는 낱말을 적고, 탐지 모델은 실제로 NaN 속도를 낸다. 브라우저의 `JSON.parse`는 그런 파일을 통째로 거절한다.
+읽는 함수가 따옴표 밖의 `NaN` / `Infinity`를 `null`로 바꿔서, NaN 하나는 많아야 그 박스 하나만 잃게 한다.
+
+**Dashed geometry (선을 잘라 만든 점선)** — 재질에게 점선을 그리라고 하지 않고 **선 자체를 짧은 토막으로 잘라** 만든 점선. 박스가
+아무리 많아도 three.js 물체 **하나**, 평범한 재질 **하나**(그리기 호출 한 번)에 담을 수 있고, 모서리마다 토막으로 시작해 토막으로
+끝나서 점선 박스가 꼭짓점을 잃지 않는다. (three.js의 `LineDashedMaterial`은 꼭짓점마다 무늬를 다시 시작해서 짧은 모서리가 빈다.)
+
+**Click target (누르기용 상자, pick mesh)** — 마우스가 쏘는 선에 맞기 위해서만 있는 보이지 않는 도형. 선으로 된 박스는 가늘어서
+누르기 어렵다. 라벨은 박스마다 숨긴 상자가 하나씩 있고, 모델 박스는 [[InstancedMesh]] 하나다: 단위 정육면체의 복사본을 박스마다
+하나씩 늘이고 돌려서 제자리에 둔 물체 하나. `visible = false`라서 그려지지 않고(그리기 호출 0), [[Raycaster]]는 `visible`을 보지
+않으므로 눌림은 받는다.
+
+**Structured clone (구조화된 복사)** — 페이지와 [[Web Worker]] 사이로 값이 건너가는 방법: 브라우저가 값을(객체, 배열, `Map`, `File`
+손잡이) 함께 쓰지 않고 **복사해** 넘긴다. 페이지는 워커에게 `File`(손잡이일 뿐 214MB가 아니다)을 건네고, 워커는 남긴 박스
+13,279개를 돌려준다.
+-->
+
+## 3D Detection-Result Terms — the way in (2026-11-30 — F10 step C)
+
+**Box limit per frame (`max_boxes_per_sample`, 500)** — The most boxes the nuScenes detection
+benchmark lets one frame of a result file hold (the value is in the devkit's configuration; its
+loader refuses a file with even one frame over it — both read in the code). WHY 500 was not looked
+up; my understanding, not confirmed from the benchmark's own text: it bounds how many guesses a
+submission can pour into one frame, since average precision rewards ranking the right answers
+high and ten thousand low-score guesses cost a model little. This app reads such a file anyway and says so next to every number:
+`2 frames of the file hold more than 500 boxes (the most: 733)`. Like a marker who takes an answer
+sheet with too many answers written in one box, marks it, and notes on the cover that the exam
+board would have sent it back.
+
+**Score range (0 … 1) and a score outside it** — A detector's score says how sure it is. The
+result format documents it as a number from 0 to 1, but nothing forces a detector to write it that
+way: some write the raw number that comes out of the network (a *logit*, which can be −5 or 12)
+and never squeeze it into 0 … 1. Scoring only needs the ORDER of the scores (which box the model
+is surer about), so such a file can still be matched and scored. What breaks is a control that
+assumes 0 … 1: this app's MIN SCORE slider then runs over the file's own range.
+
+**Dataset split, as a property of a result (val / train totals)** — See "Train / validation / test
+split". When a result file covers scenes of the TRAINING split, a model trained on that split has
+already seen those scenes with their answers — like being examined on the practice questions. Its
+numbers there say little about new data, so this app never adds them to the numbers of the
+validation scenes: it gives one set of totals per split. The app only knows the scene's split (it
+is in the data); what a model was trained on is not in a result file, so the screen says "a model
+trained on that split has seen those scenes" and never "this model has".
+
+**Candidate (a file that was read and not yet used)** — What an upload is between "the reader
+accepted it" and "the user said use it". The reader's summary of it — frames in the file, used,
+skipped, not covered, boxes read and left out — is what the dialog shows. Nothing on screen
+changes while a file is only a candidate.
+
+<!-- KO (move to a localized file)
+## 3D 탐지 결과 용어 — 입구 (2026-11-30 — F10 단계 C)
+
+**Box limit per frame (프레임당 박스 한도, `max_boxes_per_sample`, 500)** — nuScenes 탐지 벤치마크가 결과 파일의 한 프레임에 허락하는
+박스의 최대 수(값은 devkit의 설정에 있고, 읽는 코드가 한도를 넘는 프레임이 하나라도 있으면 파일을 거절한다. 둘 다 코드에서 읽었다).
+**왜 500인지는 찾아보지 않았다.** 벤치마크의 글로 확인하지 않은 내 이해로는, 한 프레임에 쏟아 넣을 수 있는 추측의 수를 묶어 두는 것이다(평균
+정밀도는 맞는 답을 높은 순위에 둔 모델에게 점수를 주고, 점수 낮은 추측 만 개는 거의 손해가 되지 않는다). 이 앱은 그런 파일도
+읽고, 숫자 옆에 그렇다고 적는다: `2 frames of the file hold more than 500 boxes (the most: 733)`. 답 칸 하나에 답을 너무 많이 쓴 답안지를
+받아 채점은 하되, 표지에 "시험 본부라면 돌려보냈을 답안지"라고 적어 두는 채점자와 같다.
+
+**Score range (점수의 범위, 0 … 1)와 그 밖의 점수** — 탐지 모델의 점수는 "얼마나 자신하는가"다. 결과 형식의 문서는 0에서 1 사이의 수라고
+하지만, 그렇게 쓰라고 강제하는 것은 없다. 어떤 모델은 신경망에서 나온 값 그대로(*로짓*. −5일 수도 12일 수도 있다)를 쓰고 0 ~ 1로 눌러 담지
+않는다. 채점에 필요한 것은 점수의 **순서**뿐이라(모델이 어느 박스를 더 자신하는가) 그런 파일도 짝짓고 채점할 수 있다. 깨지는 것은 0 ~ 1을
+가정한 조작기다: 그래서 이 앱의 MIN SCORE 슬라이더는 그때 파일의 범위로 움직인다.
+
+**Dataset split, as a property of a result (결과의 묶음별 합계, val / train)** — "Train / validation / test split"을 볼 것. 결과 파일이
+**학습용** 묶음의 장면을 다루면, 그 묶음으로 학습한 모델은 그 장면을 정답과 함께 이미 봤다. 연습 문제로 시험을 보는 것과 같다. 거기서의 숫자는
+새 데이터에 대해 말해 주는 것이 적으므로, 이 앱은 그것을 검증용 장면의 숫자와 더하지 않는다: 묶음마다 합계를 한 벌씩 낸다. 앱이 아는 것은
+장면의 묶음뿐이다(데이터에 있다). 모델이 무엇으로 학습했는지는 결과 파일에 없으므로, 화면은 "그 묶음으로 학습한 모델은 그 장면을 봤다"고
+하고 "이 모델이 봤다"고는 하지 않는다.
+
+**Candidate (후보: 읽었지만 아직 쓰지 않는 파일)** — "읽는 함수가 받아들였다"와 "사용자가 쓰라고 했다" 사이의 파일. 읽는 함수가 낸 요약(파일의
+프레임, 쓴 것, 건너뛴 것, 파일에 없는 것, 읽은 박스와 빠진 박스)이 창에 나온다. 파일이 후보인 동안 화면은 아무것도 바뀌지 않는다.
+-->
+
+## 3D Detection-Scoring Terms (2026-11-30 — F10 step B, scoring)
+
+Numbers below were measured on 2026-11-30 with the public Megvii result file on this app's four
+validation scenes (162 frames), by the app and by a reference calculation that agree.
+
+**Rule table (`ScoringRules`)** — Everything a benchmark decides, written down as DATA and handed
+to the scorer: which classes count, how far from the car each class is scored, how the distance
+between a label and a box is measured, the match distances, which labels are left out, which
+errors a class has. Like the rule sheet a referee is given before a match: the referee (the
+scorer in `lib/detection3d`) knows how to referee, not which league it is. The nuScenes sheet is
+`NUSCENES_DETECTION_RULES` in `lib/nuscenes/results/rules.ts` — the only place those values exist.
+
+**Outcome of a 3D result (found / missed / false alarm / not scored)** — What became of each box
+once the file was compared with the labels at ONE match distance and ONE minimum score. *Found*:
+a label that a model box matched (the pair is one row of the list). *Missed*: a scored label no
+counted model box matched. *False alarm*: a model box with no free label of its class within the
+distance. *Not scored*: a label or a model box the rules leave out before any matching (wrong
+kind of object, beyond its class range, no LiDAR or radar point, inside a bike rack) — it is
+neither right nor wrong, and it is in none of the numbers. In the 3D view the LINE says whose box
+it is (solid = label, dashed = model) and the COLOUR says the outcome.
+
+**Missed because of the minimum score** — A label can be missed although a model box sits right on
+it: the box scores below the Min score slider, so it does not count. The panel then says "a model
+box is within 2 m of it, but scores 0.22". Lower the slider and that label turns green. This is
+why precision and recall move with the slider and AP does not: AP already looked at every score.
+
+**NDS (nuScenes detection score)** — The benchmark's one combined number:
+`NDS = (5 × mAP + the five error scores) ÷ 10`, where an error score is `1 − error`, never below
+0. Half of it is "did it find the objects" (mAP), half is "how well do the found boxes fit"
+(position, size, heading, velocity, attribute). Megvii on the four scenes: mAP 0.601, errors
+0.304 / 0.314 / 0.252 / 0.313 / 0.385 → NDS **0.644**. On ONE scene it is lower (scene-0916:
+0.496), mostly because classes that do not occur there count as AP 0.
+
+**AVE and AAE (velocity and attribute error)** — The two true-positive errors the design had left
+out. AVE: the difference between the model's velocity and the label's, in m/s (x, y). A label has
+no velocity of its own in nuScenes — it is computed from where the same object is in the frame
+before and the frame after (position difference ÷ time difference), exactly as the devkit's
+`box_velocity` does; with no neighbour it is "unknown" and that pair is not measured. AAE: 1 if
+the model's attribute (`vehicle.moving`, `pedestrian.standing`, …) differs from the label's, 0 if
+it is the same; a label without an attribute is not measured. Traffic cones have neither;
+barriers have neither.
+
+**Official mAP and the mean over labelled classes** — Two means of the same per-class APs. The
+official one divides by all 10 classes and counts a class with no scored label as 0 (so it can be
+compared with the published leaderboard, which is computed on 150 scenes where every class
+occurs). The secondary one divides by the classes that do have labels here. scene-0916: 0.434 and
+0.723 (6 classes labelled). The screen shows the official one large, the other next to it, and
+names the classes that count as 0.
+
+**Reference calculation** — A second, independent program that computes the same numbers from the
+ORIGINAL dataset tables, sharing no code with the app (`docs/plan-feature/assets/F10/checks/
+reference_eval2.js`). If the app and the reference agree, a mistake would have to be made the
+same way twice. It is not the official tool; comparing with the devkit itself is a separate step.
+
+**Time slicing (cooperative scheduling)** — Doing a long calculation in short pieces and giving
+the page a turn in between, so the screen keeps redrawing. Like a cook who stirs one pot for a
+few seconds and then looks at the other pans, instead of standing at one pot for a minute. Here:
+the matching of a whole file (0.14 s) runs in 8 ms slices — a generator function that pauses
+after each class and distance, driven by `setTimeout`. Different from a Web Worker (a second
+thread): slicing stays on the page's thread and needs no copying of data.
+
+**Linear and sRGB colour (three.js)** — A colour written `#34d399` is an sRGB value: the numbers
+are spaced the way the eye sees brightness. The GPU calculates with LINEAR values (spaced the way
+light adds up). three.js converts a colour to linear when it is stored (in a material or in
+per-vertex colours) and back to sRGB when the picture is written to the screen. So the numbers in
+a geometry's colour attribute are not the hex code you typed — `#34d399` is stored as about
+(0.034, 0.651, 0.319). A check script that read them raw reported `#09a651` (Edge_F#10 Case 10).
+
+<!-- KO (move to a localized file)
+## 3D 탐지 채점 용어 (2026-11-30 — F10 단계 B, 채점)
+
+아래 숫자는 2026-11-30에 공개된 Megvii 결과 파일을 이 앱의 네 검증 장면(162프레임)에 견주어 잰 값이다. 앱과 참조 계산이 같은 값을 낸다.
+
+**규칙표 (`ScoringRules`)** — 벤치마크가 정하는 모든 것을 **데이터**로 적어 채점기에 건네는 것: 어떤 클래스를 세는가, 클래스마다 차에서 몇 m까지
+채점하는가, 라벨과 박스 사이의 거리를 어떻게 재는가, 짝짓는 거리, 어떤 라벨을 빼는가, 클래스마다 어떤 오차가 있는가. 경기 전에 심판이 받는
+규칙지와 같다: 심판(`lib/detection3d`의 채점기)은 심판 보는 법을 알 뿐, 어느 리그인지는 모른다. nuScenes의 규칙지는
+`lib/nuscenes/results/rules.ts`의 `NUSCENES_DETECTION_RULES`이고, 그 값은 거기에만 있다.
+
+**3D 결과의 판정 (found / missed / false alarm / not scored)** — 파일을 **짝짓는 거리 하나, 최소 점수 하나**로 라벨과 견준 뒤 박스마다 무엇이
+됐는가. *찾음*: 모델 박스가 짝지은 라벨(짝은 목록의 한 줄이다). *놓침*: 세는 모델 박스 가운데 아무것도 짝짓지 못한 라벨. *잘못 찾음*: 그 거리
+안에 같은 클래스의 남은 라벨이 없는 모델 박스. *채점 안 함*: 짝짓기 전에 규칙이 빼는 라벨이나 모델 박스(채점하지 않는 종류, 클래스의 거리 밖,
+LiDAR·레이더 점이 없음, 자전거 거치대 안). 맞지도 틀리지도 않았고 어떤 숫자에도 들어가지 않는다. 3D 화면에서 **선**이 누구의 박스인지(실선 =
+라벨, 점선 = 모델)를, **색**이 판정을 말한다.
+
+**최소 점수 때문에 놓침** — 모델 박스가 바로 위에 있는데도 라벨이 놓침일 수 있다: 그 박스의 점수가 Min score 슬라이더보다 낮아서 세지 않는
+것이다. 그때 패널이 "a model box is within 2 m of it, but scores 0.22"라고 적는다. 슬라이더를 내리면 그 라벨이 초록이 된다. 정밀도와 재현율은
+슬라이더를 따라 움직이고 AP는 움직이지 않는 까닭이 이것이다: AP는 이미 모든 점수를 다 보았다.
+
+**NDS (nuScenes detection score)** — 벤치마크의 합친 숫자 하나: `NDS = (5 × mAP + 오차 점수 다섯) ÷ 10`. 오차 점수는 `1 − 오차`이고 0 아래로
+내려가지 않는다. 절반은 "물체를 찾았는가"(mAP), 절반은 "찾은 박스가 얼마나 잘 맞는가"(위치, 크기, 방향, 속도, 속성)다. 네 장면의 Megvii:
+mAP 0.601, 오차 0.304 / 0.314 / 0.252 / 0.313 / 0.385 → NDS **0.644**. 장면 **하나**에서는 더 낮다(scene-0916: 0.496). 그 장면에 나오지 않는
+클래스가 AP 0으로 세어지는 것이 큰 이유다.
+
+**AVE와 AAE (속도 오차와 속성 오차)** — 설계가 뺐던 두 오차. AVE: 모델의 속도와 라벨의 속도의 차이(m/s, x와 y). nuScenes의 라벨에는 속도가
+적혀 있지 않다. 같은 물체가 앞 프레임과 뒤 프레임에서 어디 있는지로 계산한다(위치의 차 ÷ 시간의 차). devkit의 `box_velocity`와 똑같이. 이웃
+프레임이 없으면 "모름"이고 그 짝은 재지 않는다. AAE: 모델의 속성(`vehicle.moving`, `pedestrian.standing` 등)이 라벨과 다르면 1, 같으면 0.
+속성이 없는 라벨은 재지 않는다. 콘과 방호벽은 둘 다 재지 않는다.
+
+**공식 mAP와 라벨이 있는 클래스만의 평균** — 같은 클래스별 AP의 두 가지 평균. 공식 방식은 10개 클래스 전부로 나누고, 채점되는 라벨이 없는
+클래스를 0으로 센다(그래서 공개된 순위표와 견줄 수 있다. 순위표는 모든 클래스가 나오는 150개 장면으로 계산한다). 보조 숫자는 여기에 라벨이 있는
+클래스로만 나눈다. scene-0916: 0.434와 0.723(라벨이 있는 클래스 6개). 화면은 공식 숫자를 크게, 다른 하나를 옆에 보이고 0으로 세는 클래스의
+이름을 적는다.
+
+**참조 계산** — 같은 숫자를 데이터셋의 **원본 표**에서 계산하는, 앱과 코드를 나누지 않는 두 번째 프로그램
+(`docs/plan-feature/assets/F10/checks/reference_eval2.js`). 앱과 참조가 같으면, 틀리려면 같은 실수를 두 번 따로 해야 한다. 공식 도구는
+아니다: devkit 자체와 견주는 것은 별도의 일이다.
+
+**시간 쪼개기 (time slicing, 협력적 스케줄링)** — 긴 계산을 짧은 토막으로 나누고 사이사이에 페이지에게 차례를 주어, 화면이 계속 그려지게
+하는 것. 냄비 하나를 1분 내내 젓는 대신 몇 초 젓고 다른 팬을 살피는 요리사와 같다. 여기서는 파일 전체의 짝짓기(0.14초)를 8ms 토막으로
+돌린다: 클래스와 거리마다 멈추는 제너레이터 함수를 `setTimeout`이 이어 돌린다. [[Web Worker]](두 번째 스레드)와 다르다: 쪼개기는 페이지의
+스레드에 남아 있고 데이터를 복사해 넘길 일이 없다.
+
+**선형 색과 sRGB 색 (three.js)** — `#34d399`라고 쓴 색은 sRGB 값이다: 눈이 밝기를 느끼는 간격으로 매긴 숫자다. GPU는 **선형** 값(빛이 더해지는
+간격으로 매긴 숫자)으로 계산한다. three.js는 색을 저장할 때(머티리얼이나 꼭짓점 색에) 선형으로 바꾸고, 그림을 화면에 쓸 때 sRGB로 되돌린다.
+그래서 지오메트리의 색 속성에 든 숫자는 적어 넣은 16진수 코드가 아니다. `#34d399`는 약 (0.034, 0.651, 0.319)로 저장된다. 그 숫자를 그대로
+읽은 확인 스크립트가 `#09a651`이라고 알렸다(Edge_F#10 Case 10).
+-->

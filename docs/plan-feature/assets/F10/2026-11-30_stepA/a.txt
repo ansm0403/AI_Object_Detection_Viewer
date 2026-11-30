@@ -1,0 +1,88 @@
+a · http://localhost:3100 · 82 passed, 0 failed
+
+PASS  A-01 before anything is uploaded: Review, frame 1 draws 42 calls at 1536×700 (the F6.5 floor)  — 42
+NOTE  Evaluate (shipped 2D model), frame 19: draw calls  — 74
+PASS  A-02 Evaluate still reads "yolov8n This scene Precision 77% Recall 68%"  — me 19/41 · 72 boxes Report yolov8n This scene Precision 77% Recall 68%
+PASS  A-03 the model chip is a menu button named for the model; its text is still just "yolov8n"  — {"text":"yolov8n","label":"Model: yolov8n","expanded":"false"}
+PASS  A-04 nothing of the model boxes is in the 3D scene  — {"wires":null,"highlight":null,"objects":0,"pick":null}
+PASS  A-05 menu: one model (yolov8n, checked) and "Upload 3D results…"; nothing to remove yet  — ["(•) yolov8n 2D SHIPPED","Upload 3D results…"]
+PASS  A-06 the menu says what the shipped model is and that an upload stays in the browser  — MODEL yolov8n 2D SHIPPED camera detector · boxes on the 6 photos · 404 frames Upload 3D results… a nuScenes detection result file (.json) — read in this browser, not sent anywhere
+PASS  A-07 the menu is inside the window  — {"text":"MODEL yolov8n 2D SHIPPED camera detector · boxes on the 6 photos · 404 frames Upload 3D results… a nuScenes detection result file (.json) — read in this browser, not sent anywhere","items":["(•) yolov8n 2D SHIPPED","Upload 3D results…"],"alert":null,"status":null,"inViewport":true,"width":330}
+PASS  A-08 Esc closes the menu and does NOT drop the selection behind it  — Missed car · 71 m · visible 40–60% no model box overlaps thi
+PASS  A-09 a key typed while the menu is open does not move the list behind it
+PASS  A-10 with the menu closed, Esc deselects as before
+NOTE  uploading megvii_val.json (225 MB): ms until it is on screen / longest gap between two frames of the page (ms) / frames drawn meanwhile  — [1133,17,67]
+PASS  A-11 the page keeps drawing while the file is read: no gap between two frames of 100 ms or more  — 17 ms
+PASS  A-12 the chip now reads "3D megvii_val.json"; the bar says how many model boxes this frame shows  — te Frame 19/41 · 72 boxes 3D megvii_val.json This frame 50 model boxes
+PASS  A-13 "Report" (the 2D model's) is not offered while 3D results are on screen  — MIN SCORE 0.30 CLASSES car pedestrian bicycle truck bus motorcycle trailer construction_vehicle traffic_cone barrier 50/145 model boxes Reset filters
+PASS  A-14 the panel: 6,019 frames in the file, 162 used, 5,857 skipped, 242 not covered  — {"Frames in the file":"6,019 | ","Used":"162 | frames of this app","Skipped":"5,857 | frames of scenes this app does not hold","Not covered":"242 | frames of this app the file has no entry for","Boxes read":"13,279 | score 0.10 – 0.99 · 10 classes"}
+PASS  A-15 13,279 boxes read, score 0.10 – 0.99, 10 classes; nothing left out  — 13,279 | score 0.10 – 0.99 · 10 classes
+PASS  A-16 the four validation scenes are covered whole, the other six are "not in the file"  — ["scene-0061 not in the file","scene-0103 40/40 4,567","scene-0553 41/41 2,656","scene-0655 not in the file","scene-0757 not in the file","scene-0796 40/40 1,437","scene-0916 41/41 4,619","scene-1077 not in the file","scene-1094 not in the file","scene-1100 not in the file"]
+PASS  A-17 the panel says in words that nothing is scored, and names no "performance"  — Dashed boxes are drawn where the file puts them, next to the labels (solid). They are not compared with the labels here: this screen shows no score.
+PASS  A-18 conditions line: file name · 3D boxes · score ≥ 0.30; the file says LiDAR only and names no model  — megvii_val.json · 3D boxes · score ≥ 0.30
+PASS  A-19 3D view: the name tag adds "+ model boxes", the legend tells label (solid) from model box (dashed)  — LIDAR · MEASURED 3D + MODEL BOXES | label model box · not scored
+PASS  A-20 the photo shows the labels as in Review: no model/label legend of the 2D evaluation
+PASS  A-21 frame 19: the scene holds exactly the file's 50 boxes scoring ≥ 0.30, every corner within 2 mm of an independent calculation  — {"ok":true,"boxes":50,"vertices":4568,"used":4568,"worstCorner":0.00000185,"worstOff":0.00000201}
+PASS  A-22 they are ONE object; the click targets are one instanced mesh that is not drawn  — {"objects":1,"pick":{"count":50,"visible":false}}
+PASS  A-23 draw calls: +1 with the model boxes on screen  — 74 → 75
+PASS  A-24 the 3D canvas is the same element as before the upload
+PASS  A-25 list: one row per box, highest score first, "N of 145 in the file"  — {"rows":50,"first":{"text":"bus 19 m 0.99 #77","id":"det3d:8092909473464f80b9f791a4d31ddcb8:77","selected":false},"foot":"50 of 145 in the file J / K to step","title":"MODEL BOXES50","head":32}
+PASS  A-26 a row reads class · distance · score · position in the file  — bus 19 m 0.99 #77
+PASS  A-27 filter bar: MIN SCORE 0.30 (floor 0.1), the ten detection classes, "50/145 model boxes"  — {"slider":{"min":"0.1","value":"0.3","shown":"0.30"},"chips":10,"text":"barrier 50/145 model boxes Reset filters"}
+PASS  A-28 a click on a row selects that model box: the panel names it (class, score, distance, size, velocity, attribute)  — Model box car · score 0.94 · 10.3 m
+PASS  A-29 the 3D view draws the selected box again in white, with a name tag "model · class NN%"  — {"pill":["model · car 94%"],"highlight":104}
+PASS  A-30 draw calls: +2 while a model box is selected (not more)  — 74 → 76
+PASS  A-31 J goes to the next row
+PASS  A-32 K goes back
+PASS  A-33 Path on with a model box selected: "model boxes have no path — they are not followed across frames"  — model boxes have no path — they are not followed across frames
+PASS  A-34 Esc deselects the model box: no row selected, no highlight object  — No box selected
+PASS  A-35 hovering a model box in the 3D view shows its name tag and a pointer cursor  — {"want":"det3d:8092909473464f80b9f791a4d31ddcb8:111","got":"det3d:8092909473464f80b9f791a4d31ddcb8:111","hoverPill":["model · pedestrian 53%"],"cursor":"pointer","selected":"Model box pedestrian · score 0.53 · 35.2 m"}
+PASS  A-36 clicking it selects it through the one selection: its row is the selected row  — {"want":"det3d:8092909473464f80b9f791a4d31ddcb8:111","got":"det3d:8092909473464f80b9f791a4d31ddcb8:111","hoverPill":["model · pedestrian 53%"],"cursor":"pointer","selected":"Model box pedestrian · score 0.53 · 35.2 m"}
+NOTE  model boxes of frame 19 with no label and no other model box within 4 m (candidates for the click)  — 3
+PASS  A-37 a click on empty space of the 3D view still deselects  — No box selected
+PASS  A-38 another frame: the model box selection is dropped (a model box belongs to one frame)  — No box selected
+PASS  A-39 frame 20: the scene holds that frame's 45 boxes, corners within 2 mm  — {"ok":true,"boxes":45,"vertices":4424,"used":4424,"worstCorner":0.00000195,"worstOff":0.00000209}
+PASS  A-40 MIN SCORE at its floor (0.10): all 145 boxes of the frame — the most any frame has  — {"rows":145,"cmp":{"ok":true,"boxes":145,"vertices":14808,"used":14808,"worstCorner":0.0000026,"worstOff":0.00000265},"bar":"arrier 145/145 model boxes Reset filters"}
+PASS  A-41 draw calls stay +1 with 145 boxes  — 75
+PASS  A-42 raising MIN SCORE past the selected box drops the selection (no invisible selection)  — {"was":"bicycle 19 m 0.10 #109","rows":31}
+PASS  A-43 at 0.50 the list, the count and the scene agree with the file  — 31
+PASS  A-44 "Reset filters" goes back to 0.30 (this tool's resting score for 3D results), not to the 2D model's 0.25  — {"min":"0.1","value":"0.3","shown":"0.30"}
+PASS  A-45 chip "pedestrian": only the model's pedestrian boxes are listed and drawn  — {"rows":11,"expected":11}
+PASS  A-46 and only the labels that COUNT as pedestrian (the labels call them "person") stay in the 3D view  — {"all":72,"pedestrian":15,"expected":15}
+PASS  A-47 Review after that: label-class chips, none switched off, every label drawn, no model boxes  — ["+car","+person","+bicycle","+static_object.bicycle_rack","+truck","+bus","+motorcycle"]
+PASS  A-48 Review draws what it drew before the upload (draw calls back to the label count)  — 74
+PASS  A-49 back in Evaluate the uploaded results are still the model on screen, at 0.30 and every class  — {"chip":"3D megvii_val.json","rows":50}
+PASS  A-50 the timeline says how many model boxes each frame shows  — ["Frame 1: 15 model boxes","Frame 19: 50 model boxes"]
+PASS  A-51 the scene list says how much of each scene the file covers  — SCENE DRIVE · DESCRIPTION FRAMES BOXES IN FILE scene-0061 day 2018-07-24 · singapore-onenorth Parked truck, construction, intersection, turn left, following a van 39 4,699 not in file scene-0103 day 2018-08-01 · boston-seaport Many peds right, wait for turning
+PASS  A-52 scene-0103, frame 1: its 13 boxes, corners within 2 mm (the frame's own pose)  — {"ok":true,"boxes":13,"vertices":1152,"used":1152,"worstCorner":0.0000019,"worstOff":0.00000195}
+PASS  A-53 same canvas after the scene switch
+PASS  A-54 a scene the file does not cover: no model boxes, and the list and the panel say why  — {"empty":"The result file has no entry for this frame.","head":"Frame 1 · not in the file"}
+PASS  A-55 menu with an upload: the file (checked, 3D UPLOADED, coverage, "kept until this tab is reloaded"), yolov8n, upload, remove  — {"text":"MODEL megvii_val.json 3D UPLOADED 162 of 404 frames · 4 of 10 scenes · kept until this tab is reloaded yolov8n 2D SHIPPED camera detector · boxes on the 6 photos · 404 frames Upload 3D results… a nuScenes detection result file (.json) — read in this browser, not sent anywhere Remove uploaded results back to the shipped camera detector","items":["(•) megvii_val.json 3D UPLOADED","( ) yolov8n 2D SHIPPED","Upload 3D results…","Remove uploaded results"],"alert":null,"status":null,"inViewport":true,"width":330}
+PASS  A-56 choosing yolov8n: the 2D evaluation is back exactly — "Report yolov8n This scene Precision 77% Recall 68%", score 0.25, IoU choice, Sample check  —  72 boxes Report yolov8n This scene Precision 77% Recall 68% | MIN SCORE 0.25 MIN OVERLAP (IOU) 0.3 0.5 this tool’s default
+PASS  A-57 nothing of the model boxes is left in the scene; draw calls are what they were  — {"objects":0,"calls":74}
+PASS  A-58 choosing the file again needs no second upload  — {"text":"3D megvii_val.json","label":"Model: megvii_val.json","expanded":"false"}
+PASS  A-59 "Remove uploaded results": back to yolov8n, and the menu no longer lists the file  —  72 boxes Report yolov8n This scene Precision 77% Recall 68%
+PASS  A-60 … one model, nothing to remove  — ["(•) yolov8n 2D SHIPPED","Upload 3D results…"]
+PASS  A-61 Review, frame 1: 42 draw calls again, the same canvas  — 42
+PASS  A-62 no new key in localStorage or sessionStorage (the upload lives in memory only)  — {"local":[],"session":[]}
+PASS  A-63 one of this app's own exports: the menu opens on the reason; the model on screen does not change  — not_a_result.json · 72 B × This file cannot be used. This is a file of this app (ai-detection-viewer/review@3), not a detection result. Review and sample-check exports are imported from their own menus.
+PASS  A-64 "×" takes the message away
+PASS  A-65 a result for other frames: "None of the file's 3 frames is a frame of this app. The app holds 404 frames …"  — other_frames.json · 69 B × This file cannot be used. None of the file’s 3 frames is a frame of this app. The app holds 404 frames of nuScenes; results for other scenes or another dataset cannot be shown here.
+PASS  A-66 the shipped practice file: accepted, and the chip carries "SYNTHETIC"  — {"text":"3D synthetic_3d_results.json SYNTHETIC","label":"Model: synthetic_3d_results.json","expanded":"false"}
+PASS  A-67 the panel says it twice: the tag next to the file name, and in words  — synthetic_3d_results.jsonSYNTHETIC · 3D boxes · score ≥ 0.30 | . This file is synthetic — made from the labels, not a model’s output.
+PASS  A-68 162 frames, 5,000 boxes  — {"Frames in the file":"162 | ","Used":"162 | frames of this app","Skipped":"0 | frames of scenes this app does not hold","Not covered":"242 | frames of this app the file has no entry for","Boxes read":"5,000 | score 0.10 – 0.99 · 9 classes"}
+NOTE  uploading the 1.3 MB practice file: ms / longest frame gap  — [63,17]
+PASS  A-69 no error in the browser console in the whole run  — []
+PASS  A-70 1440×900, Review, frame 1: 41 draw calls with nothing uploaded  — 41
+PASS  A-71 1440×900: +1 with 3D results on screen, +2 with one selected  — 41 → 42
+PASS  A-72 … +2 with one selected  — 43
+PASS  A-1280 one-line top bar (44 px), one-line filter bar (40 px), no sideways or page scroll  — {"header":44,"bar":40,"side":false,"page":false}
+PASS  A-1280 no cut text in the top bar, the list or the panel  — {"header":[],"bar":[],"list":[],"details":[]}
+PASS  A-1280 the list title is one line  — 32
+PASS  A-1280 3D view: the name tag and the legend fit, and the tag does not run into "Reset view"  — {"tagInside":true,"legendInside":true,"tagClearOfReset":true,"view":648}
+PASS  A-1280 the menu is inside the window  — {"in":true,"width":330}
+PASS  A-1024 one-line top bar (44 px), one-line filter bar (40 px), no sideways or page scroll  — {"header":44,"bar":40,"side":false,"page":false}
+PASS  A-1024 no cut text in the top bar, the list or the panel  — {"header":[],"bar":[],"list":[],"details":[]}
+PASS  A-1024 the list title is one line  — 32
+PASS  A-1024 3D view: the name tag and the legend fit, and the tag does not run into "Reset view"  — {"tagInside":true,"legendInside":true,"tagClearOfReset":true,"view":392}
+PASS  A-1024 the menu is inside the window  — {"in":true,"width":330}

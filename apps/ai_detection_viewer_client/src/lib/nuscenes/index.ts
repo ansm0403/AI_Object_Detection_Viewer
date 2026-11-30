@@ -4,6 +4,7 @@ export {
   parseSceneCatalog,
   type SceneCatalog,
   type SceneInfo,
+  type SceneSplit,
   type SceneLog,
 } from './catalog';
 export type {

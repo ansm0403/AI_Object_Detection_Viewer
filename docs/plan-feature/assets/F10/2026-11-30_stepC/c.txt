@@ -1,0 +1,90 @@
+c · http://localhost:3100 · 84 passed, 0 failed
+
+NOTE  files made in the temp folder  — 14
+NOTE  reference for the ten-scene file: val (P, R, mAP, NDS) / train  — [["89%","71%","0.591","0.604"],["88%","68%","0.651","0.674"]]
+PASS  C-01 menu: "Download sample results" (tagged SYNTHETIC) sits right under "Upload 3D results…"  — ["(•) yolov8n 2D SHIPPED","Upload 3D results…","Download sample results SYNTHETIC"]
+PASS  C-02 it says what the file is and how big: "a practice file made from this app’s labels (1.3 MB) — not a model’s output"  — {"href":"/sample-data/nuscenes/sample-results/synthetic_3d_results.json","name":"synthetic_3d_results.json","text":"Download sample results SYNTHETIC a practice file made from this app’s labels (1.3 MB) — not a model’s output"}
+PASS  C-03 the menu says where the results of a real model can be had (text, not a link: the address starts a 437 MB download)  — {"text":"Results of a real model — nuScenes publishes some: nuscenes.org/data/detection-megvii.zip 437 MB; unzip it and upload its megvii_val.json.","addressOnOneLine":true}
+PASS  C-04 the menu is inside the window (it grew by two entries)  — true
+PASS  C-05 clicking it downloads "synthetic_3d_results.json" — byte for byte the shipped file — and closes the menu  — synthetic_3d_results.json · 1305779 bytes
+NOTE  megvii_val.json: ms until the dialog asks / longest gap between two frames while it was read  — [1356,17]
+PASS  C-06 a file that can be used is NOT used: a dialog asks "Use these 3D results?"  — Use these 3D results?
+PASS  C-07 it names the file, its size and how long reading took; what kind of file it is and what the file says of itself  — megvii_val.json · 225 MB · read in 1.0 s | nuScenes detection results · the file says: LiDAR only · no model name in the file
+PASS  C-08 frames: 6,019 in the file, 162 used (each scene n/n), 5,857 skipped, 242 not covered  — {"Frames in the file":["6,019","","plain"],"Used":["162","frames of this app · scene-0103 40/40 · scene-0553 41/41 · scene-0796 40/40 · scene-0916 41/41","plain"],"Skipped":["5,857","frames of scenes this app does not hold (it holds 10 scenes of nuScenes)","plain"],"Not covered":["242","frames of this app the file has no entry for (in 6 scenes) — they stay unscored","plain"],"Boxes read":["13,279","10 classes · score 0.10 – 0.99","plain"]}
+PASS  C-09 boxes: 13,279 read, 10 classes, score 0.10 – 0.99; no "Left out", no "Unreadable", nothing in the warning colour  — ["Frames in the file","Used","Skipped","Not covered","Boxes read"]
+PASS  C-10 one notice: all 4 scenes are in the validation split, and what the numbers are (not a statement about the model)  — [{"part":"scope","tone":"info","text":"All 4 scenes the file covers are in nuScenes’ validation split. The numbers compare this file with this app’s labels by the nuScenes detection benchmark’s rules — 162 frames. They are not a statement about the model."}]
+PASS  C-11 where it will live, the two buttons, and the focus on "Use these results"  — {"kept":"Kept in this tab only: a reload removes it. Nothing is uploaded to a server.","buttons":["Cancel","Use these results"],"focused":"Use these results"}
+PASS  C-12 the dialog is inside the window, nothing in it is cut, it does not need to scroll  — {"in":true,"cut":[],"scrolls":false,"height":413}
+PASS  C-13 behind the dialog nothing has changed: the bar still reads yolov8n, no model box in the scene, the same draw calls  —  72 boxes Report yolov8n This scene Precision 77% Recall 68% · 74 calls
+PASS  C-14 no "performance" anywhere on the page
+PASS  C-12b Tab and Shift+Tab stay inside the dialog (Use → Cancel → Use → Cancel → Use); the focus never reaches the buttons behind it  — ["in:Cancel","in:Use these results","in:Cancel","in:Use these results"]
+PASS  C-15 a key typed while the dialog is open does not move the list behind it  — null
+PASS  C-16 Esc closes the dialog and goes no further: the selection behind it is kept, and the file is not used  — {"selected":null,"header":"ov8n This scene Precision 77% Recall 68%"}
+PASS  C-17 "Cancel": closed, nothing used
+PASS  C-18 a click beside the dialog: closed, nothing used — and that click selected nothing behind it  — null
+PASS  C-19 with the dialog closed, Esc deselects as before
+PASS  C-20 a DOUBLE click on "Use these results": the second click lands on the shield, not on what was behind the button — and the shield is gone afterwards  — {"clicks":["BUTTON","click-shield"],"shieldAfter":false,"selected":"No result selected"}
+PASS  C-21 … and the file is on screen, scored: "3D megvii_val.json This scene Precision 85% Recall 81%"  — 3D megvii_val.json This scene Precision 85% Recall 81%
+PASS  C-22 panel, "Scenes in this file": every row carries its split — the four covered "val", the other six "train"  — ["scene-0061:train","scene-0103:val","scene-0553:val","scene-0655:train","scene-0757:train","scene-0796:val","scene-0916:val","scene-1077:train","scene-1094:train","scene-1100:train"]
+PASS  C-23 … one total for the file (no scene of the training split is covered), and the sentence about the split in the plain tone  — {"file":"Precision 85%· Recall 75%· mAP 0.601· NDS 0.644 162 frames","note":{"text":"All 4 scenes the file covers are in nuScenes’ validation split.","tone":"info"}}
+PASS  C-24 … no row of that table runs out of its line, no name is parted from its number, nothing runs out of the panel sideways  — {"rows":0,"parted":[],"out":[]}
+PASS  C-25 scene list: while 3D results are on screen each scene carries "val" or "train"  — ["scene-0061:train","scene-0103:val","scene-0553:val","scene-0655:train","scene-0757:train","scene-0796:val","scene-0916:val","scene-1077:train","scene-1094:train","scene-1100:train"]
+PASS  C-26 … and with the shipped camera detector on screen it carries none (the split says nothing about that model)  — ["scene-0061:-","scene-0103:-","scene-0553:-","scene-0655:-","scene-0757:-","scene-0796:-","scene-0916:-","scene-1077:-","scene-1094:-","scene-1100:-"]
+PASS  C-27 uploading while a file is in use: the dialog says which file it would replace  — These results replace megvii_val.json, the uploaded file in use now.
+PASS  C-28 the shipped practice file: the FIRST notice, in the warning tone, says it is synthetic — not written by a model  — ["synthetic","scope"]
+PASS  C-29 … 162 frames in the file, all used, none skipped ("the file holds no frame of a scene this app does not have"), 5,000 boxes  — {"Frames in the file":["162","","plain"],"Used":["162","frames of this app · scene-0103 40/40 · scene-0553 41/41 · scene-0796 40/40 · scene-0916 41/41","plain"],"Skipped":["0","the file holds no frame of a scene this app does not have","plain"],"Not covered":["242","frames of this app the file has no entry for (in 6 scenes) — they stay unscored","plain"],"Boxes read":["5,000","9 classes · score 0.10 – 0.99","plain"]}
+PASS  C-30 "Cancel" keeps the file that was in use, untouched  — 3D megvii_val.json This scene Precision 85% Recall 81%
+PASS  C-31 refused — empty: the reason, what WOULD work, one "Close"; the file in use is untouched  — empty.json · 0 B | The file is empty.
+PASS  C-32 refused — not JSON (a table): the reason, what WOULD work, one "Close"; the file in use is untouched  — table.json · 29 B | This is not a JSON result file: it does not start with “{”.
+PASS  C-33 refused — cut off (a download that stopped): the reason, what WOULD work, one "Close"; the file in use is untouched  — cut_off.json · 783 KB | The file ends in the middle of its JSON (a download that was cut off?) or its brackets do not match.
+PASS  C-34 refused — one of this app’s own exports: the reason, what WOULD work, one "Close"; the file in use is untouched  — review_export.json · 72 B | This is a file of this app (ai-detection-viewer/review@3), not a detection result. Review and sample-check exports are imported from their own menus.
+PASS  C-35 refused — JSON without "results" (a COCO file): the reason, what WOULD work, one "Close"; the file in use is untouched  — coco.json · 46 B | The file has no “results” member (it has: images, annotations, categories). A nuScenes detection result is {"meta": …, "results": {sample_token: [boxes]}}.
+PASS  C-36 refused — "results" is a list: the reason, what WOULD work, one "Close"; the file in use is untouched  — results_list.json · 75 B | “results” is not an object of sample_token → list of boxes, which is what a nuScenes detection result holds.
+PASS  C-37 refused — "results" is empty: the reason, what WOULD work, one "Close"; the file in use is untouched  — no_frames.json · 24 B | “results” is empty: the file holds no frame.
+PASS  C-38 refused — a result for other frames: the reason, what WOULD work, one "Close"; the file in use is untouched  — other_frames.json · 69 B | None of the file’s 3 frames is a frame of this app. The app holds 404 frames of nuScenes; results for other scenes or another dataset cannot be shown here.
+PASS  C-39 refused — frames of this app, no readable box: the reason, what WOULD work, one "Close"; the file in use is untouched  — unreadable_boxes.json · 95 B | The file covers frames of this app, but none of their boxes could be read (each needs translation, size, rotation, detection_name and detection_score).
+PASS  C-40 after nine refusals: no dialog left, the same file on screen with the same numbers, no shield left over  — 3D megvii_val.json This scene Precision 85% Recall 81%
+PASS  C-41 partly right — the rows in the warning colour: "Unreadable 1" and "Left out 9 · 7 unknown detection_name · 2 no usable size"  — {"Frames in the file":["162","","plain"],"Used":["161","frames of this app · scene-0103 39/40 · scene-0553 41/41 · scene-0796 40/40 · scene-0916 41/41","plain"],"Skipped":["0","the file holds no frame of a scene this app does not have","plain"],"Not covered":["242","frames of this app the file has no entry for (in 7 scenes) — they stay unscored","plain"],"Unreadable":["1","frames of this app whose entry is not a list of boxes","warn"],"Boxes read":["4,975","9 classes · score 0.10 – 0.99","plain"],"Left out":["9","7 unknown detection_name · 2 no usable size","warn"]}
+PASS  C-42 … and a sentence that says it in words, in the warning tone  — ["synthetic:warn","partial:warn","scope:info"]
+PASS  C-43 used: the panel keeps saying it next to the numbers (the same sentence), and lists what was left out  — Only part of this file could be read: 9 of the 4,984 boxes of the used frames were left out, and 1 frame of this app could not be read. What is drawn and scored is the part that was read.
+PASS  C-44 … and the part that was read is drawn and scored  — 3D partly_right.json SYNTHETIC This scene Precision 90% Recall 70%
+PASS  C-45 over the benchmark’s 500 boxes per frame: ACCEPTED, with a warning that counts the frames over the whole file (one used, one skipped)  — ["synthetic","box-limit","scope"]
+PASS  C-46 used: frame 19 holds all 501 boxes (nothing is cut at 500), drawn as ONE object (+1 draw call), and the panel keeps the warning  — {"rows":501,"calls":75}
+PASS  C-47 scores outside 0 … 1 (3,927 of 5,000 boxes, -0.10 … 3.46): ACCEPTED, with a warning that says how many and what is done  — 3,927 boxes score outside 0 … 1 (the file’s scores run from -0.10 to 3.46). The format says 0 … 1, but the benchmark’s tool does not check it: the scores are used as they are, and the MIN SCORE slider follows the file’s range.
+PASS  C-48 used: the MIN SCORE slider runs -0.1 … 3.46 — the file's own range — and rests at 0.30  — {"min":"-0.1","max":"3.46","value":"0.3","shown":"0.30"}
+PASS  C-49 frame 3, slider at its low end (-0.10): every box of the frame is in the list (33 of 33), the 3 scoring below 0 among them — every box can be reached  — {"rows":33,"shown":"-0.10","negativeRows":3}
+PASS  C-50 … and at 0.00 exactly those 3 are gone again (30 left)  — {"rows":30,"shown":"0.00"}
+PASS  C-51 slider at its high end (3.46, above 1): only the boxes scoring that much are left (1 in this frame)  — {"rows":1,"shown":"3.46"}
+PASS  C-52 "Reset filters" puts the score back at 0.30  — {"min":"-0.1","max":"3.46","value":"0.3","shown":"0.30"}
+PASS  C-53 training scenes among them: the notice is in the warning tone and stays conditional ("a model trained on that split has seen those scenes")  — {"part":"scope","tone":"warn","text":"6 of the 10 scenes the file covers are in nuScenes’ training split. A model trained on that split has seen those scenes, so the training and the validation scenes are scored apart. The numbers compare this file with this app’s labels by the nuScenes detection benchmark’s rules — 404 frames. They are not a statement about the model."}
+PASS  C-54 … 404 frames used — every scene n/n — none skipped, none missing  — ["404","frames of this app · scene-0061 39/39 · scene-0103 40/40 · scene-0553 41/41 · scene-0655 41/41 · scene-0757 41/41 · scene-0796 40/40 · scene-0916 41/41 · scene-1077 41/41 · scene-1094 40/40 · scene-1100 40/40","plain"]
+PASS  C-55 used: the totals are given PER SPLIT — val (4 scenes, 162 frames) and train (6 scenes, 242 frames) — each equal to the reference calculation for those scenes  — ["val4 scenes·162 frames Precision 89%· Recall 71%· mAP 0.591· NDS 0.604","train6 scenes·242 frames Precision 88%· Recall 68%· mAP 0.651· NDS 0.674"]
+PASS  C-56 … with the sentence about the training split under them, in the warning tone; no name parted from its number  — {"note":{"text":"6 of the 10 scenes the file covers are in nuScenes’ training split. A model trained on that split has seen those scenes, so the training and the validation scenes are scored apart.","tone":"warn"},"parted":[],"out":[]}
+PASS  C-57 a scene of the training split is scored like any other (the bar gives its precision and recall)  — 3D all_ten_scenes.json SYNTHETIC This scene Precision 89% Recall 67%
+PASS  C-58 everything odd at once: five notices, in order — synthetic, partly right, over 500 boxes, scores outside 0 … 1, the splits  — ["synthetic","partial","box-limit","score-range","scope"]
+PASS  C-59 … the dialog stays inside the 700 px window (its body scrolls when it has to) and both buttons stay on screen  — {"in":true,"scrolls":true,"buttons":true,"height":668}
+PASS  C-60 "Remove uploaded results": the 2D evaluation is back exactly ("Report yolov8n This scene Precision 77% Recall 68%"), nothing of the model boxes in the scene, the same draw calls  —  72 boxes Report yolov8n This scene Precision 77% Recall 68%
+PASS  C-61 the same canvas throughout; no new key in localStorage or sessionStorage  — {"local":[],"session":[]}
+NOTE  a 1.07 GB file (five copies of megvii_val.json, the real frames in the middle copy): ms until the dialog asks / longest frame gap  — [4440,17]
+PASS  C-62 a 1.07 GB file is read: 30,095 frames in the file, 162 used, 29,933 skipped, 13,279 boxes — and the page kept drawing (no gap of 100 ms or more)  — five_copies.json · 1.1 GB · read in 4.3 s · gap 17 ms
+PASS  C-63 no error in the browser console in the whole run  — []
+PASS  C-1280 the menu (with the download entry and the address) is inside the window, the address on one line  — true
+PASS  C-1280 the question: inside the window, nothing cut, no scrolling  — {"in":true,"cut":[],"scrolls":false,"w":560,"h":397}
+PASS  C-1280 the refusal: inside the window, nothing cut  — {"in":true,"cut":[]}
+PASS  C-1280 everything odd at once: inside the window, both buttons on screen, nothing cut  — {"in":true,"buttons":true,"scrolls":true,"h":688}
+PASS  C-1280 validation scenes only: one set of totals for the file, no name parted from its number, nothing running out of the panel sideways  — {"text":"Precision 85%· Recall 75%· mAP 0.601· NDS 0.644 162 frames","parted":[],"out":[]}
+PASS  C-1280 the ten-scene file on screen: one-line top bar (44 px) and filter bar (40 px), no sideways or page scroll, no cut text in the bar, the list or the panel  — {"header":44,"bar":40,"cut":{"header":[],"bar":[],"list":[],"details":[]}}
+PASS  C-1280 the totals per split and the scene table fit the panel: two sets of totals, no row running out of its line, no name parted from its number, nothing running out of the panel sideways  — {"rows":0,"sets":2,"pairs":8,"parted":[],"out":[]}
+PASS  C-1280 scene list: the mark fits under the scene's name ("night · train" too)  — {"in":true,"cut":0}
+PASS  C-1024 the menu (with the download entry and the address) is inside the window, the address on one line  — true
+PASS  C-1024 the question: inside the window, nothing cut, no scrolling  — {"in":true,"cut":[],"scrolls":false,"w":560,"h":397}
+PASS  C-1024 the refusal: inside the window, nothing cut  — {"in":true,"cut":[]}
+PASS  C-1024 everything odd at once: inside the window, both buttons on screen, nothing cut  — {"in":true,"buttons":true,"scrolls":false,"h":729}
+PASS  C-1024 validation scenes only: one set of totals for the file, no name parted from its number, nothing running out of the panel sideways  — {"text":"Precision 85%· Recall 75%· mAP 0.601· NDS 0.644 162 frames","parted":[],"out":[]}
+PASS  C-1024 the ten-scene file on screen: one-line top bar (44 px) and filter bar (40 px), no sideways or page scroll, no cut text in the bar, the list or the panel  — {"header":44,"bar":40,"cut":{"header":[],"bar":[],"list":[],"details":[]}}
+PASS  C-1024 the totals per split and the scene table fit the panel: two sets of totals, no row running out of its line, no name parted from its number, nothing running out of the panel sideways  — {"rows":0,"sets":2,"pairs":8,"parted":[],"out":[]}
+PASS  C-1024 scene list: the mark fits under the scene's name ("night · train" too)  — {"in":true,"cut":0}
+PASS  C-390 the menu stays inside a 390 px window (the first build hung it 249 px off the left edge)  — {"left":8,"right":338,"width":330}
+PASS  C-390 the question: inside the window, both buttons on screen, nothing cut, no sideways scroll  — {"in":true,"w":358,"h":509,"cut":[]}
+PASS  C-390 the refusal: inside the window, "Close" on screen, nothing cut  — {"in":true,"h":305}
+PASS  C-390 everything odd at once: inside the window, both buttons on screen  — {"in":true,"scrolls":true,"h":812}

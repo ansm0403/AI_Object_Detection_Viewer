@@ -162,6 +162,14 @@ export type NuScenesLidarRef = {
   path: string;
   /** Number of points in that file. */
   pointCount: number;
+  /**
+   * (F10, format 1.4) The car's pose at the moment the LiDAR sweep was taken —
+   * the same value as `lidar.egoPose` inside the points file, repeated here so
+   * it is known without fetching the points. The detection benchmark measures a
+   * box's distance from THIS position (not from the camera-time `egoPose` of
+   * the frame, which is a few centimetres to half a metre away).
+   */
+  egoPose?: NuScenesEgoPose;
 };
 
 /**
@@ -213,6 +221,19 @@ export type NuScenesAnnotation = {
   numLidarPts?: number;
   /** (F4) nuScenes visibility level joined from the `visibility` table. */
   visibility?: NuScenesVisibility | null;
+  /**
+   * (F10, format 1.4) `num_radar_pts` — radar points nuScenes counted inside
+   * this box. The detection benchmark leaves a label out of the score only when
+   * it has NEITHER a LiDAR nor a radar point (`numLidarPts + numRadarPts === 0`),
+   * so the LiDAR count alone is not enough to apply its rule.
+   */
+  numRadarPts?: number;
+  /**
+   * (F10, format 1.4) The annotation's attribute, joined from the `attribute`
+   * table (e.g. "vehicle.parked", "pedestrian.moving"), or `null` when it has
+   * none. A label has at most one. Used for the benchmark's attribute error.
+   */
+  attribute?: string | null;
 };
 
 /**
@@ -261,4 +282,6 @@ export type NuScenesCatalogScene = {
   framesPath: string;
   /** Public path of the scene's predictions file (written by the predict script). */
   predictionsPath?: string;
+  /** (F10, format 1.4) The dataset split the scene belongs to (devkit `splits.py`). */
+  split?: 'train' | 'val';
 };

@@ -142,7 +142,25 @@ def photo_filename(source_relpath: str) -> str:
 #             - image 에 source(원본 사진의 nuScenes 상대 경로) 추가. path 는 줄인 WebP.
 #             - frame.thumb(작은 사진의 경로) 추가.
 #           박스와 카메라 필드는 1.2 그대로다. 파서는 1.2 이하의 한 파일도 계속 읽는다.
-PREPPED_FORMAT_VERSION = "1.3"
+# 1.4 (F10): 3D 탐지 결과를 nuScenes 탐지 벤치마크의 규칙대로 채점하는 데 필요한 원본 값 넷.
+#           전부 복사이고 계산은 없다. 모두 선택 필드라 1.3을 읽던 코드는 1.4도 읽는다.
+#             - annotation.numRadarPts : 박스 안의 레이더 점 수. 벤치마크는 LiDAR 점 + 레이더 점이
+#               0개인 정답 박스를 채점에서 뺀다(devkit eval/common/loaders.py 의 load_gt, filter_eval_boxes).
+#             - annotation.attribute   : 속성 이름(예: "vehicle.parked") 또는 null. 속성 오차(AAE)에 쓴다.
+#             - frame.lidar.egoPose    : LIDAR_TOP 을 찍은 순간의 차 위치/자세. 벤치마크는 박스까지의
+#               거리를 이 위치에서 잰다(add_center_dist). frame.egoPose 는 CAM_FRONT 의 것이라 몇 cm 다르다.
+#             - (scenes.json) scene.split : nuScenes 가 이 장면을 넣어 둔 묶음, "train" 또는 "val".
+PREPPED_FORMAT_VERSION = "1.4"
+
+# nuScenes 가 장면을 나눈 묶음(학습용 / 검증용). 표에는 이 값이 없고 devkit 의
+# python-sdk/nuscenes/utils/splits.py 에만 있다. 아래는 그 파일의 train / val 목록에서
+# v1.0-mini 의 10개 장면에 해당하는 것만 옮긴 것이다(2026-11-27 에 그 파일로 확인,
+# docs/plan-feature/F7_scene_exploration.md 13.2). 표에 없는 장면에는 split 을 쓰지 않는다.
+SCENE_SPLIT = {
+    "scene-0103": "val", "scene-0553": "val", "scene-0796": "val", "scene-0916": "val",
+    "scene-0061": "train", "scene-0655": "train", "scene-0757": "train",
+    "scene-1077": "train", "scene-1094": "train", "scene-1100": "train",
+}
 
 
 # --- 테이블 로딩 + 인덱싱 (관계형 JOIN을 위한 준비) -------------------------
@@ -269,6 +287,11 @@ def build_prepped_frame(sample: dict, ctx: dict) -> tuple[dict, dict | None, lis
         instance = ctx["instances"][ann["instance_token"]]
         category = ctx["categories"][instance["category_token"]]
         visibility = ctx["visibilities"].get(ann["visibility_token"])
+        # F10: 속성. 정답 박스의 속성은 0개 또는 1개다(devkit 의 load_gt 도 2개 이상이면 멈춘다).
+        attribute_tokens = ann.get("attribute_tokens") or []
+        if len(attribute_tokens) > 1:
+            raise SystemExit(f"annotation {ann['token']}에 속성이 {len(attribute_tokens)}개다 (0 또는 1이어야 한다)")
+        attribute = ctx["attributes"][attribute_tokens[0]]["name"] if attribute_tokens else None
         annotations.append(
             {
                 "instanceToken": ann["instance_token"],  # 같은 객체의 안정적 id (Rule #1 / track id)
@@ -285,6 +308,9 @@ def build_prepped_frame(sample: dict, ctx: dict) -> tuple[dict, dict | None, lis
                 "annotationToken": ann["token"],
                 "numLidarPts": ann["num_lidar_pts"],
                 "visibility": visibility["level"] if visibility else None,
+                # F10(3D 탐지 결과 채점)용. 원본 값의 복사다.
+                "numRadarPts": ann["num_radar_pts"],
+                "attribute": attribute,
             }
         )
 
@@ -326,6 +352,12 @@ def build_prepped_frame(sample: dict, ctx: dict) -> tuple[dict, dict | None, lis
         lidar = {
             "path": f"{ctx['scene_public']}/points/{sample['token']}.json",
             "pointCount": len(kept),
+            # F10: LiDAR 를 찍은 순간의 차 위치/자세(점 파일의 lidar.egoPose 와 같은 값).
+            # 채점 거리를 재는 기준이라, 점 파일을 받지 않아도 알 수 있게 여기에도 싣는다.
+            "egoPose": {
+                "translation": lidar_ego["translation"],
+                "rotation": lidar_ego["rotation"],  # [w, x, y, z]
+            },
         }
 
     frame = {
@@ -433,6 +465,7 @@ def main():
     instances = index_by_token(load_table(meta_dir, "instance"))
     categories = index_by_token(load_table(meta_dir, "category"))
     visibilities = index_by_token(load_table(meta_dir, "visibility"))  # F4: 가려짐 단계 이름
+    attributes = index_by_token(load_table(meta_dir, "attribute"))  # F10: 속성 이름
     sample_data = load_table(meta_dir, "sample_data")
     sample_annotation = load_table(meta_dir, "sample_annotation")
 
@@ -485,6 +518,7 @@ def main():
             "instances": instances,
             "categories": categories,
             "visibilities": visibilities,
+            "attributes": attributes,
             "cam_sd_by_sample": cam_sd_by_sample,
             "lidar_sd_by_sample": lidar_sd_by_sample,
             "anns_by_sample": anns_by_sample,
@@ -522,6 +556,8 @@ def main():
                 "firstTimestamp": samples[0]["timestamp"] if samples else None,
                 "framesPath": f"{scene_public}/frames.json",
                 "predictionsPath": f"{scene_public}/predictions.json",
+                # F10: 학습용 / 검증용 묶음. 표에 없는 장면에는 쓰지 않는다.
+                **({"split": SCENE_SPLIT[name]} if name in SCENE_SPLIT else {}),
             }
         )
         if name not in wanted:

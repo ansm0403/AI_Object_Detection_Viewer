@@ -1,0 +1,43 @@
+full regression · production build on :3100 · started 2026-11-30 19:21:39 (clock of the shell)
+source: branch feat/3d-detection-results, HEAD 335f699, working tree: 36 changed files (F10 step C, not committed yet)
+
+fix-usage-2/checks/a.js: 32 passed, 0 failed, exit 0, 106 s
+fix-usage-2/checks/b.js: 32 passed, 0 failed, exit 0, 54 s
+fix-usage-2/checks/c.js: 32 passed, 0 failed, exit 0, 67 s
+fix-usage-2/checks/d.js: 32 passed, 0 failed, exit 0, 110 s
+fix-usage-2/checks/e.js: 37 passed, 0 failed, exit 0, 161 s
+fix-usage-2/checks/f.js: 14 passed, 0 failed, exit 0, 125 s
+fix-usage/checks/a.js: 41 passed, 0 failed, exit 0, 99 s
+fix-usage/checks/b.js: 26 passed, 0 failed, exit 0, 61 s
+fix-usage/checks/c.js: 50 passed, 0 failed, exit 0, 88 s
+fix-usage/checks/d.js: 39 passed, 0 failed, exit 0, 78 s
+fix-usage/checks/e.js: 13 passed, 0 failed, exit 0, 52 s
+F8/checks/b.js: 142 passed, 0 failed, exit 0, 107 s
+F8/checks/c.js: 77 passed, 0 failed, exit 0, 111 s
+F8/checks/d.js: 85 passed, 0 failed, exit 0, 138 s
+F8/checks/e.js: 68 passed, 0 failed, exit 0, 122 s
+F8/checks/f.js: 52 passed, 0 failed, exit 0, 163 s
+F8/checks/f2.js: 14 passed, 0 failed, exit 0, 52 s
+F8/checks/g.js: 73 passed, 0 failed, exit 0, 320 s
+F8/checks/h.js: 34 passed, 0 failed, exit 0, 45 s
+F7.5/checks/b.js: 154 passed, 0 failed, exit 0, 42 s
+F7.5/checks/c.js: 72 passed, 0 failed, exit 0, 28 s
+F7.5/checks/d.js: 51 passed, 0 failed, exit 0, 25 s
+F7.5/checks/edge.js: 48 passed, 0 failed, exit 0, 134 s
+F7.5/checks/reg.js: 30 passed, 0 failed, exit 0, 35 s
+F7.5/checks/perf.js: 5 passed, 0 failed, exit 0, 28 s
+hide-coco/checks/hide.js: 67 passed, 0 failed, exit 0, 108 s
+F9/checks/b.js: 50 passed, 0 failed, exit 0, 119 s
+F9/checks/c.js: 26 passed, 0 failed, exit 0, 75 s
+F9/checks/d.js: 39 passed, 0 failed, exit 0, 162 s
+F10/checks/step0.js: 12 passed, 0 failed, exit 0, 23 s
+F10/checks/a.js: 82 passed, 0 failed, exit 0, 107 s
+F10/checks/b.js: 54 passed, 0 failed, exit 0, 72 s
+F10/checks/c.js: 84 passed, 0 failed, exit 0, 176 s
+
+finished 2026-11-30 20:15:13
+TOTAL: 1667 passed, 0 failed (33 scripts, one at a time)
+
+The counts are the PASS / FAIL lines of each script's own output, counted after the run.
+(The runner first wrote "0 passed" for F8, F7.5 and hide-coco: their last line reads "b: 142 / 142 passed",
+not "N passed, M failed", and the runner only knew the second form. Seconds and exit codes are the runner's.)

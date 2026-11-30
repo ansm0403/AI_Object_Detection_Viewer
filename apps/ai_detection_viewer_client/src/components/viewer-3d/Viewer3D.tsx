@@ -6,6 +6,7 @@ import type { Frame } from '@/lib/types';
 import { frameBoxesForCamera, selectFollowTarget } from '@/lib/geometry';
 import type { Path } from '@/lib/tracks';
 import { Scene } from './Scene';
+import type { ModelBoxView } from './ModelBoxes';
 import { HintBox } from './HintBox';
 import { ViewerLabel } from '@/components/workspace';
 
@@ -53,6 +54,14 @@ type Viewer3DProps = {
   // of the path, or why there is none. Under the legend and the note.
   path?: Path | null;
   pathLegend?: ReactNode;
+  // (F10) A model's 3D boxes for this frame (an uploaded result). Drawn dashed,
+  // all in one object (+1 draw call; +1 more while one is selected or hovered),
+  // and selectable through the same `onSelect`. Absent → the scene is exactly
+  // what it is without them.
+  modelBoxes?: readonly ModelBoxView[];
+  // (F10) The model box drawn as selected, when it is not `selectedId` itself
+  // (the box that found the selected label).
+  selectedModelBoxId?: string | null;
   // (F7) What the camera framing belongs to — the scene's name. While it stays
   // the same the framing is frozen (frame switches and playback do not move the
   // camera). When it changes, the camera is fitted again to the frame shown at
@@ -78,6 +87,8 @@ export function Viewer3D({
   escHint,
   path,
   pathLegend,
+  modelBoxes,
+  selectedModelBoxId,
   framingKey,
 }: Viewer3DProps) {
   // Bumped by the "Reset view" button; the scene puts the camera back when it
@@ -175,6 +186,8 @@ export function Viewer3D({
           playing={playing}
           boxColors={boxColors}
           path={path}
+          modelBoxes={modelBoxes}
+          selectedModelBoxId={selectedModelBoxId}
         />
       </Canvas>
       {label && <ViewerLabel>{label}</ViewerLabel>}

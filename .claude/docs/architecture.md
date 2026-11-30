@@ -60,8 +60,17 @@ apps/ai_detection_viewer_client/
 │   │   │   ├── useFramePoints.ts    # the current frame's points file (+ N frames ahead), last `keep` kept; inline | ready | loading | failed
 │   │   │   └── index.ts             # barrel
 │   │   ├── scenes/         # ✅ F7 — choosing the scene
-│   │   │   ├── ScenePicker.tsx      # button + ‹ › + list (day / night, drive, "1 drive · N scenes", frames, boxes, one stat per scene)
+│   │   │   ├── ScenePicker.tsx      # button + ‹ › + list (day / night, drive, "1 drive · N scenes", frames, boxes, one stat per scene; (F10) an optional mark under the name — the page passes the dataset split)
 │   │   │   └── index.ts             # barrel
+│   │   ├── detection-results/ # ✅ F10 — uploaded 3D detection results (see "3D detection results (F10)" below). Presentation and hooks; reading, wording and scoring are in lib/
+│   │   │   ├── useDetectionResults.ts   # the uploaded file: reading (Worker) → `candidate` → confirm / cancel → `loaded`; `upload` (reading / rejected). Tab memory only
+│   │   │   ├── result-file.worker.ts    # feeds File.stream() to readResultStream; holds no logic
+│   │   │   ├── ModelMenu.tsx            # the model chip as a menu: which model, Upload 3D results…, Download sample results, Remove uploaded results
+│   │   │   ├── ResultFileDialogs.tsx    # (step C) "Use these 3D results?" and "This file cannot be used"; Escape / Tab stay in the dialog; click shield
+│   │   │   ├── useModelBoxesOnScreen.ts, useFrameModelBoxes.ts   # the frame's model boxes at the bar's score and classes
+│   │   │   ├── useDetectionScoring.ts   # matching once per file (8 ms slices), scores per file / scene / split, counts per slider step
+│   │   │   ├── ResultList3D.tsx, DetectionResultsPanel.tsx, MatchChoice.tsx, ModelBoxLegend.tsx
+│   │   │   └── index.ts                 # barrel
 │   │   ├── explore/        # ✅ F7 — Explore mode UI. Presentation only; all logic is in lib/search
 │   │   │   ├── ExploreBar.tsx       # filter slot: condition chips, "+ condition" dialog, presets, "N of M frames match", Reset
 │   │   │   ├── ExploreResults.tsx   # list slot: one row per hit (thumbnail, scene, frame, value), order select
@@ -255,6 +264,12 @@ apps/ai_detection_viewer_client/
 │   │   │                   #   records.ts (BoxEdit, EditMap), overlay.ts (replaceBoxes, applyEdits, countEdited), history.ts,
 │   │   │                   #   fields.ts (parseFieldText, formatFieldValue, stepFieldValue),
 │   │   │                   #   keys.ts (resolveEditKey), persisted.ts (sanitizeEdits), view.ts (zoom / pan), points.ts — 127 tests
+│   │   ├── detection3d/    # ✅ F10 — 3D model boxes and their scoring, dataset-agnostic, all pure: types.ts (ModelBox3D, DetectionResults),
+│   │   │                   #   ids.ts (modelBoxId, isModelBoxId, frameOfModelBoxId), select.ts (selectModelBoxes, countModelBoxes,
+│   │   │                   #   scoreSliderRange, DEFAULT_MIN_SCORE_3D); step B: rules, quat, prepare, match, metrics, outcomes, rows.
+│   │   │                   #   (lib/nuscenes/results/ — the nuScenes result FORMAT: scanner, read-box, read-file, classes,
+│   │   │                   #   label-classes, place, known-frames, describe; step B: rules, scoring-input, photo; step C: dialog-text,
+│   │   │                   #   limits, sample. See "3D detection results (F10)")
 │   │   ├── tracks/         # ✅ F9 — the path of one object through a scene, all pure: track.ts (trackOf, pathOf, nearestPoint,
 │   │   │                   #   bottomCentreOf), describe.ts (legend, switch wording, why there is no path) — 34 tests.
 │   │   │                   #   See "Trajectory view (F9)" below
@@ -490,6 +505,7 @@ See `docs/edgecases/Edge_#3.md` for discovery history.
 | `setSelectedObject` | nonexistent string | stored as-is; no highlight rendered (component id match is always false); see Edge_#5 Case 5 |
 | `setSelectedFrame` | `string` only | no `null` deselect path — Step 8 finalized as intentional (always-one-frame policy); see Edge_#3 Case 3 |
 | `setConfidenceThreshold` | finite number | clamp to `[0, 1]` |
+| `setConfidenceThreshold` | finite number + `bounds` (F10 step C) | clamp to `[bounds.min, bounds.max]` — only the 3D-results screen passes bounds (the score range of the uploaded file, which may leave 0 … 1). Bounds that are not a range (a non-finite end, min > max) are ignored: `[0, 1]` |
 | `setConfidenceThreshold` | `NaN` / `±Infinity` | `console.warn`, keep previous value |
 | `toggleClass` | any string | toggle membership; emit a new `Set` instance |
 | `setMaxDistance` | finite number | clamp to `[0, ∞)` (`Math.max(0, v)`) |
@@ -1336,7 +1352,7 @@ Design: `docs/plan-feature/F7_scene_exploration.md`; edge cases: `Edge_F#7.md`. 
 and the F4 / F5 / F6 sections above disagree about how much data there is or how it is loaded, this
 section is current** (those describe the ten-frame, single-file state they were written in).
 
-### Files (prepped format 1.3)
+### Files (prepped format 1.3; F10 added four optional fields as 1.4 — see "3D detection results (F10)")
 
 ```
 public/sample-data/nuscenes/
@@ -2313,6 +2329,420 @@ frames (as the mode draws them)            page: `frames` = edits laid over in r
   타임라인 조작부 324px(전 264), 범례 칩 202 + 241px(1024px에서 접힌다).
 -->
 
+## 3D detection results (F10) — current: steps 0 (data), A (read and draw), B (scoring), C (the way in) (2026-11-30)
+
+A result file is uploaded, read, drawn and — since step B — SCORED against the labels. Design: `docs/plan-feature/F10_3d_detection_results.md` (section 6; its "승인 기록" overrides
+the body). What follows first is step 0's data, then step A's structure, then step B's, then step C's. (Step A's
+text below is kept as written: where it says "not scored" or names `ModelBoxList`, step B replaced it.)
+
+**Prepped format 1.4** (`scripts/prep_nuscenes.py`; every new field is optional, so 1.3 files still parse):
+
+| In the file | Read into | Why |
+|---|---|---|
+| `annotation.numRadarPts` | `Detection3D.annotation.radarPoints` | The benchmark drops a label only when LiDAR points + radar points = 0 |
+| `annotation.attribute` (string or null) | `Detection3D.annotation.attribute` (absent when null) | Attribute error (AAE) |
+| `frame.lidar.egoPose` | `Frame.lidarEgoPose` | The benchmark measures a box's distance from the car AT LIDAR TIME; `Frame.egoPose` is the base camera's moment (median 0.18 m, up to 0.54 m away) |
+| `scene.split` in `scenes.json` (`"train"` / `"val"`) | `SceneInfo.split` (`null` when absent or unknown) | Scenes of the training split may have been seen by an uploaded model — a property of the DATA, never a constant in the code |
+
+- The parser treats the new fields like the F4 ones: a wrong-typed value drops only that field,
+  the box and the frame stay valid, no warning (`parser.test.ts`, "scoring facts (F10, format 1.4)").
+- `public/sample-data/nuscenes/sample-results/synthetic_3d_results.json` — a result file in the
+  nuScenes detection format made FROM THE LABELS by `scripts/make_sample_results.py` (perturbed
+  positions / sizes / headings, some labels dropped, some false boxes added, fixed seed). It is not
+  a model's output; `meta.synthetic` is `true` and the app must say so wherever it is shown.
+- Rules step A onward must keep (from the design): scoring maths knows nothing about nuScenes;
+  everything nuScenes-specific about result files lives in `lib/nuscenes/results/`; a new branch
+  asks "is there a 3D result" and not "is this nuScenes"; the 2D evaluation (`lib/evaluation`,
+  `predictions`) is not touched; model boxes are ONE three.js object (+1 draw call), nothing is
+  added to the scene when no result is in use; a result file is read as a stream in a Web Worker.
+
+### Step A — reading a result file and drawing it (2026-11-30)
+
+```
+<input type=file>  (ModelMenu, the model chip of Evaluate's top bar)
+   │ File
+   ▼
+useDetectionResults            components/detection-results   waits for `knownFrames`, starts the Worker
+   │ postMessage({ file, frames })
+   ▼
+result-file.worker.ts          (its own 7.8 KB chunk — no three.js)  feeds file.stream() to ↓, posts progress
+   ▼
+readResultStream               lib/nuscenes/results/read-file
+   ├─ createResultScanner      …/scanner     bytes → raw lists of the app's frames + meta + counts
+   ├─ readResultBox            …/read-box    raw box → ModelBox3D, or the first thing wrong with it
+   └─ buildResultFile          …/read-file   accepted (DetectionResults + summary) | rejected (reason, sentence)
+   │ postMessage({ type: 'done', outcome })
+   ▼
+page.tsx   showing3D = evaluating && detection.active && detection.loaded
+   ├─ useModelBoxesOnScreen    components/detection-results
+   │     ├─ selectModelBoxes   lib/detection3d/select   min score + class chips, highest score first
+   │     ├─ placeModelBoxes    lib/nuscenes/results/place  → boxInFrame (THE function that places a label)
+   │     ├─ the selected box (from the one selectedObjectId), dropped when it leaves the screen
+   │     └─ one timeline badge per frame (countModelBoxes)
+   ├─ Viewer3D modelBoxes=…  → Scene → ModelBoxes   one dashed LineSegments (+1 draw call)
+   ├─ ModelBoxList (list cell) · DetectionResultsPanel (details cell)
+   └─ Filters: the ten detection classes as chips; labels follow through selectLabelIdsOfClasses
+```
+
+**Where the dataset knowledge sits.** `lib/detection3d/` knows no dataset: `ModelBox3D`
+(`types.ts` — centre / [w, l, h] / [w, x, y, z] in the WORLD frame, class, score, velocity,
+attribute), the id scheme (`ids.ts` — `det3d:<frame>:<position in the file>`; never a label id,
+never a `pred:` id), the selectors (`select.ts` — `selectModelBoxes`, `countModelBoxes`,
+`scoreSliderFloor` — since step C `scoreSliderRange` —, `DEFAULT_MIN_SCORE_3D = 0.3`). Everything about the nuScenes result FORMAT is
+in `lib/nuscenes/results/`:
+
+| File | What |
+|---|---|
+| `scanner.ts` | `createResultScanner(wanted)` — walks the bytes once, tracking bracket depth and "inside a string"; keeps the bytes of the wanted frames' lists (depth 3) and of `meta`, counts every frame and box of the file, the top-level keys and top-level strings (to recognise other kinds of file). Any chunk boundary. `parseLenientJson` / `replaceNonFinite`: Python's bare `NaN` / `Infinity` become `null`. |
+| `read-box.ts` | `readResultBox` — one raw box → `ModelBox3D` or a `BoxProblem` (`not-an-object`, `position`, `size`, `rotation`, `class`, `score`). The values are kept as written (rotation scaled to length 1); a missing / NaN velocity is "none", not a problem. |
+| `read-file.ts` | `buildResultFile` — the verdict. Rejected with one of nine `RejectReason`s (`empty`, `not-json`, `own-file`, `incomplete`, `no-results`, `results-not-map`, `no-frames`, `no-known-frame`, `no-readable-box`) and a sentence (`describeRejection`), or accepted with `ResultFileSummary` (frames in file / used / skipped / unreadable / not covered, boxes read / left out by reason, score range, classes, per-scene coverage, the `use_*` inputs, `synthetic`). `readResultStream` runs the three steps over a stream. |
+| `classes.ts` | `DETECTION_CLASSES` (ten, benchmark order), `DETECTION_CLASS_CHIPS` (chip order), `detectionClassOfLabel` (this app's label class → detection class, or `null` for the nine categories the task leaves out). A test checks it against the parser's `CATEGORY_MAP`. |
+| `label-classes.ts` | `selectLabelIdsOfClasses` — which labels a set of detection-class chips keeps. |
+| `place.ts` | `placeModelBoxes(boxes, frame)` — through `boxInFrame` with `frame.egoPose`, i.e. the same function and pose as the frame's labels. |
+| `known-frames.ts` | `knownFramesOf` — frame id → scene for every frame of the app; `null` until every scene has settled. |
+| `describe.ts` | Wording as data: `describeCoverage`, `describeInputs`, `describeScoreRange`, `describeLeftOut`, `formatFileSize`, `formatReadTime`, `SYNTHETIC_RESULT`, `RESULT_KEPT`. |
+
+**The world frame, not the ego frame.** The design said "boxes in ego coordinates". They are kept
+in the frame the file writes them in (global), and each use derives what it needs: drawing takes a
+box into the frame on screen with `boxInFrame`; scoring (step B) will measure in the global x-y
+plane like the devkit does (`center_distance`, `ego_dist` both use global x, y — an ego frame's
+slight pitch would change those distances by a few millimetres at 50 m, enough to move a box
+across a class-range limit).
+
+**Drawing (`components/viewer-3d/ModelBoxes.tsx`, `lib/geometry/box-wire.ts`).**
+- `boxWireSegments` (12 edges from `boxCornersEgo` / `BOX_EDGES`) → `dashSegments` (every edge
+  gets ≥ 2 dashes and starts and ends on one, so all eight corners are vertices) → ONE
+  `LineSegments` named `model-boxes`, colour per vertex.
+- The selected and the hovered box are drawn again, over the same dashes, in a second object
+  (`model-boxes-highlight`) that exists only while there is one.
+- Click targets: ONE `InstancedMesh` (a unit cube per box, scaled and turned), `visible = false`.
+  `instanceId` → the box. Hover sets the cursor and shows the name tag `model · <class> NN%`.
+- Draw calls (production build, measured by `assets/F10/checks/a.js`): frame 19 of scene-0916
+  74 → **75** with 50 or with all 145 boxes, **76** with one selected; 1440×900 41 → 42 → 43.
+  Off: 41 / 42, the same canvas, no object of the model boxes in the scene.
+- Model boxes do not tween during playback (nothing links a box of one frame to the next); the
+  labels do, as before.
+
+**The page (`app/page.tsx`).** One new question — `showing3D` — next to `evaluating`:
+- `useDetectionResults` and `useModelBoxesOnScreen` are called ABOVE the early return.
+- While `showing3D`: the 2D evaluation is not computed (`evaluation`, `scenesEvaluation` → `null`),
+  `Report`, `Sample check` and the IoU choice are not rendered, the sample check and the report
+  cannot be on screen, the photo shows the labels as in Review.
+- `applyModelFilters`: switching the model on screen (menu, upload accepted, remove) resets the
+  class filter and puts the score at that model's resting value (0.30 for 3D results, 0.25 for
+  the 2D model). `handleSelectMode` drops the class filter when Evaluate is entered or left while
+  the 3D results are the active model — chips of one vocabulary must not filter by the other.
+- `predictions` (the 2D set) is not touched. No store was added; nothing is written to
+  `localStorage` (checked: no new key).
+
+**The header.** `EvaluationHeadline` takes `model?: ReactNode` in place of its name chip and shows
+it in every state (also while the 2D predictions are loading or failed). The chip's TEXT is still
+`yolov8n` (the caret is an SVG), so the bar still reads `yolov8n This scene Precision 77% Recall 68%`.
+
+### Step B — scoring (2026-11-30)
+
+The uploaded boxes are compared with the labels by the nuScenes detection benchmark's rules, and
+every pane shows the result. Two halves, kept apart on purpose:
+
+```
+lib/detection3d/        knows NO dataset — it is handed ONE rule table (ScoringRules) and frames
+   rules.ts     ScoringRules, ScoringLabel, ScoringFrame, centerGroundDistance
+   quat.ts      unitQuat · conjugate · rotateVec · yawOf · angleDiff · pointInBox
+   prepare.ts   prepareFrame       what the rules leave out BEFORE matching (class → range → points → region)
+   match.ts     matchClass · matchFrames · matchFramesInSteps (a generator: one class at one distance per step)
+   metrics.ts   interp · cumulativeMean · accumulate · averagePrecision · meanError · scoreMatching
+   outcomes.ts  frameOutcomes · countsByFrame · countOutcomes   (found / missed / false alarm at ONE distance and ONE minimum score)
+   rows.ts      resultRows · filterRows · countRows · rowOfSelection · describeRow   (the list, and one sentence per row)
+
+lib/nuscenes/results/   everything that IS nuScenes
+   rules.ts          NUSCENES_DETECTION_RULES (the table), NUSCENES_ERROR_NAMES (ATE … AAE), NUSCENES_COMBINED_SCORE = 'NDS'
+   scoring-input.ts  scoringFramesOf(scenes, results) — this app's frames in the scorer's terms; labelVelocity
+   photo.ts          frameWithModelBox — the selected model box as a projected 3D box in every camera that sees it
+```
+
+**The rule table (`ScoringRules`).** `classes` (ten), `classRange` (m, per class), `distance(label,
+box)` (centre distance over the ground), `matchThresholds` (0.5 / 1 / 2 / 4 m), `errorThreshold`
+(2 m: the errors are measured on the pairs matched within it), `minRecall` / `minPrecision` (0.1),
+`dropLabelsWithoutPoints`, `regionExcludedClasses` (bicycle, motorcycle — inside a bike rack),
+`errors` + `errorsNotScored` (cone: no heading / velocity / attribute; barrier: no velocity /
+attribute), `headingPeriod` (barrier: π), `meanApWeight` (5), `maxBoxesPerFrame` (500). The
+values were read from the devkit's `detection_cvpr_2019.json` and code; `scoring.test.ts` locks them.
+
+**What is computed when** (`components/detection-results/useDetectionScoring.ts`):
+
+| What | When | Cost (Megvii, 162 frames, Node) |
+|---|---|---|
+| `scoringFramesOf` — labels back to the global frame, the car's position at LiDAR time, points = LiDAR + radar, label velocity from the neighbouring frames, racks as regions | once per file | 25 ms |
+| the matching — every class at every distance, all frames | once per file, **in 8 ms slices** (`matchFramesInSteps` driven by `setTimeout`) | 140 ms |
+| `scoreMatching` — AP, mAP, the five errors, NDS, for the file and for the scene on screen | once per file / per scene | 21 ms |
+| `countsByFrame` — found / missed / false alarm | on every step of MIN SCORE or MATCH WITHIN | 0.9 ms |
+
+- The counts are READ OFF the all-score matching, not matched again: the benchmark matches in
+  score order, so the boxes at or above a score are a prefix of that order, and a box below it
+  that holds a label is reported as `missed { below }` ("a model box is within 2 m, but scores
+  0.22"). MIN SCORE and MATCH WITHIN therefore move the counts and the colours and never AP, mAP,
+  the errors or NDS — which use every score in the file and all four distances.
+- While the matching is not there yet the hook returns `null`: the bar says `scoring…`, the list
+  `Comparing the file with the labels…`. Done in one go on the page's thread it was a 0.2 s
+  standstill right after an upload; in slices the longest gap between two frames is 17 ms.
+- **mAP is the official one**: the mean over all ten classes, a class with no scored label counting
+  0. The mean over the labelled classes is shown next to it as the secondary number
+  (`meanApLabelled`, `labelledClasses`), and the panel names the classes that count as 0.
+- A FALSE ALARM of a class with no label in the scope is still a false alarm (24 such
+  `construction_vehicle` boxes at ≥ 0.30 in the four validation scenes): see Edge_F#10 Case 8.
+
+**One selection.** A found label and the model box that found it are ONE row whose id is the
+label's id; a false alarm or a model box the rules leave out is a row of its own with its `det3d:`
+id. `rowOfSelection` maps the single `selectedObjectId` (a label id or a model box id) to its row,
+so clicking either box of a pair in the 3D view selects the same row. `Viewer3D` gets
+`selectedId` (the label of the row) and `selectedModelBoxId` (its model box): both are highlighted.
+
+**The screen while `showing3D`.**
+- 3D view: labels solid, model boxes dashed, both in OUTCOME colours (`OUTCOME_COLOR` of
+  `lib/evaluation`: found green, missed rose, false alarm amber, not scored grey) — `boxColors =
+  scoring.labelColors`, `modelBoxes = scoring.viewBoxes`. Still one `LineSegments`: draw calls
+  74 → 75 → 76 as in step A. Legend `data-part="scored-legend"`.
+- List `ResultList3D`: missed → false alarms → found → not scored; "Show only" chips; J / K.
+- Filter bar: MIN SCORE, `MatchChoice` (`MATCH WITHIN 0.5 | 1 | 2 | 4 m`), the ten class chips
+  (they narrow the list and the view, never the scores — the panel then says `all classes — not
+  filtered` in amber).
+- Panel `DetectionResultsPanel`: the selected result and its one sentence (`describeRow`), the
+  conditions line (`file · 3D boxes · score ≥ … · centre < … m`), this scene's precision / recall
+  / mAP / NDS with the counts behind them, the frame's four counts, AP and errors per class, one
+  row per scene, the file's facts.
+- Top bar: `3D <file> This scene Precision NN% Recall NN%`; timeline: labels missed per frame;
+  scene list: recall per scene.
+- Photo: the labels as in Review, plus the SELECTED model box projected (`frameWithModelBox` →
+  `photoFrame`), and the camera goes to one that sees it.
+
+**Unchanged.** `lib/evaluation` and `predictions` (the 2D evaluation) are not touched, no store
+was added, nothing is written to `localStorage` / `sessionStorage`, no export or stored format
+changed. `Frame.timestamp?` is new in `lib/types` (the parser carries the prepped file's value;
+`labelVelocity` needs it).
+
+**Checked against** a reference calculation that shares no code with the app
+(`assets/F10/checks/reference_eval2.js`, reads the ORIGINAL nuScenes tables): labels and boxes
+kept, the counts at 0.30 and 0.10, AP per class, mAP, the five errors and NDS are equal for the
+file, for each scene and for the shipped synthetic file (`b.js`, `scoring.test.ts`). Not
+compared with the devkit itself: the user decided not to install it (2026-11-30).
+
+**Not there yet (step C):** the confirm dialog (a file is used as soon as it is accepted; a
+rejected one is shown in the menu), `val` / `train` marks, `Download sample results`, README.
+(Step C added them — next section. Where step A's and step B's text above says a file "becomes
+active when it is accepted" or names the menu's alert, step C replaced that.)
+
+### Step C — the way in and its edges (2026-11-30)
+
+A file that was read is no longer used at once. Reading ends in an ANSWER the user gives:
+
+```
+<input type=file> (ModelMenu)
+   ▼
+useDetectionResults      reading … → Worker → outcome
+   ├─ accepted → `candidate` (LoadedResults; NOTHING on screen changes)
+   │                 ▼
+   │           ResultFileDialogs  "Use these 3D results?"   ← describeResultFile(candidate, splitOf, inUse)
+   │                 ├─ Use these results → confirm(): candidate → loaded, active, onAccepted (filters)
+   │                 └─ Cancel / Escape / click beside → cancel(): candidate forgotten, `loaded` untouched
+   └─ rejected → `upload: { status: 'rejected', message }`
+                     ▼
+               ResultFileDialogs  "This file cannot be used"  ← message + describeAccepted(sceneCount)
+```
+
+**`lib/nuscenes/results/` (new in step C).**
+
+| File | What |
+|---|---|
+| `dialog-text.ts` | Wording as data. `describeResultFile` → `ResultDialogModel` (title, file line, what kind of file, the rows `Frames in the file / Used / Skipped / Not covered / [Unreadable] / Boxes read / [Left out]`, the notices, what it replaces, where it lives). Notices in a fixed order: `synthetic` · `partial` · `box-limit` · `score-range` · `scope` (the split sentence + "the numbers compare this file with this app's labels … not a statement about the model"). `describeSplits`, `describeBoxLimit`, `describeScoreOutliers`, `describePartialRead` are also used by the panel — the SAME sentence in both places. `describeAccepted(sceneCount)`, `REJECTED_TITLE`, `SPLIT_TEXT`, `SceneSplit`, `SplitOf`. |
+| `limits.ts` | `NUSCENES_MAX_BOXES_PER_FRAME = 500` (devkit `max_boxes_per_sample`; `rules.ts` takes it from here) and `NUSCENES_SCORE_RANGE = [0, 1]`. A file of their own: the reader runs in the Worker and must not import the rule table (and through it the scorer). |
+| `sample.ts` | `SAMPLE_RESULT_FILE` — path, name and size of the shipped practice file; a test compares the size with the file. |
+
+`ResultFileSummary` gained `boxLimit`, `framesOverBoxLimit` and `scoresOutOfRange`.
+`createResultScanner(wanted, { boxLimit })` counts the frames over the limit over the WHOLE file
+(the devkit checks every frame; the reader only sees the app's) — the scanner is handed the limit
+and knows no format's own.
+
+**Two limits where this app does NOT do what the devkit does (the user's decisions).**
+
+| | nuscenes-devkit | here |
+|---|---|---|
+| A frame with more than 500 boxes | refuses the whole file | accepted; the dialog and the panel say `N frames of the file hold more than 500 boxes (the most: M). The benchmark's own tool … refuses such a file; here it is read and scored as it is.` Nothing is cut at 500. |
+| `detection_score` outside 0 … 1 | not checked | accepted; warned with the count and the file's range; **the MIN SCORE slider runs over the file's range** |
+
+The slider's ends are `scoreSliderRange(scoreMin, scoreMax)` (`lib/detection3d/select`): 0 … 1
+with the low end raised to the file's lowest score, widened to the file's own range when a score
+leaves 0 … 1. The value itself is the store's `confidenceThreshold`; the page passes the range as
+`bounds` (see "Store Validation Rules"). A value outside 0 … 1 cannot outlive the screen that
+allows it: every change of mode or of model sets the threshold again.
+
+**The dataset split of a scene.** `SceneInfo.split` (`'train' | 'val' | null`, from `scenes.json`
+— data, never a list in the code) reaches four places:
+- the dialog's `scope` notice (`describeSplits`): `info` for validation scenes only, `warn` as
+  soon as a training scene is covered. The sentence is conditional — "a model trained on that
+  split has seen those scenes" — because a result file names no model and no training set;
+- the panel's scene table: a `val` / `train` mark on every row (`SceneResult.split`);
+- **totals per split**: `DetectionScoring.splits` holds, per split, the scenes covered, the counts
+  and the scores — computed only when a scene of the training split is covered (otherwise `[]` and
+  the panel shows the one total). `scoreMatching(matching, ids)` over the frames of the split's
+  covered scenes, once per file; the counts on every slider step, like every other count;
+- the scene list: `ScenePicker` takes `mark?: (scene) => SceneMark | null` (it does not know what
+  the mark means); the page passes the split only while `showing3D`.
+
+**Components.**
+- `ResultFileDialogs` (`components/detection-results`): both dialogs, presentation only. While one
+  is open the keyboard is its own: Escape closes it and goes no further, no key reaches the
+  window-level shortcuts, **Tab and Shift+Tab move between its buttons only**. After a dialog is
+  closed WITH THE POINTER an invisible layer (`data-part="click-shield"`) takes clicks for 0.4 s:
+  the second click of a double click would otherwise land on whatever was behind the button (the
+  3D view). Rendered by the page in every state (also the loading / error one), outside the menu.
+- `ModelMenu`: no rejection inside it any more; `Download sample results` (`<a download>`, tagged
+  `SYNTHETIC`); a line with the address of the public result files (text, not a link). The menu's
+  left edge is measured when it opens and kept inside the window (`MENU_WIDTH = 330`), and it
+  closes on a resize.
+- `DetectionResultsPanel`: the split marks, `Totals` (one total, or one set per split — a name
+  and its number are one unbreakable piece, with real spaces between the pieces), the split
+  sentence, and — under "File" — the sentences for a partly read file, the box limit and the
+  score range, for as long as the file is on screen.
+
+**Unchanged.** `lib/evaluation` and `predictions`, the scorer's maths (`lib/detection3d` got only
+`scoreSliderRange`), the 3D canvas and its draw calls (41 / 42 without results, +1, +2), the
+stored and the exported formats; nothing is written to `localStorage` / `sessionStorage`. The
+viewer store's action `setConfidenceThreshold` has one more optional argument (not persisted).
+
+**Not done.** Step D — remembering an uploaded result across a reload (IndexedDB) — was decided
+against (2026-11-30): an upload lives in the tab's memory, and the dialog, the menu and the panel
+say so.
+
+<!-- KO (move to a localized file)
+## 3D 탐지 결과 (F10) — 현재: 단계 0(데이터), A(읽기와 보기), B(채점), C(입구와 경계) (2026-11-30)
+
+결과 파일을 올리면 읽고 그리고, 단계 B부터 라벨과 견주어 **채점한다**(아래 단계 A의 글은 쓴 그대로 둔다: "채점하지 않는다"와 `ModelBoxList`는 단계 B가 바꿨다). 설계: `docs/plan-feature/F10_3d_detection_results.md`
+(6장. 맨 위의 "승인 기록"이 본문보다 우선한다). 아래는 먼저 단계 0의 데이터, 이어서 단계 A의 구조다.
+
+**준비된 형식 1.4**(`scripts/prep_nuscenes.py`. 새 필드는 모두 선택이라 1.3 파일도 읽힌다):
+- `annotation.numRadarPts` → `Detection3D.annotation.radarPoints`: 벤치마크는 LiDAR 점 + 레이더 점이 0일 때만 라벨을 뺀다.
+- `annotation.attribute`(글자 또는 null) → `Detection3D.annotation.attribute`(null이면 없음): 속성 오차(AAE).
+- `frame.lidar.egoPose` → `Frame.lidarEgoPose`: 벤치마크는 **LiDAR 순간**의 차에서 박스까지의 거리를 잰다. `Frame.egoPose`는 앞 카메라의
+  순간이다(가운데 값 0.18m, 최대 0.54m 차이).
+- `scenes.json`의 `scene.split`(`"train"` / `"val"`) → `SceneInfo.split`(없거나 모르는 값이면 `null`): 학습용 묶음의 장면은 올린 모델이 이미
+  봤을 수 있다. **데이터**의 성질이고 코드의 상수가 아니다.
+
+- 파서는 새 필드를 F4의 필드처럼 다룬다: 타입이 틀린 값은 그 필드만 빠지고 박스와 프레임은 유효하다. 경고도 없다.
+- `public/sample-data/nuscenes/sample-results/synthetic_3d_results.json`: `scripts/make_sample_results.py`가 **라벨에서** 만든 nuScenes 탐지
+  형식의 결과 파일(위치·크기·방향을 흔들고, 일부를 빼고, 헛것을 더함. 난수 씨앗 고정). 모델의 출력이 아니다. `meta.synthetic`이 `true`이고
+  앱은 이것을 보이는 모든 곳에서 그렇게 말해야 한다.
+- 단계 A부터 지킬 것(설계에서): 채점 계산은 nuScenes를 모른다 / 결과 파일의 nuScenes 전용 코드는 `lib/nuscenes/results/` 한 곳 / 새 갈림은
+  "nuScenes인가"가 아니라 "3D 결과가 있는가" / 2D 평가(`lib/evaluation`, `predictions`)는 건드리지 않는다 / 모델 박스는 three.js 물체 **하나**
+  (그리기 호출 +1), 결과를 쓰지 않으면 장면에 아무것도 더하지 않는다 / 결과 파일은 Web Worker에서 흘려 읽는다.
+
+### 단계 A — 결과 파일을 읽고 그리기 (2026-11-30)
+
+- **흐름.** 맨 위 줄의 모델 칩(`ModelMenu`)에서 파일을 고른다 → `useDetectionResults`가 앱의 프레임 목록(`knownFrames`)을 기다렸다가 Worker를
+  띄운다 → `result-file.worker.ts`(따로 묶인 7.8KB 조각, three.js 없음)가 `file.stream()`을 `readResultStream`에 흘려 넣고 진행률을 알린다 →
+  `createResultScanner`(바이트 → 앱이 가진 프레임의 목록과 `meta`, 그리고 센 것) → `readResultBox`(박스 하나 → `ModelBox3D` 또는 틀린 곳) →
+  `buildResultFile`(받음: 결과 + 요약 / 거절: 이유와 문장) → 페이지의 `showing3D` → `useModelBoxesOnScreen`(점수·클래스로 거르기, 자리에 놓기,
+  고른 박스, 타임라인 배지) → `Viewer3D`의 `modelBoxes` → `ModelBoxes`(점선 `LineSegments` 하나), `ModelBoxList`, `DetectionResultsPanel`.
+- **데이터셋을 아는 곳과 모르는 곳.** `lib/detection3d/`는 데이터셋을 모른다: `ModelBox3D`(전역 좌표의 중심 / [폭, 길이, 높이] / [w, x, y, z],
+  클래스, 점수, 속도, 속성), ID 규칙(`det3d:<프레임>:<파일에서의 순서>`. 라벨의 ID와도 `pred:`와도 겹치지 않는다), 선택자(`selectModelBoxes`,
+  `countModelBoxes`, `scoreSliderFloor`(단계 C부터 `scoreSliderRange`), `DEFAULT_MIN_SCORE_3D = 0.3`). nuScenes **형식**에 관한 것은 전부 `lib/nuscenes/results/`다:
+  `scanner`(바이트를 한 번 훑으며 괄호 깊이와 "문자열 안인가"만 따라간다. 토막이 어디서 끊겨도 된다. Python의 `NaN` / `Infinity`는 `null`로),
+  `read-box`(틀린 곳 여섯 가지: `not-an-object`, `position`, `size`, `rotation`, `class`, `score`. 속도가 없거나 NaN인 것은 문제가 아니라
+  "없음"), `read-file`(거절 사유 아홉 가지와 문장, 받을 때의 요약, 스트림으로 읽기), `classes`(탐지 클래스 10개, 칩의 순서, 라벨 클래스 →
+  탐지 클래스. 파서의 `CATEGORY_MAP`과 테스트로 묶여 있다), `label-classes`(칩이 남기는 라벨), `place`(라벨을 놓는 바로 그 함수
+  `boxInFrame`과 같은 차 위치 `frame.egoPose`로 놓는다), `known-frames`(모든 장면이 도착하거나 실패할 때까지 `null`), `describe`(문장).
+- **차 기준이 아니라 전역 좌표로 들고 있다.** 설계는 "차 기준 좌표의 박스"라고 했다. 파일이 적은 좌표(전역) 그대로 들고, 쓰는 곳이 필요한 것을
+  만든다: 그릴 때는 `boxInFrame`으로 화면의 프레임에 옮기고, 채점(단계 B)은 devkit처럼 전역 x-y 평면에서 잰다(`center_distance`와 `ego_dist`가
+  모두 전역 x, y를 쓴다. 차 기준 좌표는 차가 조금 기울어 있어서 50m에서 그 거리가 몇 mm 달라지고, 클래스별 거리의 경계를 넘나들 수 있다).
+- **그리기.** `boxWireSegments`(모서리 12개) → `dashSegments`(모서리마다 토막 2개 이상, 토막으로 시작해 토막으로 끝난다: 꼭짓점 8개가 모두
+  정점이다) → `model-boxes`라는 이름의 `LineSegments` **하나**(색은 정점마다). 고른 박스와 마우스를 올린 박스는 같은 토막 위에 두 번째 물체
+  (`model-boxes-highlight`)로 다시 그린다(있을 때만). 누르기용은 `InstancedMesh` **하나**(`visible = false`, `instanceId` → 박스). 그리기 호출
+  (배포용 빌드, `assets/F10/checks/a.js`로 잼): scene-0916의 19번 프레임 74 → **75**(박스 50개든 145개든), 하나를 고르면 **76**. 1440×900은
+  41 → 42 → 43. 끄면 41 / 42, 같은 캔버스, 장면에 모델 박스의 물체가 없다. 모델 박스는 재생 중에 미끄러지지 않는다(프레임 사이를 잇는 것이 없다).
+- **페이지.** `evaluating` 옆에 새 물음 하나 `showing3D`. `useDetectionResults`와 `useModelBoxesOnScreen`은 일찍 끝나는 줄 **위**에서 부른다.
+  `showing3D`인 동안: 2D 채점을 계산하지 않고(`evaluation`, `scenesEvaluation`은 `null`), `Report` · `Sample check` · IoU 고르기를 그리지 않으며,
+  사진은 Review처럼 라벨을 보인다. `applyModelFilters`: 화면의 모델이 바뀌면(메뉴, 올린 파일이 받아들여짐, 지우기) 클래스 필터를 비우고 점수를
+  그 모델의 기본값(3D 0.30, 2D 0.25)으로 둔다. `handleSelectMode`: 3D 결과가 화면의 모델인 채로 Evaluate에 들어가거나 나올 때 클래스 필터를
+  비운다(한쪽 낱말의 칩이 다른 쪽을 거르면 안 된다). `predictions`(2D)는 건드리지 않았다. store를 더하지 않았고 `localStorage`에 쓰지 않는다
+  (새 키가 없는 것을 확인했다).
+- **맨 위 줄.** `EvaluationHeadline`이 이름 칩 자리에 `model?: ReactNode`를 받아 모든 상태에서 보인다(2D 예측이 로딩 중이거나 실패해도). 칩의
+  **글자**는 그대로 `yolov8n`이다(세모는 SVG): 맨 위 줄은 여전히 `yolov8n This scene Precision 77% Recall 68%`로 읽힌다.
+### 단계 B — 채점 (2026-11-30)
+
+올린 박스를 nuScenes 탐지 벤치마크의 규칙으로 라벨과 견주고, 모든 칸이 그 결과를 보인다. 일부러 둘로 나눠 두었다.
+
+- **`lib/detection3d/`는 데이터셋을 모른다.** 규칙표(`ScoringRules`) 하나와 프레임을 건네받는다. `rules.ts`(규칙표와 입력의 모양),
+  `quat.ts`(쿼터니언 계산), `prepare.ts`(짝짓기 전에 규칙이 빼는 것: 클래스 → 거리 → 점 → 구역), `match.ts`(짝짓기. `matchFramesInSteps`는
+  한 클래스의 한 거리마다 멈추는 제너레이터), `metrics.ts`(AP, mAP, 오차 다섯, 합친 점수), `outcomes.ts`(거리 하나와 최소 점수 하나에서의
+  찾음 / 놓침 / 잘못 찾음), `rows.ts`(목록의 줄과 줄마다 한 문장).
+- **`lib/nuscenes/results/`가 nuScenes인 것 전부다.** `rules.ts`(규칙표의 값, 오차의 이름 ATE … AAE, 합친 점수의 이름 `NDS`),
+  `scoring-input.ts`(`scoringFramesOf`: 앱의 프레임을 채점기의 말로. `labelVelocity`), `photo.ts`(`frameWithModelBox`: 고른 모델 박스를
+  그것이 보이는 카메라마다 투영한 3D 박스로).
+- **규칙표의 값**은 devkit의 `detection_cvpr_2019.json`과 코드에서 읽었고 `scoring.test.ts`가 잠근다: 클래스 10개, 클래스별 거리, 지면 위의
+  중심 거리, 짝짓는 거리 0.5 / 1 / 2 / 4m, 오차를 재는 거리 2m, 최소 재현율·정밀도 0.1, 점 0개인 라벨 빼기, 거치대 안의 자전거·오토바이
+  빼기, 클래스별로 재지 않는 오차(콘: 방향·속도·속성, 방호벽: 속도·속성), 방호벽의 방향 주기 π, mAP의 무게 5, 프레임당 박스 500개.
+- **언제 무엇을 계산하는가**(`useDetectionScoring`. Megvii 162프레임, Node에서 잰 값): `scoringFramesOf` 파일마다 한 번 25ms / 짝짓기
+  파일마다 한 번 140ms를 **8ms 토막으로**(`setTimeout`) / `scoreMatching` 파일·장면마다 21ms / `countsByFrame`은 MIN SCORE나 MATCH
+  WITHIN을 움직일 때마다 0.9ms.
+- **수는 모든 점수의 짝짓기에서 읽는다(다시 짝짓지 않는다).** 벤치마크가 점수 순으로 짝지으므로, 어떤 점수 이상의 박스는 그 순서의 앞부분이다.
+  그 점수 아래의 박스가 라벨을 잡고 있으면 `missed { below }`로 알린다("2m 안에 모델 박스가 있지만 점수가 0.22"). 그래서 MIN SCORE와
+  MATCH WITHIN은 수와 색만 움직이고 AP, mAP, 오차, NDS는 움직이지 않는다(이것들은 파일의 모든 점수와 네 거리를 다 쓴다).
+- 짝짓기가 끝나기 전에는 훅이 `null`을 돌려준다: 맨 위 줄 `scoring…`, 목록 `Comparing the file with the labels…`. 한 번에 하면 올린 직후
+  화면이 0.2초 멈췄고, 토막으로 나누니 화면 사이의 가장 긴 간격이 17ms다.
+- **mAP는 공식 방식이다**: 10개 클래스 전체의 평균, 채점되는 라벨이 없는 클래스는 0. 라벨이 있는 클래스만의 평균은 옆에 보조 숫자로 두고,
+  0으로 세는 클래스의 이름을 패널이 적는다.
+- 라벨이 없는 클래스의 잘못 찾음도 잘못 찾음이다(네 검증 장면에서 0.30 이상의 `construction_vehicle` 박스 24개): Edge_F#10 Case 8.
+- **선택은 하나.** 찾은 라벨과 그것을 찾은 모델 박스는 **한 줄**이고 그 줄의 ID는 라벨의 ID다. 잘못 찾음과 규칙이 뺀 모델 박스는 `det3d:` ID를
+  가진 자기 줄이다. `rowOfSelection`이 `selectedObjectId` 하나(라벨 ID든 모델 박스 ID든)를 줄로 바꾸므로 3D 화면에서 짝의 어느 박스를 눌러도
+  같은 줄이 골라진다. `Viewer3D`는 `selectedId`(줄의 라벨)와 `selectedModelBoxId`(줄의 모델 박스)를 받아 둘 다 강조한다.
+- **화면(`showing3D`일 때).** 3D 화면: 라벨은 실선, 모델 박스는 점선, 색은 둘 다 결과 색(찾음 초록, 놓침 장미, 잘못 찾음 호박, 채점 안 함
+  회색). 여전히 `LineSegments` 하나라 그리기 호출은 단계 A처럼 74 → 75 → 76. 목록 `ResultList3D`: 놓침 → 잘못 찾음 → 찾음 → 채점 안 함,
+  "Show only" 칩, J / K. 필터 줄: MIN SCORE, `MATCH WITHIN 0.5 | 1 | 2 | 4 m`, 클래스 칩 10개(목록과 화면만 좁히고 점수는 좁히지 않는다.
+  그때 패널이 호박색으로 `all classes — not filtered`라고 적는다). 패널: 고른 결과와 한 문장, 조건 줄, 이 장면의 정밀도 / 재현율 / mAP /
+  NDS와 그 뒤의 수, 프레임의 네 수, 클래스별 AP와 오차, 장면마다 한 줄, 파일의 사실. 맨 위 줄 `3D <파일> This scene Precision NN% Recall NN%`,
+  타임라인은 프레임마다 놓친 라벨 수, 장면 목록은 장면별 재현율. 사진: Review처럼 라벨, 그리고 **고른** 모델 박스의 투영(카메라가 그것이
+  보이는 쪽으로 간다).
+- **그대로인 것.** `lib/evaluation`과 `predictions`(2D 평가)는 건드리지 않았다. 스토어를 더하지 않았고 `localStorage` / `sessionStorage`에
+  쓰지 않으며, 내보내기 형식과 저장 형식이 바뀌지 않았다. `lib/types`의 `Frame.timestamp?`가 새로 생겼다(`labelVelocity`가 쓴다).
+- **대조한 것.** 앱과 코드를 나누지 않는 참조 계산(`assets/F10/checks/reference_eval2.js`. nuScenes의 **원본 표**를 읽는다)과 남긴 라벨·박스의
+  수, 0.30과 0.10에서의 수, 클래스별 AP, mAP, 오차 다섯, NDS가 파일 전체·장면별·실려 있는 연습용 파일에서 같다(`b.js`, `scoring.test.ts`).
+  devkit 자체와는 대조하지 않았다: 사용자가 설치하지 않기로 했다(2026-11-30).
+- **아직 없는 것(단계 C).** 확인 창(지금은 받아들여지면 바로 쓰고, 거절된 파일은 메뉴에 보인다), `val` / `train` 표시,
+  `Download sample results`, README. (단계 C가 더했다: 아래. 위의 단계 A · B 글에서 "받아들여지면 바로 쓴다"와 메뉴의 알림은 단계 C가 바꿨다.)
+
+### 단계 C — 입구와 경계 (2026-11-30)
+
+읽은 파일을 바로 쓰지 않는다. 읽기는 사용자의 **답**으로 끝난다.
+
+- **흐름.** 파일 고르기(`ModelMenu`) → `useDetectionResults`가 Worker로 읽음 → 쓸 수 있으면 `candidate`(화면은 그대로) → `ResultFileDialogs`가
+  "Use these 3D results?"(`describeResultFile`)를 물음 → `Use these results`면 `confirm()`(후보가 `loaded`가 되고 화면에 올라가며 필터를 맞춤),
+  Cancel / Esc / 창 옆 누르기면 `cancel()`(후보를 잊고 `loaded`는 그대로). 쓸 수 없으면 `upload: rejected` → 같은 컴포넌트의
+  "This file cannot be used"(이유 + `describeAccepted`).
+- **`lib/nuscenes/results/`에 새로 생긴 것.** `dialog-text.ts`(문장은 데이터로: 창의 줄 `Frames in the file / Used / Skipped / Not covered /
+  [Unreadable] / Boxes read / [Left out]`, 정해진 순서의 알림 `synthetic` · `partial` · `box-limit` · `score-range` · `scope`. 패널도 **같은
+  문장**을 쓴다), `limits.ts`(`NUSCENES_MAX_BOXES_PER_FRAME = 500`, `NUSCENES_SCORE_RANGE = [0, 1]`. Worker가 규칙표와 채점기를 끌어오지 않도록
+  따로 둔 파일), `sample.ts`(실려 있는 연습용 파일의 자리, 이름, 크기. 테스트가 크기를 파일과 견준다).
+- `ResultFileSummary`에 `boxLimit`, `framesOverBoxLimit`, `scoresOutOfRange`가 늘었다. 한도를 넘는 프레임은 스캐너가 **파일 전체에서** 센다
+  (`createResultScanner(wanted, { boxLimit })`. devkit은 모든 프레임을 검사하고, 읽는 함수는 앱의 프레임만 본다). 스캐너는 한도를 건네받을 뿐이다.
+- **devkit과 다르게 하는 경계 둘(사용자의 결정).** 한 프레임에 박스 500개 초과: devkit은 파일을 통째로 거절한다. 여기서는 받고, 창과 패널이
+  그렇게 말한다(500에서 자르지 않는다). 점수가 0 ~ 1 밖: devkit은 검사하지 않는다. 여기서는 받고, 수와 파일의 범위를 경고하고, **MIN SCORE
+  슬라이더가 파일의 범위로 움직인다**(`scoreSliderRange`). 값은 store의 `confidenceThreshold`이고 페이지가 그 범위를 `bounds`로 건넨다("Store
+  Validation Rules"). 0 ~ 1 밖의 값은 그것을 허락한 화면을 벗어나 남지 않는다: 모드나 모델이 바뀔 때마다 기준값을 다시 놓는다.
+- **장면의 묶음.** `SceneInfo.split`(`scenes.json`의 데이터. 코드의 목록이 아니다)이 네 곳에 간다: 창의 `scope` 알림(검증용만이면 `info`,
+  학습용 장면이 하나라도 있으면 `warn`. 문장은 조건문이다: "그 묶음으로 학습한 모델은 그 장면을 봤다". 결과 파일에는 모델도 학습 데이터도 적혀
+  있지 않다) / 패널의 장면 표 줄마다 `val` / `train` / **묶음별 합계** `DetectionScoring.splits`(학습용 장면이 들어 있을 때만 계산한다. 아니면
+  `[]`이고 패널은 합계 한 줄을 보인다) / 장면 목록(`ScenePicker`의 `mark`. 페이지가 `showing3D`일 때만 건넨다).
+- **컴포넌트.** `ResultFileDialogs`: 두 창. 열려 있는 동안 키보드는 창의 것이다(Esc는 창만 닫고 밖으로 가지 않으며, **Tab과 Shift+Tab은 창의
+  버튼 사이만** 오간다). **포인터로** 창을 닫은 뒤 0.4초 동안 보이지 않는 막(`click-shield`)이 클릭을 받는다: 더블 클릭의 두 번째 클릭이 버튼 뒤에
+  있던 3D 화면에 떨어지지 않게. `ModelMenu`: 거절 알림이 없어졌고, `Download sample results`와 공개된 결과 파일의 주소(글자)가 생겼으며, 열 때
+  왼쪽 끝을 재서 창 안에 둔다. `DetectionResultsPanel`: 묶음 표시, `Totals`(이름과 숫자는 끊기지 않는 한 조각이고 조각 사이는 진짜 띄어쓰기다),
+  묶음 문장, File 칸 아래의 경고 문장들.
+- **바뀌지 않은 것.** `lib/evaluation`과 `predictions`, 채점기의 계산(`lib/detection3d`에는 `scoreSliderRange`만 더했다), 3D 캔버스와 그리기
+  호출(결과가 없으면 41 / 42, +1, +2), 저장 형식과 내보내기 형식. `localStorage` / `sessionStorage`에 쓰지 않는다. viewer store의
+  `setConfidenceThreshold`에 선택 인자가 하나 늘었다(저장되지 않는 store다).
+- **하지 않은 것.** 단계 D(새로 고친 뒤에도 올린 결과를 기억하기, IndexedDB)는 하지 않기로 했다(2026-11-30). 올린 것은 탭의 메모리에 있고 창,
+  메뉴, 패널이 그렇게 말한다.
+-->
+
 ## Separation of Concerns
 
 | Layer            | Responsibility                         | Must NOT do                       |
@@ -2322,6 +2752,8 @@ frames (as the mode draws them)            page: `frames` = edits laid over in r
 | `lib/geometry/`  | 2D→3D math, point cloud generation; (F2) coordinate-frame transforms (global→ego, **sensor→global** for LiDAR, axis convention), 3D→2D projection, and 3D camera framing (`frameBoxesForCamera`); (F2-D) follow-target selection (`selectFollowTarget`) + pose interpolation (`lerpVec3`/`slerpQuat`) | Touch React / Zustand             |
 | `lib/selectors/` | Pure store derivations: filters (Step 7), chart aggregations (Step 9.5), (F2) distance filter, (F2-B) `selectVisiblePoints` (point-cloud visibility: owned points obey the box filter, environment points always show), (F2-E) `frameHasConfidence` (provenance → whether `confidence` is a real score worth rendering) | Touch React / Zustand / Three.js  |
 | `lib/ui/`        | Shared UI-layer constants (colors etc.) | Touch React / Zustand / Three.js |
+| `lib/detection3d/` | (F10) 3D model boxes WITHOUT a dataset: the `ModelBox3D` shape, ids (`det3d:…`), selectors (min score, classes) | Know any result-file format or dataset; touch React / Zustand / Three.js |
+| `lib/nuscenes/results/` | (F10) Everything about the nuScenes detection RESULT FORMAT: the streaming scanner, the box reader, the accept / reject verdict and its wording, the class table, placing a box in a frame | Touch React / Zustand; filter by score (that is a selector's job — the file's boxes are all kept) |
 | `lib/sequence/`  | (F2-C) Pure keyframe-sequence playback logic — `nextFrameIndex` (which frame is next, loop/stop) + the autoplay cadence constant | Touch React / Zustand / Three.js; own the timer (the `setInterval` lives in `page.tsx`) |
 | `store/`         | UI state (selection, filters)          | Hold frame data, do parsing       |
 | `components/`    | Rendering, event handling              | Do parsing or coordinate math     |

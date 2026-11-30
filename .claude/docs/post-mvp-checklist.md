@@ -2741,6 +2741,443 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
   표시. 사용법 페이지는 건드리지 않았고 타임라인이 보이는 화면 전부에서 낡았다(인수인계 "순서 ㉡").
 -->
 
+## F10 — 3D detection results: upload and score ✅ Done (2026-11-30; steps 0, A, B, C — step D was decided against)
+
+**Goal.** A result file written by a 3D detector outside this app (nuScenes detection format) is
+uploaded on screen; its 3D boxes are drawn in the 3D view together with the labels, and it is scored
+against the labels by the nuScenes detection benchmark's rules. The shipped 2D evaluation (YOLO)
+stays as it is. Design: `docs/plan-feature/F10_3d_detection_results.md` (its "승인 기록" lists what
+changed at approval). Mock-ups, measurements and scripts: `docs/plan-feature/assets/F10/`.
+
+**Steps.** 0 data ✅ · A reading and drawing ✅ · B scoring ✅ · C entrance and edge cases ✅ ·
+D — remember the uploaded results in IndexedDB — NOT done (the user, at the end of step C: finish F10
+without it; a re-upload takes a second, storing would add a stored format and its failure paths).
+
+**Decisions (user, 2026-11-30).**
+- Format: the nuScenes detection result file as it is, and only that. The scorer does not know the
+  format (a second reader could be added later); no format-plug-in framework is built now.
+- Scoring: the benchmark's rules "without compromise" — centre-distance matching, the class ranges,
+  the zero-point and bike-rack filters, per-class AP, **mAP by the official rule** (10 classes, a
+  class without labels counts 0; the mean over labelled classes is shown next to it as a secondary
+  number), the five true-positive errors and **NDS**. The design doc had left velocity / attribute
+  errors and NDS out; the user's answer put them in.
+- Screen: the model chip in the header becomes the model menu (also the upload entrance); labels
+  solid and model boxes dashed, both in outcome colours; only the selected model box is drawn into
+  the photo.
+- Sample data: a SYNTHETIC result file made from the labels is shipped (not a model's output, and
+  it says so); third-party result files are not shipped (no licence in the archive).
+- Kept in the tab's memory only, unless step D is chosen. Sample check and Report are hidden while
+  a 3D result is the model being scored; the locked numbers of the 2D evaluation do not change.
+- The official tool (nuscenes-devkit) will be installed in step B to compare numbers — the user is
+  asked again, with the size, before installing.
+
+**Facts measured before the design** (design doc, section 2): the devkit's matching code read line
+by line; drawing every model box as its own object costs +91 … +145 draw calls, all boxes in one
+object +1, the floor (41 / 42) unchanged when off; reading the real 214 MB file freezes the screen
+for 0.55 s on the main thread and not at all when streamed in a Web Worker (0.8 s; a 1 GB file:
+whole-file reading fails, streaming takes 3.6 s); the labels carried no radar point count, which
+would have dropped 147 more labels than the benchmark does on the four validation scenes.
+
+### Step 0 — data ✅ (2026-11-30)
+- [x] `scripts/prep_nuscenes.py` writes four more raw values (prepped format 1.3 → 1.4, all
+      optional): `annotation.numRadarPts`, `annotation.attribute`, `frame.lidar.egoPose`,
+      `scene.split` (in `scenes.json`). JSON regenerated with `--skip-photos`.
+- [x] The 10 regenerated `frames.json` are byte-identical to the old ones once the three new fields
+      are removed (compared by script); `scenes.json` differs by the version and `split` only; the
+      404 point files and the photos did not change. 7,811,094 → 8,688,367 bytes (+11.2%).
+- [x] `lib/nuscenes` (types, parser, catalog) and `lib/types` read the new values
+      (`BoxAnnotationInfo.radarPoints` / `attribute`, `Frame.lidarEgoPose`, `SceneInfo.split`). No
+      screen uses them yet.
+- [x] `scripts/make_sample_results.py` → `public/sample-data/nuscenes/sample-results/synthetic_3d_results.json`
+      (162 frames of the four validation scenes, 5,000 boxes, 1,305,779 bytes, fixed seed,
+      `--check` reproduces it). `meta.synthetic: true`.
+- **Tests:** 1,369 → 1,378 (9 new: annotation facts, LiDAR-time pose, split). Type errors 0, lint
+  errors 0. On the real app (production build, :3100): `assets/F10/checks/step0.js` 12 / 12 (floor
+  41 / 42 draw calls, the 2D scores as recorded), F9 `b.js` 50 / 50. The full regression was not
+  run (no screen changed).
+- **No stored format and no export format changed.** Not committed data outside the repository:
+  the public Megvii result files stay in `C:\data\sets\nuscenes_detections\`.
+
+### Step A — reading and drawing ✅ (2026-11-30; shown to the user, see "Decisions")
+- [x] **Reading (pure, `lib/nuscenes/results/`).** `createResultScanner` reads the file as a stream
+      of bytes (bracket depth + "inside a string"), keeps the lists of the app's frames and `meta`,
+      counts the rest. `readResultBox` checks one box (six kinds of problem). `buildResultFile`
+      accepts — with a summary of what was used, skipped and left out — or rejects with one of nine
+      reasons and a sentence. `readResultStream` runs them over a stream.
+- [x] **In a Web Worker** (`components/detection-results/result-file.worker.ts`, its own 7.8 KB
+      chunk in the webpack production build — the design had the bundling as unverified).
+- [x] **The common shape (`lib/detection3d/`).** `ModelBox3D`, `det3d:<frame>:<position>` ids,
+      `selectModelBoxes` / `countModelBoxes` / `scoreSliderFloor`. No dataset knowledge.
+- [x] **Drawing.** `lib/geometry/box-wire` (edges → dashes) and `components/viewer-3d/ModelBoxes`:
+      all model boxes of the frame in ONE dashed `LineSegments`; the selected / hovered one drawn
+      again in a second object; one invisible `InstancedMesh` for clicks.
+- [x] **The model menu** (the chip of Evaluate's top bar): which model is on screen, `Upload 3D
+      results…`, and — taken forward from step C because it is three lines — `Remove uploaded results`.
+- [x] **Selecting a model box** through the one `selectedObjectId` (list row, click in the 3D
+      view, J / K); dropped when its frame, the filters or the model on screen take it away.
+- [x] The list (`ModelBoxList`), the panel (`DetectionResultsPanel`: the selected box, the file's
+      counts, coverage per scene), the filter bar (min score with the file's floor, the ten
+      detection classes), the timeline (model boxes per frame), the scene list ("In file").
+
+**Done when (design doc, step A) — measured on the production build, `assets/F10/checks/a.js` 82 / 82:**
+- The real file uploads unchanged: `megvii_val.json`, 224,899,254 bytes, 6,019 frames → on screen
+  in **1.0 – 1.1 s** (three runs: 1,042 / 1,041 / 1,133 ms), longest gap between two frames of the page **17 ms** (limit 100 ms). 162 frames
+  used, 5,857 skipped, 242 of the app's frames not covered, 13,279 boxes read, none left out.
+- The corners in the scene equal an independent calculation (plain JS in the script, not the
+  app's code): worst difference **0.0000026 m** (limit 0.002 m), checked on four frames of two
+  scenes and with 50, 45, 145, 31, 13 and 11 boxes.
+- Draw calls: without results 41 (1440×900) / 42 (1536×700) as before; with results **+1**,
+  whether 50 or 145 boxes; **+2** with one selected. The canvas is the same element throughout.
+- Back on `yolov8n` the bar reads `Report yolov8n This scene Precision 77% Recall 68%` again;
+  `localStorage` and `sessionStorage` have no new key.
+- 1536×700, 1280×720, 1024×768: one-line top bar and filter bar, no sideways scroll, no cut text.
+
+**Tests.** 1,485 pass (107 new: scanner 24, read-file / read-box / classes 33, shipped sample
+file 5, placing 5, wording and label classes 13, known frames 4, `lib/detection3d` 13, box wires 9,
+track wording 1). Type errors 0, lint errors 0 (19 warnings as before). Real app: `a.js` 82 / 82;
+regression of the folders whose screens were touched — 17 scripts, 733 / 733 (F10 step 0, F7.5, fix-usage-2, F9, COCO hidden), and on the final build 6 of them again, 201 / 201. The full regression (29 scripts,
+about 47 min) is left for step C.
+
+**Decisions made while building (not in the design).**
+- **Boxes are kept in the world (global) frame, not the ego frame** the design named: nothing is
+  converted at reading, drawing uses the labels' own `boxInFrame`, and step B can measure in the
+  global x-y plane exactly as the devkit does.
+- **Step A shows no score, and says so**: model boxes are one colour (sky, dashed), the panel
+  states "not compared with the labels", the legend reads `model box · not scored`. The outcome
+  colours of the approved mock-up (A1) arrive with the matching in step B.
+- **The class chips are the ten detection classes while 3D results are on screen** (design
+  decision 8), and the class filter is dropped whenever the vocabulary changes (Edge_F#10 Case 1).
+- **A file is used as soon as it is accepted**; a rejected one is shown in the menu. The confirm
+  dialog is step C.
+- `page.tsx` grew from 2,627 to 2,845 lines: the derivations are in `useModelBoxesOnScreen` and
+  `lib/`, what is left is connecting (the new branches, the menu's props, three handlers).
+- **Edge refs:** `docs/edgecases/Edge_F#10.md` (7 cases, 7 recorded and not fixed).
+
+### Step B — scoring ✅ (2026-11-30; shown to the user: "좋다". The official tool is not installed — the user's decision)
+- [x] **The scorer (pure, `lib/detection3d/`, knows no dataset).** `rules.ts` (the rule table it
+      is handed), `quat.ts`, `prepare.ts` (what is left out before matching), `match.ts`
+      (centre-distance matching, every class at every distance; also as a generator),
+      `metrics.ts` (AP, mAP, the five true-positive errors, the combined score), `outcomes.ts`
+      (found / missed / false alarm at one distance and one minimum score), `rows.ts` (the list
+      and one sentence per row).
+- [x] **The nuScenes side (`lib/nuscenes/results/`).** `rules.ts` — `NUSCENES_DETECTION_RULES`,
+      the only place the benchmark's values exist; `scoring-input.ts` — `scoringFramesOf` (labels
+      back to the global frame, the car at LiDAR time, LiDAR + radar points, label velocity from
+      the neighbouring frames, racks as regions); `photo.ts` — the selected model box in the photo.
+- [x] **`useDetectionScoring`** connects them: matching once per file in 8 ms slices, scores per
+      file and per scene, counts re-read on every slider step.
+- [x] **Screen.** Labels solid and model boxes dashed, both in outcome colours; the list is the
+      frame's RESULTS (missed → false alarms → found → not scored, "Show only" chips); a found
+      label and its model box are one row and one selection; `MATCH WITHIN 0.5 | 1 | 2 | 4 m`;
+      the panel (selected result and its one sentence, conditions line, precision / recall / mAP /
+      NDS with the counts behind them, the frame's counts, AP and errors per class, one row per
+      scene, the file's facts); top bar `3D <file> This scene Precision NN% Recall NN%`; timeline
+      = labels missed per frame; scene list = recall per scene; the selected model box projected
+      into the photo, the camera going to one that sees it.
+- [x] `ModelBoxList` (step A's list of model boxes) is deleted; `ResultList3D` replaces it.
+
+**Done when (design doc, step B) — production build, `assets/F10/checks/b.js` 54 / 54:**
+- **The app's numbers equal the reference calculation** (`reference_eval2.js`: the original
+  nuScenes tables, no code shared with the app), Megvii file, four validation scenes: labels
+  scored 4,831 (left out: class 114, range 1,740, no points 536), boxes scored 10,960 (range
+  2,293, rack 26); at 2 m / 0.30 **found 3,607 · missed 1,224 · false alarms 649**; mAP **0.601**
+  (0.668 over the 9 labelled classes); ATE 0.304 · ASE 0.314 · AOE 0.252 · AVE 0.313 · AAE 0.385;
+  NDS **0.644**; AP of every class to three decimals. Also per scene (scene-0916: precision 85 %,
+  recall 81 %, mAP 0.434 / 0.723 over 6 classes, NDS 0.496), at 0.10, and for the shipped
+  synthetic file (found 3,446 · missed 1,385 · false alarms 392, mAP 0.618, NDS 0.619).
+- **649, not the design's 625**: the design-phase reference dropped the false alarms of classes
+  with no label (24 boxes). Edge_F#10 Case 8.
+- One frame (scene-0916, frame 19) counted a third way, in the check script: 43 found · 7 missed
+  · 6 false alarms · 23 not scored — list, chips, panel and the colours in the 3D scene agree.
+- MIN SCORE and MATCH WITHIN move the counts; mAP, NDS and every AP do not.
+- The 214 MB file: on screen WITH scores in 1.1 s, longest gap between two frames 17 ms.
+- Draw calls +1 with the scored boxes, +2 with one selected; without results 41 / 42 as before.
+- Back on `yolov8n`: `Report yolov8n This scene Precision 77% Recall 68%`, score 0.25, IoU choice
+  and Sample check; no new key in `localStorage` / `sessionStorage`; no export or stored format changed.
+- 1536×700, 1280×720, 1024×768: one-line bars, no sideways scroll, no cut text (incl. the new
+  check for text clipped by height, Edge_F#10 Case 11).
+- **Not done, by the user's decision:** the design's optional second proof — the same numbers from
+  nuscenes-devkit on `mini_val` (81 frames). Its newest version pins `numpy < 2`, which has no
+  wheel for this machine's Python 3.13, so it would likely not run; the user: "안돌확률이 높으면 우선
+  재지말자". The devkit only recomputes scores — it plays no part in reading an uploaded file.
+
+**Tests.** 1,560 pass (75 new: scorer 41, rows 11, nuScenes rules / label velocity / scoring input
+/ the synthetic file's numbers 20, model box in the photo 3). Type errors 0, lint errors 0 (19
+warnings as before). Real app: `b.js` 54 / 54; `a.js` 82 / 82 after 30 of its items were rewritten
+for the scored screen; regression of the folders whose screens were touched — 17 scripts, 733 / 733 (F10 step
+0, F7.5, fix-usage-2, F9, COCO hidden). The full regression (about 47 min) is step C.
+
+**Decisions made while building (not in the design).**
+- **Counts are read off the all-score matching**, never matched again per slider step; a label
+  held by a box below the minimum score is "missed", and the panel says which box and its score.
+- **The matching runs on the page's thread in 8 ms slices**, not in the Worker (Edge_F#10 Case 9).
+- **A false alarm of a class with no label counts** (Case 8).
+- **The class chips never narrow the scores** — the panel says `all classes — not filtered`.
+- `page.tsx` 2,845 → 2,957 lines: the derivations are in `useDetectionScoring` and `lib/`.
+- **Edge refs:** `docs/edgecases/Edge_F#10.md` Cases 8 – 14 and "Not fixed, recorded (step B)".
+
+### Step C — the way in and its edges ✅ (2026-11-30; shown to the user: "넘어가자")
+- [x] **The question before a file is used.** Reading a usable file ends in a CANDIDATE
+      (`useDetectionResults.candidate`), not in results on screen; `ResultFileDialogs` asks "Use
+      these 3D results?" and only "Use these results" (`confirm`) puts the file on screen. Cancel,
+      Escape and a click beside the dialog forget the candidate; the results in use stay.
+- [x] **The refusal as a dialog.** "This file cannot be used": the reason (one of the nine
+      sentences step A wrote) and what the upload DOES accept. It used to be a note inside the menu.
+- [x] **Wording as data** — `lib/nuscenes/results/dialog-text.ts`: `describeResultFile` (the
+      dialog's rows and notices), `describeSplits`, `describeBoxLimit`, `describeScoreOutliers`,
+      `describePartialRead`, `describeAccepted`, `SPLIT_TEXT`. The component only lays them out.
+- [x] **A file of which only a part is right** — the rows "Unreadable" / "Left out" in the warning
+      colour and one sentence with the counts, in the dialog and (the same sentence) in the panel.
+- [x] **val / train** — the scene's split is read from the data (`SceneInfo.split`): a mark on
+      every row of the panel's scene table and, while 3D results are on screen, in the scene list;
+      a sentence in the dialog and in the panel; **totals per split** as soon as the file covers a
+      scene of the training split (`DetectionScoring.splits`).
+- [x] **"Download sample results"** in the model menu (the shipped synthetic file, tagged), and a
+      line saying where the results of a real model can be had (text, not a link).
+- [x] **More than 500 boxes in a frame** — accepted and warned (`summary.framesOverBoxLimit`,
+      counted by the scanner over the whole file); nothing is cut at 500.
+- [x] **Scores outside 0 … 1** — accepted and warned (`summary.scoresOutOfRange`); the MIN SCORE
+      slider runs over the file's range (`scoreSliderRange`, and the store's threshold accepts the
+      file's bounds).
+- [x] README: what the tool is modelled on, the new feature section, the stale sentence.
+- "Remove uploaded results" was already done in step A.
+
+**Decisions (user, this session).** A frame over 500 boxes: accept and warn (not: refuse like the
+devkit). Scores outside 0 … 1: accept, warn, and the slider follows the file. README: add the
+"internal tool of one organisation" framing to the introduction and write a feature section; give
+the Megvii numbers only as evidence of the check. Step C's captures (26, 4.0 MB) go into the
+repository. **Step D (IndexedDB) is not done: F10 ends with step C.**
+
+**Done when (design doc, step C) — production build, `assets/F10/checks/c.js` 84 / 84:**
+- **Every kind of wrong file gets its reason**: nine files, one per reason, each uploaded and its
+  sentence compared (C-31 … C-39); after each the file in use is untouched.
+- **Three widths without overflow** (1536×700, 1280×720, 1024×768) — and 390×844: the dialogs
+  inside the window, nothing cut, both buttons on screen also for a file with five notices.
+- The real 214 MB file: the dialog asks after **1.36 s** (the dialog itself says "read in 1.0 s"),
+  longest gap between two frames **17 ms**. A **1.07 GB** file (five copies of it, the real frames
+  in the middle copy): 4.4 s, 17 ms, 30,095 frames in the file / 162 used.
+- Behind the open question nothing has changed (the bar still reads `yolov8n`, no model box in the
+  scene, the same draw calls). Escape closes the dialog and keeps the selection behind it; a key
+  typed in the dialog does not move the list; Tab stays inside the dialog; a double click on "Use
+  these results" does not reach what was behind the button.
+- A partly right file: `Unreadable 1`, `Left out 9 · 7 unknown detection_name · 2 no usable size`.
+- Over 500 boxes: `2 frames of the file hold more than 500 boxes (the most: 733)`; the frame's 501
+  boxes are all listed and drawn as one object (+1 draw call).
+- Scores −0.10 … 3.46: the slider runs −0.1 … 3.46; at its low end all 33 boxes of the frame are
+  listed (3 of them below 0), at 0.00 exactly those 3 are gone.
+- A file that covers all ten scenes: totals per split, **each equal to the reference calculation
+  for those scenes** — val 89 % / 71 % / 0.591 / 0.604, train 88 % / 68 % / 0.651 / 0.674
+  (`reference_eval2.js --scenes=…`; the file is synthetic, so the numbers mean nothing — what is
+  checked is that the app splits and scores correctly).
+- "Download sample results" hands out the shipped file byte for byte.
+- Back on `yolov8n`: `Report yolov8n This scene Precision 77% Recall 68%`, the same draw calls,
+  the same canvas, no new key in `localStorage` / `sessionStorage`.
+
+**Tests.** 1,598 pass (38 new: dialog wording 25, the store's threshold bounds 5, box limit and
+score range in the reader 5, the scanner's count 1, the slider's range 2 net). Type errors 0, lint
+errors 0 (19 warnings as before). Real app: `c.js` 84 / 84, `a.js` 82 / 82 (7 items brought up to
+the dialog and the new menu entry), `b.js` 54 / 54 (1 item: the scene rows carry the split).
+**Full regression on the last build** (33 scripts, one at a time, 19:21 – 20:15, 54 min):
+**1,667 / 1,667**, no failure — `assets/F10/2026-11-30_stepC/regression_summary.txt`. The 29
+scripts of the earlier features: 1,435 / 1,435, script by script the numbers of the last full run
+(after F9); F10: `step0` 12, `a` 82, `b` 54, `c` 84. The runner is now in the repository
+(`assets/F10/checks/regress_all.sh`).
+
+**Decisions made while building (not in the design).**
+- **The file-wide count of frames over 500 boxes is taken by the scanner** (it sees every frame,
+  the reader only the app's), with the limit handed in — the scanner knows no format's limit.
+- **The store's `setConfidenceThreshold` takes optional bounds.** It clamps to 0 … 1 as before
+  unless the caller passes the range of the file on screen. A stored format did not change (the
+  viewer store is not persisted).
+- **Totals per split replace the one total** when a training scene is covered — one total would
+  mix scenes a model may have been trained on with scenes it was not.
+- **The split marks in the scene list are shown only while 3D results are on screen.**
+- **The address of the public result files is text, not a link** (it starts a 437 MB download).
+- **A click shield** (0.4 s) after a dialog is closed with the pointer, and **Tab kept inside the
+  dialog** — neither is in `ImportDialog`, which this was modelled on.
+- **The menu is placed inside the window** (measured when it opens): at 390 px it hung 249 px off
+  the left edge since step A.
+- `page.tsx` 2,957 → 3,042 lines.
+- **Edge refs:** `docs/edgecases/Edge_F#10.md` Cases 15 – 19 and "Not fixed, recorded (step C)".
+
+<!-- KO (move to a localized file)
+## F10 — 3D 탐지 결과 올리기와 채점 ✅ 완료 (2026-11-30. 단계 0 · A · B · C. 단계 D는 하지 않기로 했다)
+
+**목표.** 앱 밖의 3D 탐지 모델이 쓴 결과 파일(nuScenes 탐지 형식)을 화면에서 올리면, 그 3D 박스가 3D 화면에 라벨과 함께 그려지고
+nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평가(YOLO)는 그대로다. 설계: `docs/plan-feature/F10_3d_detection_results.md`
+(맨 위의 "승인 기록"에 승인 때 달라진 것). 시안, 측정, 스크립트: `docs/plan-feature/assets/F10/`.
+
+**단계.** 0 데이터 ✅ · A 읽기와 보기 ✅ · B 채점 ✅ · C 입구와 경계 ✅ · D(올린 결과를 IndexedDB에 기억하기)는 **하지 않는다**(단계 C의 끝에 사용자가 정함: F10을 그것 없이 끝낸다. 다시 올리는 데 1초이고, 저장하면 저장 형식과 그 실패 경로가 생긴다).
+
+**정한 것 (사용자, 2026-11-30).**
+- 형식: nuScenes 탐지 결과 파일 그대로, 그것 하나. 채점기는 형식을 모른다(읽는 함수를 나중에 더할 수 있다). 형식을 고르는 틀은 지금 만들지 않는다.
+- 채점: 벤치마크의 규칙을 "타협하지 말고" — 중심 거리 짝짓기, 클래스별 거리, 점 0개와 거치대 거르기, 클래스별 AP, **공식 방식의 mAP**(10개
+  클래스, 라벨이 없는 클래스는 0. 라벨이 있는 클래스만의 평균은 옆에 보조로), 맞은 짝의 오차 다섯, **NDS**. 설계 문서는 속도·속성 오차와
+  NDS를 뺐었는데 사용자의 답으로 들어갔다.
+- 화면: 맨 위 줄의 모델 칩이 모델 메뉴가 된다(올리는 입구를 겸한다). 라벨은 실선, 모델 박스는 점선, 색은 둘 다 결과 색. 사진에는 고른 모델 박스만.
+- 예시 데이터: 라벨로 만든 **연습용** 결과 파일을 싣는다(모델의 출력이 아니고, 그렇게 말한다). 남의 결과 파일은 싣지 않는다(묶음에 이용 조건이 없다).
+- 단계 D를 고르지 않으면 탭의 메모리에만 둔다. 3D 결과를 채점하는 동안 Sample check와 Report는 감춘다. 2D 평가의 잠긴 숫자는 바뀌지 않는다.
+- 공식 도구(nuscenes-devkit)는 단계 B에서 설치해 숫자를 대조한다. 설치 전에 용량을 말하고 다시 묻는다.
+
+**설계 전에 잰 사실**(설계 문서 2장): devkit의 짝짓기 코드를 줄 단위로 읽음 / 모델 박스를 하나씩 그리면 그리기 호출 +91 ~ +145, 한 물체로 묶으면
++1, 끄면 바닥값(41 / 42) 그대로 / 실제 214MB 파일은 주 스레드에서 0.55초 화면이 멈추고 Web Worker에서 흘려 읽으면 멈추지 않는다(0.8초. 1GB
+파일은 통째로 읽기가 실패하고 흘려 읽기는 3.6초) / 라벨에 레이더 점의 수가 없어서, 그대로였으면 네 검증 장면에서 벤치마크보다 라벨 147개를 더 뺐다.
+
+### 단계 0 — 데이터 ✅ (2026-11-30)
+- [x] `scripts/prep_nuscenes.py`가 원본 값 넷을 더 싣는다(형식 1.3 → 1.4, 모두 선택 필드): `annotation.numRadarPts`, `annotation.attribute`,
+      `frame.lidar.egoPose`, `scene.split`(`scenes.json`). `--skip-photos`로 JSON만 다시 만들었다.
+- [x] 다시 만든 `frames.json` 10개는 새 필드 셋을 빼면 이전 파일과 바이트까지 같다(스크립트로 비교). `scenes.json`은 판 번호와 `split`만 다르다.
+      점 파일 404개와 사진은 바뀌지 않았다. 7,811,094 → 8,688,367바이트(+11.2%).
+- [x] `lib/nuscenes`(타입, 파서, 목차)와 `lib/types`가 새 값을 읽는다(`BoxAnnotationInfo.radarPoints` / `attribute`, `Frame.lidarEgoPose`,
+      `SceneInfo.split`). 아직 어느 화면도 쓰지 않는다.
+- [x] `scripts/make_sample_results.py` → `public/sample-data/nuscenes/sample-results/synthetic_3d_results.json`(네 검증 장면의 162프레임, 박스
+      5,000개, 1,305,779바이트, 난수 씨앗 고정, `--check`로 같은 파일이 다시 나온다). `meta.synthetic: true`.
+- **테스트:** 1,369 → 1,378개(새 9개: 박스의 사실, LiDAR 순간의 차 위치, 묶음). 타입 오류 0, 린트 오류 0. 실제 앱(배포용 빌드, 3100번):
+  `assets/F10/checks/step0.js` 12 / 12(바닥값 41 / 42, 2D 점수는 기록된 그대로), F9 `b.js` 50 / 50. 전체 회귀는 돌리지 않았다(화면이 바뀌지 않았다).
+- **저장 형식과 내보내기 형식은 바뀌지 않았다.** 공개된 Megvii 결과 파일은 저장소 밖 `C:\data\sets\nuscenes_detections\`에 있다.
+
+### 단계 A — 읽기와 보기 ✅ (2026-11-30. 사용자에게 보였다)
+- [x] **읽기(순수 함수, `lib/nuscenes/results/`).** `createResultScanner`가 파일을 바이트의 흐름으로 읽어(괄호 깊이 + "문자열 안인가") 앱이 가진
+      프레임의 목록과 `meta`만 남기고 나머지는 센다. `readResultBox`가 박스 하나를 검사한다(틀린 곳 여섯 가지). `buildResultFile`이 받거나
+      (쓴 것, 건너뛴 것, 뺀 것의 요약과 함께) 아홉 가지 이유 가운데 하나와 문장으로 거절한다. `readResultStream`이 이것들을 스트림에 돌린다.
+- [x] **Web Worker에서**(`result-file.worker.ts`. webpack 배포용 빌드에서 7.8KB 조각으로 따로 묶인다: 설계에서 "확인 필요"였다).
+- [x] **공통 모양(`lib/detection3d/`).** `ModelBox3D`, `det3d:<프레임>:<순서>` ID, 선택자. 데이터셋을 모른다.
+- [x] **그리기.** `lib/geometry/box-wire`(모서리 → 점선 토막)와 `ModelBoxes`: 프레임의 모델 박스 전부가 점선 `LineSegments` **하나**. 고른 /
+      마우스를 올린 박스는 두 번째 물체로 다시 그린다. 누르기용은 보이지 않는 `InstancedMesh` 하나.
+- [x] **모델 메뉴**(Evaluate 맨 위 줄의 칩): 화면의 모델 고르기, `Upload 3D results…`, 그리고 단계 C에서 당겨 온 `Remove uploaded results`(세 줄이다).
+- [x] **모델 박스 고르기**: `selectedObjectId` 하나로(목록의 줄, 3D 화면에서 누르기, J / K). 프레임·필터·화면의 모델이 그 박스를 가져가면 풀린다.
+- [x] 목록(`ModelBoxList`), 패널(`DetectionResultsPanel`: 고른 박스, 파일의 수, 장면별 범위), 필터 줄(파일의 가장 낮은 점수가 바닥인 점수
+      슬라이더, 탐지 클래스 10개), 타임라인(프레임별 모델 박스 수), 장면 목록("In file").
+
+**끝났다는 증거(설계 문서, 단계 A) — 배포용 빌드에서 잼, `assets/F10/checks/a.js` 82 / 82:**
+- 실제 파일이 그대로 올라간다: `megvii_val.json`, 224,899,254바이트, 6,019프레임 → **1.0 ~ 1.1초**(세 번: 1,042 / 1,041 / 1,133ms)에 화면에 나오고, 그동안 화면 사이의 가장 긴
+  간격은 **17ms**(한도 100ms). 162프레임을 쓰고 5,857개를 건너뛰고, 앱의 프레임 242개는 파일에 없다. 박스 13,279개를 읽었고 뺀 것은 없다.
+- 장면의 꼭짓점이 따로 계산한 값(스크립트의 순수 JS. 앱의 코드가 아니다)과 같다: 가장 큰 차이 **0.0000026m**(한도 0.002m). 두 장면의 네
+  프레임, 박스 50 · 45 · 145 · 31 · 13 · 11개로 확인.
+- 그리기 호출: 결과가 없을 때 41(1440×900) / 42(1536×700) 그대로. 있으면 **+1**(50개든 145개든), 하나를 고르면 **+2**. 캔버스는 계속 같은 것이다.
+- `yolov8n`으로 돌아가면 맨 위 줄이 다시 `Report yolov8n This scene Precision 77% Recall 68%`. `localStorage`와 `sessionStorage`에 새 키가 없다.
+- 1536×700, 1280×720, 1024×768: 맨 위 줄과 필터 줄이 한 줄, 가로 스크롤 없음, 잘린 글자 없음.
+
+**테스트.** 1,485개 통과(새 107개: 스캐너 24, 읽기·박스·클래스 33, 실려 있는 연습용 파일 5, 자리에 놓기 5, 문장과 라벨 클래스 13, 앱의
+프레임 목록 4, `lib/detection3d` 13, 박스 선 9, 궤적 문장 1). 타입 오류 0, 린트 오류 0(경고 19개 그대로). 실제 앱: `a.js` 82 / 82, 건드린
+화면을 지나는 폴더의 회귀 — 17 scripts, 733 / 733 (F10 step 0, F7.5, fix-usage-2, F9, COCO hidden), and on the final build 6 of them again, 201 / 201. 전체 회귀(스크립트 29개, 약 47분)는 단계 C에서 한다.
+
+**만들면서 정한 것(설계에 없던 것).**
+- **박스를 설계가 말한 차 기준 좌표가 아니라 전역 좌표로 들고 있다**: 읽을 때 아무것도 바꾸지 않고, 그릴 때 라벨을 놓는 `boxInFrame`을
+  그대로 쓰며, 단계 B가 devkit과 똑같이 전역 x-y 평면에서 잴 수 있다.
+- **단계 A는 점수를 보이지 않고, 그렇다고 말한다**: 모델 박스는 한 색(하늘색 점선)이고, 패널이 "not compared with the labels"라고 적으며,
+  범례가 `model box · not scored`다. 승인된 시안(A1)의 결과 색은 단계 B의 짝짓기와 함께 온다.
+- **3D 결과를 보는 동안 클래스 칩은 탐지 클래스 10개다**(설계 결정 8). 낱말 묶음이 바뀔 때마다 클래스 필터를 비운다(Edge_F#10 Case 1).
+- **받아들여진 파일은 바로 쓰인다.** 거절된 파일은 메뉴에 보인다. 확인 창은 단계 C다.
+- `page.tsx`가 2,627 → 2,845줄이 됐다: 계산은 `useModelBoxesOnScreen`과 `lib/`에 있고, 남은 것은 연결이다(새 갈림, 메뉴의 prop, 핸들러 셋).
+- **엣지:** `docs/edgecases/Edge_F#10.md`(사례 7, 고치지 않고 적어 둔 것 7).
+
+### 단계 B — 채점 ✅ (2026-11-30. 사용자에게 보였다: "좋다". 공식 도구는 설치하지 않는다 — 사용자의 결정)
+- [x] **채점기(순수 함수, `lib/detection3d/`, 데이터셋을 모른다).** `rules.ts`(건네받는 규칙표), `quat.ts`, `prepare.ts`(짝짓기 전에 빼는 것),
+      `match.ts`(중심 거리 짝짓기, 모든 클래스의 모든 거리. 제너레이터로도), `metrics.ts`(AP, mAP, 맞은 짝의 오차 다섯, 합친 점수),
+      `outcomes.ts`(거리 하나와 최소 점수 하나에서의 찾음 / 놓침 / 잘못 찾음), `rows.ts`(목록과 줄마다 한 문장).
+- [x] **nuScenes 쪽(`lib/nuscenes/results/`).** `rules.ts`: `NUSCENES_DETECTION_RULES`. 벤치마크의 값이 있는 유일한 곳. `scoring-input.ts`:
+      `scoringFramesOf`(라벨을 전역 좌표로, LiDAR 순간의 차, LiDAR + 레이더 점, 이웃 프레임으로 구한 라벨의 속도, 거치대는 구역).
+      `photo.ts`: 사진 위의 고른 모델 박스.
+- [x] **`useDetectionScoring`**이 둘을 잇는다: 짝짓기는 파일마다 한 번 8ms 토막으로, 점수는 파일·장면마다, 수는 슬라이더를 움직일 때마다 다시 읽는다.
+- [x] **화면.** 라벨은 실선, 모델 박스는 점선, 색은 둘 다 결과 색. 목록은 프레임의 **결과**(놓침 → 잘못 찾음 → 찾음 → 채점 안 함, "Show only"
+      칩). 찾은 라벨과 그 모델 박스는 한 줄이고 한 선택이다. `MATCH WITHIN 0.5 | 1 | 2 | 4 m`. 패널(고른 결과와 한 문장, 조건 줄, 정밀도 /
+      재현율 / mAP / NDS와 그 뒤의 수, 프레임의 수, 클래스별 AP와 오차, 장면마다 한 줄, 파일의 사실). 맨 위 줄
+      `3D <파일> This scene Precision NN% Recall NN%`. 타임라인은 프레임마다 놓친 라벨 수, 장면 목록은 장면별 재현율. 고른 모델 박스를 사진에
+      투영하고 카메라가 그것이 보이는 쪽으로 간다.
+- [x] `ModelBoxList`(단계 A의 모델 박스 목록)를 지웠다. `ResultList3D`가 대신한다.
+
+**끝났다는 증거(설계 문서, 단계 B) — 배포용 빌드, `assets/F10/checks/b.js` 54 / 54:**
+- **앱의 숫자가 참조 계산과 같다**(`reference_eval2.js`: nuScenes의 원본 표를 읽고 앱과 코드를 나누지 않는다). Megvii 파일, 네 검증 장면:
+  채점된 라벨 4,831개(뺀 것: 클래스 114, 거리 1,740, 점 없음 536), 채점된 박스 10,960개(거리 2,293, 거치대 26). 2m / 0.30에서
+  **찾음 3,607 · 놓침 1,224 · 잘못 찾음 649**. mAP **0.601**(라벨이 있는 9개 클래스로는 0.668). ATE 0.304 · ASE 0.314 · AOE 0.252 ·
+  AVE 0.313 · AAE 0.385. NDS **0.644**. 클래스별 AP가 소수 셋째 자리까지. 장면별로도(scene-0916: 정밀도 85%, 재현율 81%, mAP 0.434 /
+  6개 클래스로 0.723, NDS 0.496), 0.10에서도, 실려 있는 연습용 파일로도(찾음 3,446 · 놓침 1,385 · 잘못 찾음 392, mAP 0.618, NDS 0.619).
+- **설계의 625가 아니라 649**: 설계 단계의 참조 계산이 라벨이 없는 클래스의 잘못 찾음(박스 24개)을 뺐다. Edge_F#10 Case 8.
+- 한 프레임(scene-0916의 19번)을 확인 스크립트에서 세 번째 방법으로 셌다: 찾음 43 · 놓침 7 · 잘못 찾음 6 · 채점 안 함 23. 목록, 칩, 패널,
+  3D 장면의 색이 모두 같다.
+- MIN SCORE와 MATCH WITHIN은 수를 움직이고 mAP, NDS, 클래스별 AP는 움직이지 않는다.
+- 214MB 파일: 점수까지 1.1초에 화면에 나오고, 화면 사이의 가장 긴 간격은 17ms.
+- 그리기 호출: 채점된 박스가 있으면 +1, 하나를 고르면 +2. 결과가 없으면 41 / 42 그대로.
+- `yolov8n`으로 돌아가면 `Report yolov8n This scene Precision 77% Recall 68%`, 점수 0.25, IoU 고르기와 Sample check. `localStorage` /
+  `sessionStorage`에 새 키 없음. 내보내기 형식과 저장 형식은 바뀌지 않았다.
+- 1536×700, 1280×720, 1024×768: 줄들이 한 줄, 가로 스크롤 없음, 잘린 글자 없음(높이로 잘리는 글자를 보는 새 검사 포함. Edge_F#10 Case 11).
+- **하지 않은 것(사용자의 결정):** 설계의 두 번째(선택) 증거. `mini_val`(81프레임)에서 nuscenes-devkit이 내는 숫자와 같은가. 최신판이
+  `numpy < 2`를 요구하는데 그 numpy는 이 기계의 Python 3.13용 설치 파일이 없어 돌지 않을 가능성이 크다. 사용자: "안돌확률이 높으면 우선
+  재지말자". devkit은 점수를 다시 계산해 볼 뿐이고, 올린 파일을 읽는 일과는 관계가 없다.
+
+**테스트.** 1,560개 통과(새 75개: 채점기 41, 줄 11, nuScenes 규칙·라벨의 속도·채점 입력·연습용 파일의 숫자 20, 사진 위의 모델 박스 3). 타입
+오류 0, 린트 오류 0(경고 19개 그대로). 실제 앱: `b.js` 54 / 54. `a.js`는 30항목을 채점된 화면에 맞게 다시 쓴 뒤 82 / 82. 건드린 화면을
+지나는 폴더의 회귀 — 17 scripts, 733 / 733 (F10 step 0, F7.5, fix-usage-2, F9, COCO hidden). 전체 회귀(약 47분)는 단계 C다.
+
+**만들면서 정한 것(설계에 없던 것).**
+- **수는 모든 점수의 짝짓기에서 읽는다.** 슬라이더를 움직일 때마다 다시 짝짓지 않는다. 최소 점수 아래의 박스가 잡고 있는 라벨은 "놓침"이고,
+  패널이 어느 박스이고 점수가 몇인지 말한다.
+- **짝짓기는 Worker가 아니라 페이지의 스레드에서 8ms 토막으로 돈다**(Edge_F#10 Case 9).
+- **라벨이 없는 클래스의 잘못 찾음도 센다**(Case 8).
+- **클래스 칩은 점수를 좁히지 않는다.** 패널이 `all classes — not filtered`라고 적는다.
+- `page.tsx` 2,845 → 2,957줄: 계산은 `useDetectionScoring`과 `lib/`에 있다.
+- **엣지:** `docs/edgecases/Edge_F#10.md`의 Case 8 ~ 14와 "고치지 않고 적어 둔 것 (단계 B)".
+
+### 단계 C — 입구와 경계 ✅ (2026-11-30. 사용자에게 보였다: "넘어가자")
+- [x] **쓰기 전에 묻는다.** 쓸 수 있는 파일을 읽으면 화면의 결과가 아니라 **후보**(`useDetectionResults.candidate`)가 된다. `ResultFileDialogs`가
+      "Use these 3D results?"를 묻고, `Use these results`(`confirm`)를 눌러야 화면에 올라간다. Cancel, Esc, 창 옆 누르기는 후보를 잊는다.
+      쓰고 있던 결과는 그대로다.
+- [x] **거절은 창으로.** "This file cannot be used": 이유(단계 A가 쓴 아홉 문장 가운데 하나)와 이 입구가 **받는 것**. 전에는 메뉴 안의 알림이었다.
+- [x] **문장은 데이터로** — `lib/nuscenes/results/dialog-text.ts`: `describeResultFile`(창의 줄과 알림), `describeSplits`, `describeBoxLimit`,
+      `describeScoreOutliers`, `describePartialRead`, `describeAccepted`, `SPLIT_TEXT`. 컴포넌트는 늘어놓기만 한다.
+- [x] **일부만 맞는 파일** — 호박색 줄 "Unreadable" / "Left out"과 수를 말하는 한 문장. 창과 패널이 같은 문장을 쓴다.
+- [x] **val / train** — 장면의 묶음을 데이터(`SceneInfo.split`)에서 읽는다: 패널의 장면 표 줄마다, 그리고 3D 결과를 보는 동안 장면 목록에 표시.
+      창과 패널의 한 문장. 파일이 학습용 묶음의 장면을 다루면 **묶음별 합계**(`DetectionScoring.splits`).
+- [x] 모델 메뉴의 **`Download sample results`**(실려 있는 연습용 파일, 표시가 붙음)와 실제 모델의 결과를 받는 곳을 적은 한 줄(링크가 아니라 글자).
+- [x] **한 프레임에 박스 500개 초과** — 받고 경고한다(`summary.framesOverBoxLimit`. 스캐너가 파일 전체에서 센다). 500에서 자르지 않는다.
+- [x] **0 ~ 1 밖의 점수** — 받고 경고한다(`summary.scoresOutOfRange`). MIN SCORE 슬라이더가 파일의 범위를 따른다(`scoreSliderRange`, 그리고
+      store의 기준값이 파일의 범위를 받는다).
+- [x] README: 이 도구가 본뜬 것, 새 기능 절, 낡은 문장.
+- `Remove uploaded results`는 단계 A에서 이미 했다.
+
+**정한 것(사용자, 이 세션).** 500개 초과 프레임: 받고 경고(공식 도구처럼 거절하지 않는다). 0 ~ 1 밖의 점수: 받고 경고하고 슬라이더가 파일을
+따른다. README: 소개에 "한 조직의 내부 도구"라는 말을 더하고 기능 절을 쓴다. Megvii의 숫자는 확인의 증거로만 적는다. 단계 C의 화면(26장,
+4.0MB)을 저장소에 넣는다. **단계 D(IndexedDB)는 하지 않는다: F10은 단계 C로 끝난다.**
+
+**끝났다는 증거(설계 문서, 단계 C) — 배포용 빌드, `assets/F10/checks/c.js` 84 / 84:**
+- **틀린 파일 종류마다 이유가 나온다**: 이유마다 하나씩 파일 아홉 개를 올려 문장을 견주었다(C-31 ~ C-39). 그때마다 쓰고 있던 파일은 그대로다.
+- **좁은 폭 세 가지에서 넘침 없음**(1536×700, 1280×720, 1024×768), 그리고 390×844: 창이 화면 안에 들고, 잘린 글자가 없고, 알림이 다섯인
+  파일에서도 버튼 둘이 보인다.
+- 실제 214MB 파일: **1.36초** 뒤에 창이 묻는다(창에는 "read in 1.0 s"), 화면 사이의 가장 긴 간격 **17ms**. **1.07GB** 파일(그 파일을 다섯 번
+  이어 붙인 것. 진짜 프레임은 가운데 복사본에): 4.4초, 17ms, 파일의 프레임 30,095 / 쓴 것 162.
+- 열린 창 뒤는 그대로다(맨 위 줄은 여전히 `yolov8n`, 모델 박스 없음, 그리기 호출 같음). Esc는 창을 닫고 뒤의 선택을 두며, 창에서 친 키는 목록을
+  움직이지 않고, Tab은 창 안에 머물고, `Use these results`의 더블 클릭은 버튼 뒤에 있던 것에 닿지 않는다.
+- 일부만 맞는 파일: `Unreadable 1`, `Left out 9 · 7 unknown detection_name · 2 no usable size`.
+- 500개 초과: `2 frames of the file hold more than 500 boxes (the most: 733)`. 그 프레임의 501개가 전부 목록에 있고 물체 하나로 그려진다(+1).
+- 점수 −0.10 ~ 3.46: 슬라이더가 −0.1 ~ 3.46. 아래 끝에서 그 프레임의 33개가 전부 나오고(3개가 0 아래), 0.00에서는 딱 그 3개가 빠진다.
+- 열 장면을 다 다루는 파일: 묶음별 합계가 **그 장면들의 참조 계산과 같다** — val 89% / 71% / 0.591 / 0.604, train 88% / 68% / 0.651 / 0.674
+  (`reference_eval2.js --scenes=…`. 연습용 파일이라 숫자에 뜻은 없다. 확인한 것은 앱이 맞게 나누어 채점하는가이다).
+- `Download sample results`가 실려 있는 파일을 바이트까지 그대로 준다.
+- `yolov8n`으로 돌아가면 `Report yolov8n This scene Precision 77% Recall 68%`, 그리기 호출과 캔버스 그대로, `localStorage` / `sessionStorage`에
+  새 키 없음.
+
+**테스트.** 1,598개 통과(새 38개: 창의 문장 25, store의 기준값 범위 5, 읽는 함수의 박스 한도와 점수 범위 5, 스캐너의 세기 1, 슬라이더의 범위 +2).
+타입 오류 0, 린트 오류 0(경고 19개 그대로). 실제 앱: `c.js` 84 / 84, `a.js` 82 / 82(7항목을 창과 새 메뉴 항목에 맞게 고침), `b.js` 54 / 54
+(1항목: 장면 줄에 묶음이 붙는다).
+**마지막 빌드에서 전체 회귀**(스크립트 33개를 하나씩, 19:21 ~ 20:15, 54분): **1,667 / 1,667**, 실패 없음 —
+`assets/F10/2026-11-30_stepC/regression_summary.txt`. 앞 기능들의 29개 스크립트는 1,435 / 1,435로 지난 전체 회귀(F9 뒤)와 스크립트마다
+숫자가 같다. F10: `step0` 12, `a` 82, `b` 54, `c` 84. 묶어 돌리는 스크립트를 저장소에 넣었다(`assets/F10/checks/regress_all.sh`).
+
+**만들면서 정한 것(설계에 없던 것).**
+- **500개를 넘는 프레임의 수는 스캐너가 파일 전체에서 센다**(스캐너는 모든 프레임을 보고, 읽는 함수는 앱의 프레임만 본다). 한도는 밖에서 건넨다:
+  스캐너는 어느 형식의 한도도 모른다.
+- **store의 `setConfidenceThreshold`가 선택 인자로 범위를 받는다.** 주지 않으면 전처럼 0 ~ 1로 자르고, 화면의 파일의 범위를 주면 그 안에서 자른다.
+  저장 형식은 바뀌지 않았다(viewer store는 저장되지 않는다).
+- **학습용 장면이 들어 있으면 합계 한 줄 대신 묶음별 합계**를 낸다. 한 줄로 합치면 모델이 학습했을 수 있는 장면과 아닌 장면이 섞인다.
+- **장면 목록의 묶음 표시는 3D 결과를 보는 동안에만** 붙는다.
+- **공개된 결과 파일의 주소는 링크가 아니라 글자**다(누르면 437MB를 받기 시작한다).
+- 포인터로 창을 닫은 뒤 0.4초의 **클릭 막**, 그리고 **Tab을 창 안에 가두기** — 본보기로 삼은 `ImportDialog`에는 둘 다 없다.
+- **메뉴를 창 안에 놓는다**(열 때 잰다): 390px에서 단계 A부터 왼쪽 밖으로 249px 나가 있었다.
+- `page.tsx` 2,957 → 3,042줄.
+- **엣지:** `docs/edgecases/Edge_F#10.md`의 Case 15 ~ 19와 "고치지 않고 적어 둔 것 (단계 C)".
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

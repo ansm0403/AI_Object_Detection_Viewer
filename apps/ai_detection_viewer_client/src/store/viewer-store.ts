@@ -16,7 +16,14 @@ type ViewerState = {
 type ViewerActions = {
   setSelectedFrame: (id: string) => void;
   setSelectedObject: (id: string | null) => void;
-  setConfidenceThreshold: (v: number) => void;
+  /**
+   * @param bounds  The range the value is kept in. Omitted → 0 … 1, which is
+   *                what a confidence or a model's score normally is. (F10 step
+   *                C) An uploaded result file whose scores leave 0 … 1 passes
+   *                the file's own range, so that the slider can reach every
+   *                box of it; nothing else passes bounds.
+   */
+  setConfidenceThreshold: (v: number, bounds?: ThresholdBounds) => void;
   toggleClass: (className: string) => void;
   setMaxDistance: (v: number) => void;
   resetFilters: () => void;
@@ -35,13 +42,28 @@ export const createInitialState = (): ViewerState => ({
   maxDistance: DISTANCE_MAX,
 });
 
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+/** The two ends a threshold is kept between. */
+export type ThresholdBounds = { min: number; max: number };
+
+/** A confidence, and a model's score as the formats define it: 0 … 1. */
+const UNIT_BOUNDS: ThresholdBounds = { min: 0, max: 1 };
+
+/**
+ * Keep `v` inside `bounds`. Bounds that are not a range (a non-finite end, or
+ * the low end above the high one) are not trusted: 0 … 1 is used instead, so a
+ * broken caller cannot switch the validation off.
+ */
+const clampTo = (v: number, bounds: ThresholdBounds): number => {
+  const usable = Number.isFinite(bounds.min) && Number.isFinite(bounds.max) && bounds.min <= bounds.max;
+  const { min, max } = usable ? bounds : UNIT_BOUNDS;
+  return Math.min(max, Math.max(min, v));
+};
 
 export const useViewerStore = create<ViewerStore>((set) => ({
   ...createInitialState(),
   setSelectedFrame: (id) => set({ selectedFrameId: id }),
   setSelectedObject: (id) => set({ selectedObjectId: id }),
-  setConfidenceThreshold: (v) => {
+  setConfidenceThreshold: (v, bounds = UNIT_BOUNDS) => {
     if (!Number.isFinite(v)) {
       // NaN / ±Infinity would poison `confidence >= threshold` comparisons in
       // the Step 7 filter selector — every detection would vanish. Ignore the
@@ -51,7 +73,7 @@ export const useViewerStore = create<ViewerStore>((set) => ({
       );
       return;
     }
-    set({ confidenceThreshold: clamp01(v) });
+    set({ confidenceThreshold: clampTo(v, bounds) });
   },
   toggleClass: (className) =>
     set((state) => {

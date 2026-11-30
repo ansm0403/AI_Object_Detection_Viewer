@@ -39,7 +39,18 @@ export type SceneInfo = {
   framesUrl: string;
   /** Where the scene's model predictions are fetched from; `null` = none. */
   predictionsUrl: string | null;
+  /**
+   * (F10) The part of the dataset this scene belongs to, as the catalog says:
+   * the training split or the validation split. `null` when the catalog does
+   * not say (files prepped before format 1.4). A model trained on the dataset's
+   * training split has SEEN the training scenes, so a score on them is not a
+   * fair one — which is why this is data, shown next to the numbers, and never
+   * a constant in the code.
+   */
+  split: SceneSplit | null;
 };
+
+export type SceneSplit = 'train' | 'val';
 
 export type SceneCatalog = {
   scenes: SceneInfo[];
@@ -106,6 +117,7 @@ export function parseSceneCatalog(raw: unknown): SceneCatalog | null {
       boxCount: isCount(entry.boxCount) ? entry.boxCount : 0,
       framesUrl: entry.framesPath,
       predictionsUrl: isText(entry.predictionsPath) ? entry.predictionsPath : null,
+      split: entry.split === 'train' || entry.split === 'val' ? entry.split : null,
     });
   }
 

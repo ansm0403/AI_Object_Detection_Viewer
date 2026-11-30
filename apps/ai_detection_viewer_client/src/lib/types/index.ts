@@ -37,6 +37,19 @@ export type Frame = {
   // edited. nuScenes only; absent on COCO frames and unknown formats, and then
   // the frame's boxes cannot be edited.
   egoPose?: RigidPose;
+  // (F10) The car's pose in the GLOBAL frame at the moment the LiDAR sweep of
+  // this frame was taken. `egoPose` above is the base camera's moment; the two
+  // are up to about half a metre apart (the car moves between the two
+  // captures). Scoring 3D detection results needs THIS one: the benchmark
+  // measures how far a box is from the car at LiDAR time. Absent on COCO frames
+  // and on sample files prepped before format 1.4 — callers fall back to
+  // `egoPose` and say so.
+  lidarEgoPose?: RigidPose;
+  // (F10) When the frame was captured, in microseconds (the dataset's own clock).
+  // Needed to turn "where a labelled object is in the frame before and after"
+  // into a speed — the benchmark's velocity error compares a model's velocity
+  // with exactly that. Absent on COCO frames; then no label has a velocity.
+  timestamp?: number;
 };
 
 // (F8) A position + orientation as the dataset writes it: translation in
@@ -123,6 +136,13 @@ export type BoxAnnotationInfo = {
   lidarPoints?: number;
   // How much of the object is visible, as nuScenes' four bins.
   visibility?: 'v0-40' | 'v40-60' | 'v60-80' | 'v80-100';
+  // (F10) Radar points the dataset counted inside the box. A box with no LiDAR
+  // point can still have radar evidence; the detection benchmark only leaves a
+  // label out when BOTH counts are 0.
+  radarPoints?: number;
+  // (F10) The dataset's attribute for this box, in its own words (nuScenes:
+  // "vehicle.parked", "pedestrian.moving", …). Absent = the box has none.
+  attribute?: string;
 };
 
 export type Point3D = {

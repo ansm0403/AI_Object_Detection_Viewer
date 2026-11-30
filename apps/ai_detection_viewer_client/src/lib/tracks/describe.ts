@@ -1,3 +1,4 @@
+import { isModelBoxId } from '@/lib/detection3d/ids';
 import { isPredictionId } from '@/lib/evaluation/parse';
 import type { Track } from './track';
 
@@ -25,7 +26,7 @@ export type PathStatus =
   | { kind: 'shown'; frames: number }
   /** Nothing is selected. */
   | { kind: 'no-selection' }
-  /** A model's box is selected: predictions are per photo, not followed across frames. */
+  /** A model's box is selected — a 2D prediction (one photo) or a 3D model box (one frame): neither is followed across frames. */
   | { kind: 'model-box' }
   /** The object is in one frame only: there is nothing to join. */
   | { kind: 'one-frame' }
@@ -44,7 +45,7 @@ export function pathStatusOf(
   hidden = false,
 ): PathStatus {
   if (selectedObjectId === null) return { kind: 'no-selection' };
-  if (isPredictionId(selectedObjectId)) return { kind: 'model-box' };
+  if (isPredictionId(selectedObjectId) || isModelBoxId(selectedObjectId)) return { kind: 'model-box' };
   const frames = track?.points.length ?? 0;
   if (frames === 0) return { kind: 'not-in-scene' };
   if (hidden) return { kind: 'hidden' };

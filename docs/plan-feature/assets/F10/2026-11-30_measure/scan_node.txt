@@ -1,0 +1,11 @@
+app frames: 404
+stream run 1: 677 ms · file 214 MB · samples 6,019 · boxes 483,959 · kept 162 frames / 13,279 boxes · meta {"use_camera":false,"use_lidar":true,"use_radar":false,"use_map":false,"use_external":false} · complete true · error null · heap 5 MB → 11 MB (peak seen 16 MB) · rss 98 MB
+same as the subset cut with Python's json (162 frames): true
+stream run 2: 891 ms · file 214 MB · samples 6,019 · boxes 483,959 · kept 162 frames / 13,279 boxes · meta {"use_camera":false,"use_lidar":true,"use_radar":false,"use_map":false,"use_external":false} · complete true · error null · heap 17 MB → 17 MB (peak seen 20 MB) · rss 101 MB
+stream run 3: 870 ms · file 214 MB · samples 6,019 · boxes 483,959 · kept 162 frames / 13,279 boxes · meta {"use_camera":false,"use_lidar":true,"use_radar":false,"use_map":false,"use_external":false} · complete true · error null · heap 16 MB → 16 MB (peak seen 22 MB) · rss 93 MB
+subset in chunks of 1 bytes: same true · complete true · samples 162 · boxes 13279
+subset in chunks of 7 bytes: same true · complete true · samples 162 · boxes 13279
+subset in chunks of 64 bytes: same true · complete true · samples 162 · boxes 13279
+subset in chunks of 4096 bytes: same true · complete true · samples 162 · boxes 13279
+whole run 1: 1577 ms (read + JSON.parse) · picked 162 frames · heap 22 MB → 467 MB · rss 541 MB
+whole run 2: 1317 ms (read + JSON.parse) · picked 162 frames · heap 237 MB → 680 MB · rss 759 MB

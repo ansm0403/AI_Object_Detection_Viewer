@@ -153,6 +153,10 @@ function buildFrame(pf: unknown): Frame | null {
   // (F7) Points in their own file → nothing inline, only where to get them.
   const lidarRef = isLidarRef(pf.lidar) ? pf.lidar : null;
   const thumb: unknown = pf.thumb;
+  // (F10) The car's pose at LiDAR time: in the reference (format 1.4) or, in
+  // the one-file formats, next to the inline points. A missing or malformed
+  // pose leaves the field out — the frame is still valid.
+  const lidarPose: unknown = (pf.lidar as { egoPose?: unknown } | undefined)?.egoPose;
   return {
     id: pf.token,
     imageUrl: main.imageUrl,
@@ -165,7 +169,10 @@ function buildFrame(pf: unknown): Frame | null {
     cameras: views,
     // (F8) The frame the boxes above are expressed in, in global terms.
     egoPose: poseOf(egoPose),
-    ...(lidarRef ? { pointCloudSource: { url: lidarRef.path, count: lidarRef.pointCount } } : {}),
+    ...(isPose(lidarPose) ? { lidarEgoPose: poseOf(lidarPose as Pose) } : {}),
+    // (F10) A wrong-typed timestamp drops only this field (no label velocity then).
+    ...(Number.isFinite(pf.timestamp) ? { timestamp: pf.timestamp } : {}),
+    ...(lidarRef ?{ pointCloudSource: { url: lidarRef.path, count: lidarRef.pointCount } } : {}),
     ...(typeof thumb === 'string' && thumb !== '' ? { thumbnailUrl: thumb } : {}),
   };
 }
@@ -354,6 +361,15 @@ function readAnnotationInfo(ann: NuScenesAnnotation): BoxAnnotationInfo | undefi
   }
   if (typeof raw.visibility === 'string' && VISIBILITY_LEVELS.includes(raw.visibility)) {
     info.visibility = raw.visibility as BoxAnnotationInfo['visibility'];
+  }
+  // (F10) Same rule as the three above: optional, and a wrong-typed value drops
+  // only that field.
+  const radar = raw.numRadarPts;
+  if (typeof radar === 'number' && Number.isInteger(radar) && radar >= 0) {
+    info.radarPoints = radar;
+  }
+  if (typeof raw.attribute === 'string' && raw.attribute !== '') {
+    info.attribute = raw.attribute;
   }
 
   return Object.keys(info).length > 0 ? info : undefined;

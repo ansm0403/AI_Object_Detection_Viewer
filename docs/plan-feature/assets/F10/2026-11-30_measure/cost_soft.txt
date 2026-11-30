@@ -1,0 +1,34 @@
+# F10 · cost of drawing the model's 3D boxes · soft · 2026-11-30T04:49:55.893Z
+FLOOR 1440×900: 41 draw calls · Frame 1/41 · 40 boxes
+RENDERER ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+FLOOR 1536×700: 42 draw calls · Frame 1/41 · 40 boxes
+
+## scene-0916 frame 1 · Frame 1/41 · 40 boxes · model boxes in the file 91 (score ≥ 0.3: 15)
+round 1 | off                                                            | objects   0 | vertices      0 | draw calls  42 |  60.1 fps
+round 1 | score ≥ 0.3 · one object per box                               | objects  15 | vertices    360 | draw calls  57 |  60.1 fps
+round 1 | score ≥ 0.3 · all boxes in ONE object                          | objects   1 | vertices    360 | draw calls  43 |    60 fps
+round 1 | all in the file · one object per box                           | objects  91 | vertices   2184 | draw calls 132 |    60 fps
+round 1 | all in the file · all boxes in ONE object                      | objects   1 | vertices   2184 | draw calls  43 |  60.1 fps
+round 1 | all in the file · ONE object, dashed (edges cut into dashes)   | objects   1 | vertices   8080 | draw calls  43 |  60.1 fps
+round 2 | off                                                            | objects   0 | vertices      0 | draw calls  42 |    60 fps
+round 2 | score ≥ 0.3 · one object per box                               | objects  15 | vertices    360 | draw calls  57 |    60 fps
+round 2 | score ≥ 0.3 · all boxes in ONE object                          | objects   1 | vertices    360 | draw calls  43 |    60 fps
+round 2 | all in the file · one object per box                           | objects  91 | vertices   2184 | draw calls 132 |  60.1 fps
+round 2 | all in the file · all boxes in ONE object                      | objects   1 | vertices   2184 | draw calls  43 |    60 fps
+round 2 | all in the file · ONE object, dashed (edges cut into dashes)   | objects   1 | vertices   8080 | draw calls  43 |    60 fps
+after switching off: 42 draw calls · same canvas: true · page errors: 0
+
+## scene-0916 frame 19 · Frame 19/41 · 72 boxes · model boxes in the file 145 (score ≥ 0.3: 50)
+round 1 | off                                                            | objects   0 | vertices      0 | draw calls  74 |    60 fps
+round 1 | score ≥ 0.3 · one object per box                               | objects  50 | vertices   1200 | draw calls 124 |    60 fps
+round 1 | score ≥ 0.3 · all boxes in ONE object                          | objects   1 | vertices   1200 | draw calls  75 |    60 fps
+round 1 | all in the file · one object per box                           | objects 145 | vertices   3480 | draw calls 215 |    60 fps
+round 1 | all in the file · all boxes in ONE object                      | objects   1 | vertices   3480 | draw calls  75 |    60 fps
+round 1 | all in the file · ONE object, dashed (edges cut into dashes)   | objects   1 | vertices  16400 | draw calls  75 |    60 fps
+round 2 | off                                                            | objects   0 | vertices      0 | draw calls  74 |    60 fps
+round 2 | score ≥ 0.3 · one object per box                               | objects  50 | vertices   1200 | draw calls 124 |    60 fps
+round 2 | score ≥ 0.3 · all boxes in ONE object                          | objects   1 | vertices   1200 | draw calls  75 |    60 fps
+round 2 | all in the file · one object per box                           | objects 145 | vertices   3480 | draw calls 215 |    60 fps
+round 2 | all in the file · all boxes in ONE object                      | objects   1 | vertices   3480 | draw calls  75 |    60 fps
+round 2 | all in the file · ONE object, dashed (edges cut into dashes)   | objects   1 | vertices  16400 | draw calls  75 |    60 fps
+after switching off: 74 draw calls · same canvas: true · page errors: 0

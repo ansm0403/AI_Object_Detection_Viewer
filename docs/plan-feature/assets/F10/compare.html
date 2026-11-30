@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>F10 3D 탐지 결과 올리기 — 시안과 결과</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: #111114; border-bottom: 1px solid #27272a; padding: 10px 16px; }
+  h1 { margin: 0 0 6px; font-size: 15px; }
+  .hint { color: #a1a1aa; font-size: 12px; }
+  .groups { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+  .group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .group b { font-size: 11px; color: #a1a1aa; margin-right: 2px; }
+  button { font: inherit; font-size: 12px; color: #d4d4d8; background: #18181b; border: 1px dashed #52525b; border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+  button.now { border-style: solid; border-color: #3f3f46; }
+  button.result { border-style: solid; border-color: #10b981; color: #d1fae5; }
+  button[aria-pressed="true"] { background: #0c4a6e; border-color: #38bdf8; color: #fff; }
+  main { padding: 12px 16px 40px; }
+  #title { font-size: 14px; font-weight: 600; }
+  #note { color: #c4c4cc; max-width: 1200px; margin: 4px 0 10px; white-space: pre-line; }
+  img { display: block; border: 1px solid #27272a; max-width: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>F10 — 3D 탐지 결과 올리기 · 시안 (2026-11-30 14:00 KST, 실제 앱 위에 그림)</h1>
+  <div class="hint">← → 로 넘긴다. 점선 버튼 = 시안, 회색 실선 버튼 = 만들기 전의 화면, <b style="color:#6ee7b7">초록 실선 버튼 = 만든 뒤의 실제 화면</b>(단계 A, 2026-11-30 15:30 KST. 확인 82 / 82: 2026-11-30_stepA/a.txt. 단계 B, 2026-11-30 17:30 KST. 확인 54 / 54: 2026-11-30_stepB/b.txt. 단계 C, 2026-11-30 19:04 KST. 확인 84 / 84: 2026-11-30_stepC/c.txt. 단계 A의 그림은 그때의 화면이다: 목록과 패널은 단계 B에서 바뀌었고, 거절은 단계 C에서 메뉴 안의 알림에서 창으로 옮겨졌다), ★ = 추천. 그림은 1:1 크기다.
+    3D의 모델 박스와 채점 결과는 실제 Megvii 결과 파일(scene-0916, 19번 프레임, 점수 0.30 이상, 2m)로 계산해 그렸다. 타임라인의 막대는 지금 화면(YOLO)의 것 그대로다.</div>
+  <div class="groups" id="groups"></div>
+</header>
+<main>
+  <div id="title"></div>
+  <div id="note"></div>
+  <img id="shot" alt="">
+</main>
+<script>
+const D = '2026-11-30_mockup/';
+const SCREENS = [
+  { g: '지금', now: true, t: '지금의 Evaluate (1536×700)', f: 'now_evaluate_1536.jpg', n: '실려 있는 2D 모델(yolov8n)의 채점. 맨 위 줄 오른쪽의 칩 `yolov8n`이 모델 이름이다. 3D 화면에는 라벨 박스만 있다(모델의 박스는 2D라서 3D에 자리가 없다).' },
+  { g: '지금', now: true, t: '지금의 Evaluate (1024×768)', f: 'now_evaluate_1024.jpg', n: '가장 좁은 폭. 3D 화면이 392px이다.' },
+  { g: '결정 3-b · 3D에서의 구분', t: '★ A1 — 라벨은 실선, 모델은 점선. 색은 결과', f: 'A1_3d_model_dashed_by_outcome.jpg', n: '초록 실선 = 찾은 라벨, 빨강 실선 = 놓친 라벨, 회색 = 채점 제외. 초록 점선 = 라벨과 짝이 된 모델 박스, 노랑 점선 = 헛짚음.\n짝이 된 모델 박스가 라벨과 조금 어긋나 보이는 것이 위치 오차다. 대가: 박스가 많은 곳에서는 실선과 점선이 겹쳐 복잡하다.' },
+  { g: '결정 3-b · 3D에서의 구분', t: 'A2 — 모델 박스를 한 색(보라) 실선으로', f: 'A2_3d_model_solid_one_colour.jpg', n: '모델의 박스가 어디 있는지는 보이지만, 어느 것이 헛짚음인지 색으로 알 수 없다. 박스가 두 겹으로 보인다.' },
+  { g: '결정 3-b · 3D에서의 구분', t: 'A3 — 헛짚은 모델 박스만', f: 'A3_3d_false_alarms_only.jpg', n: '가장 깔끔하다. 다만 이 화면은 A1에서 목록의 `Show only`로 헛짚음만 남기면 나온다.' },
+  { g: '결정 3-a · 모델 오가기', t: '★ B1 — 맨 위 줄의 모델 칩을 누르면 메뉴', f: 'B1_model_menu_open.jpg', n: '`yolov8n` 칩이 있던 자리. 채점할 모델 고르기(올린 3D 결과 / 실려 있는 2D 모델)와 올리는 입구(`Upload 3D results…`), 예시 받기(`Download sample results`), 지우기가 한 메뉴에 있다.\n3D 결과를 고른 동안 `Report`, `Sample check`, `MIN OVERLAP (IOU)`는 감춘다. 필터 줄에 `MATCH WITHIN 0.5 | 1 | 2 | 4 m`.' },
+  { g: '결정 3-c · 사진', t: 'C1 — 사진에는 라벨만', f: 'C1_photo_labels_only.jpg', n: '목록에서 헛짚음(car, 0.47, 36m)을 골랐다. 3D 화면에서는 흰 점선 박스다. 사진에는 아무 표시가 없다.' },
+  { g: '결정 3-c · 사진', t: '★ C2 — 고른 모델 박스 하나를 사진 위에', f: 'C2_photo_selected_model_box.jpg', n: '같은 헛짚음을 사진 위에 3D 상자로 옮겨 그렸다(흰 선). 그 자리에 차가 보인다: 모델이 틀린 것이 아니라 그 차의 라벨이 채점에서 빠졌을 수 있다. 사진이 그 판단의 증거가 된다.' },
+  { g: '결정 3-c · 사진', t: 'C3 — 모델 박스 전부를 사진 위에', f: 'C3_photo_all_model_boxes.jpg', n: '전부 그리면 사진이 선으로 덮인다. 2D는 보조 화면이다.' },
+  { g: '올리기', t: '★ D1 — 확인 창: 무엇이 든 파일인가', f: 'D1_upload_dialog.jpg', n: '파일을 고르면 바로 넣지 않고 먼저 보인다: 파일의 프레임 6,019개 가운데 쓴 것 162개, 건너뛴 것 5,857개, 이 앱의 프레임 가운데 파일에 없는 것 242개, 박스 수와 점수 범위, 장면의 묶음(validation).\n(숫자는 실제 megvii_val.json을 읽은 값이다.)' },
+  { g: '올리기', t: '★ D2 — 거절: 이유와 받는 범위', f: 'D2_rejected_file.jpg', n: '이 앱의 프레임이 하나도 없는 파일의 예. 왜 못 쓰는지와, 이 입구가 무엇을 받는지를 그대로 말한다.' },
+  { g: '좁은 폭', t: '★ 1280×720 — 추천안 전체(헛짚음을 고른 상태)', f: 'E_1280x720_selected.jpg', n: '맨 위 줄 한 줄(양쪽 사이 269px), 가로 스크롤 없음, 3D 범례 한 줄.' },
+  { g: '좁은 폭', t: '★ 1024×768 — 추천안 전체', f: 'E_1024x768_selected.jpg', n: '맨 위 줄 한 줄(양쪽 사이 212px), 가로 스크롤 없음. 3D 범례는 두 줄(36px)이고 3D 화면(392px) 안에 든다. 클래스 칩은 지금처럼 옆으로 밀어 본다.' },
+  { g: '좁은 폭', t: '★ 1024×768 — 메뉴', f: 'E_1024x768_menu.jpg', n: '메뉴(330px)가 화면 안에 든다.' },
+  { g: '좁은 폭', t: '★ 1024×768 — 확인 창', f: 'E_1024x768_dialog.jpg', n: '확인 창(560px)이 화면 안에 든다.' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '올리기 전 — 모델 칩이 메뉴가 됐다', f: 'a_01_menu_before_upload_1536.jpg', n: '맨 위 줄의 `yolov8n` 칩을 누른 모습. 칩의 글자는 그대로 `yolov8n`이다(세모는 그림). 메뉴에는 실려 있는 2D 모델 하나와 `Upload 3D results…`가 있다.\n`Esc`로 닫히고, 그 `Esc`는 뒤에서 고른 박스를 풀지 않는다(A-08). 메뉴가 열린 동안 누른 `J`는 뒤의 목록을 움직이지 않는다(A-09).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '★ megvii_val.json(214MB)을 그대로 올린 뒤', f: 'a_02_megvii_val_frame19_1536.jpg', n: '공개된 실제 파일을 손대지 않고 올렸다. 1.0 ~ 1.1초에 읽혔고(세 번 잼) 읽는 동안 화면 사이의 가장 긴 간격은 17ms였다(A-11).\n3D 화면: 실선 = 라벨(클래스 색), 하늘색 점선 = 모델의 박스. scene-0916의 19번 프레임, 점수 0.30 이상 50개. 꼭짓점은 따로 계산한 값과 0.002mm 안에서 같다(A-21).\n패널: 파일의 프레임 6,019개 가운데 162개를 쓰고 5,857개를 건너뛰었다. 박스 13,279개. 아직 채점하지 않으며 화면이 그렇게 말한다(`not compared with the labels`).\n그리기 호출 74 → 75(+1).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '모델 박스를 고르면', f: 'a_03_model_box_selected_1536.jpg', n: '목록의 줄을 눌렀다. 3D 화면에서 그 박스가 흰 점선이 되고 이름표 `model · car 94%`가 붙는다. 패널이 클래스, 점수, 거리, 크기, 속도, 속성을 말한다.\n선택은 지금처럼 `selectedObjectId` 하나다(`det3d:<프레임>:<파일에서의 순서>`). 3D 화면의 점선 박스를 직접 눌러도 골라진다(A-36). 그리기 호출 +2.\n프레임을 넘기거나 점수 슬라이더가 그 박스를 지나가면 선택이 풀린다(A-38, A-42).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: 'MIN SCORE를 바닥(0.10)까지 — 145개', f: 'a_04_all_145_boxes_1536.jpg', n: '이 파일에서 박스가 가장 많은 프레임(145개)을 전부 그렸다. 그리기 호출은 여전히 +1이다(A-41). 슬라이더의 아래 끝은 파일의 가장 낮은 점수다.\n타임라인의 막대는 프레임마다 보이는 모델 박스의 수다(단계 B에서 놓침 수로 바뀐다).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '클래스 칩 `pedestrian`', f: 'a_05_class_pedestrian_1536.jpg', n: '3D 결과를 보는 동안 클래스 칩은 결과 파일이 쓰는 10개 이름이다(`pedestrian`. 라벨의 `person`이 아니다). 칩 하나가 모델 박스와 라벨에 함께 걸린다: 모델의 보행자 박스 11개와, 보행자로 치는 라벨 15개만 남는다(A-45, A-46).\nReview로 가면 칩은 라벨의 이름으로 돌아가고 이 필터는 따라가지 않는다(A-47).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '파일에 없는 장면', f: 'a_06_scene_not_in_file_1536.jpg', n: 'scene-0061은 이 파일(검증용 묶음)에 없다. 모델 박스가 없고, 목록과 패널이 이유를 말한다(`The result file has no entry for this frame.`). 타임라인의 막대도 `not in file`이다.' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '올린 뒤의 메뉴', f: 'a_07_menu_with_upload_1536.jpg', n: '올린 파일(`3D` `UPLOADED`, 162 of 404 frames · 4 of 10 scenes · kept until this tab is reloaded)과 `yolov8n`(`2D` `SHIPPED`)을 오간다. `yolov8n`을 고르면 2D 채점 화면이 그대로 돌아온다: `Report yolov8n This scene Precision 77% Recall 68%`, 점수 0.25, IoU 고르기, Sample check(A-56). 그리기 호출도 원래대로다(A-57).\n`Remove uploaded results`는 단계 C의 항목이었는데 함께 넣었다(세 줄이다).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '쓸 수 없는 파일', f: 'a_08_rejected_file_1536.jpg', n: '이 앱이 내보낸 판정 파일을 올렸다. 메뉴가 다시 열려 이유를 말하고, 화면의 모델은 바뀌지 않는다(A-63). 확인 창과 나머지 거절 사유의 화면은 단계 C다(판정하는 함수와 문장은 이번에 썼다: 아홉 가지).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '실려 있는 연습용 파일', f: 'a_09_synthetic_file_1536.jpg', n: '`synthetic_3d_results.json`을 올리면 칩과 패널에 `SYNTHETIC`이 붙고, 패널이 글로도 말한다(`This file is synthetic — made from the labels, not a model’s output.`). 파일의 `meta.synthetic`을 읽은 것이다(A-66, A-67).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '1280×720', f: 'a_10_selected_1280.jpg', n: '맨 위 줄 한 줄(44px), 필터 줄 한 줄(40px), 가로 스크롤 없음, 잘린 글자 없음.' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '★ 1024×768 (가장 좁은 폭)', f: 'a_10_selected_1024.jpg', n: '맨 위 줄과 필터 줄이 한 줄이고 가로 스크롤이 없다. 3D 화면은 392px: 이름표와 범례가 안에 들고 `Reset view`와 겹치지 않는다. 클래스 칩 10개는 지금처럼 옆으로 밀어 본다(여섯 개가 보인다).' },
+  { g: '단계 A · 결과 (실제 앱)', result: true, d: '2026-11-30_stepA/', t: '1024×768 — 메뉴', f: 'a_11_menu_1024.jpg', n: '메뉴(330px)가 화면 안에 든다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '★ megvii_val.json을 올리면 채점된다', f: 'b_01_scored_frame19_1536.jpg', n: '공개된 실제 파일(214MB)을 그대로 올렸다. 점수까지 1.1초, 그동안 화면 간격은 최대 17ms. 3D 화면: 실선 = 라벨, 점선 = 모델 박스, 색 = 결과(초록 찾음 / 장미 놓침 / 호박 잘못 찾음 / 회색 채점 안 함). 목록은 이 프레임의 결과 79개: 놓침 7, 잘못 찾음 6, 찾음 43, 채점 안 함 23. 맨 위 줄 `This scene Precision 85% Recall 81%`. 패널의 숫자는 참조 계산과 같다(1,534 of 1,799 / 1,534 of 1,904, mAP 0.434, 라벨이 있는 6개 클래스로는 0.723).' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '잘못 찾음을 고르면', f: 'b_02_false_alarm_selected_1536.jpg', n: '목록의 `pedestrian 35 m 0.53 model` 줄. 패널이 이유를 한 문장으로 말한다: 2m 안에 같은 클래스의 남은 라벨이 없고, 가장 가까운 것은 19.6m. 3D 화면에서 그 박스가 흰 점선이 되고, 사진은 그 박스가 보이는 카메라(CAM_BACK_RIGHT)로 가서 3D 박스를 투영해 그린다. 사진에서 그 박스는 건물의 기둥 위에 그려진다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '찾은 짝을 고르면 (한 줄 = 라벨 + 모델 박스)', f: 'b_03_found_pair_selected_1536.jpg', n: '찾은 라벨과 그것을 찾은 모델 박스는 한 줄이고 한 선택이다. 두 박스가 함께 흰색이 된다(실선과 점선). 패널: 모델 박스의 점수 0.93, 중심 거리 0.07m(한도 2m), 크기 1 − IoU 0.12, 방향 0.00rad, 속도 0.0m/s, 속성 맞음. 문장은 세 줄까지 쓴다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: 'Show only — 잘못 찾음만', f: 'b_04_show_only_false_alarms_1536.jpg', n: '목록의 칩으로 결과의 종류를 좁힌다. 목록에 6줄, 3D 화면의 모델 박스도 그 6개만. 라벨은 그대로 남고 숫자는 움직이지 않는다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: 'MATCH WITHIN 0.5 m', f: 'b_05_match_within_half_metre_1536.jpg', n: '짝짓는 거리를 2m에서 0.5m로 좁혔다. 이 프레임: 놓침 7 → 8, 잘못 찾음 6 → 7, 찾음 43 → 42. 장면의 재현율 81% → 76%. mAP와 NDS는 그대로다(네 거리를 다 쓰는 숫자다). 조건 줄이 `centre < 0.5 m`로 바뀐다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '1280×720', f: 'b_06_false_alarm_selected_1280.jpg', n: '맨 위 줄 한 줄(44px), 필터 줄 한 줄(40px), 가로 스크롤 없음.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '★ 1024×768 (가장 좁은 폭)', f: 'b_06_false_alarm_selected_1024.jpg', n: '범례가 두 줄이 되어 3D 화면 안에 든다. 패널의 설명은 잘리지 않고 줄바꿈된다(처음에는 `…matched a…`처럼 잘렸다. 캡처에서 눈으로 찾아 고쳤다).' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '1024×768 — 찾은 짝', f: 'b_07_found_pair_selected_1024.jpg', n: '가장 긴 문장(측정값 다섯)이 세 줄에 다 들어간다. 오차 다섯(ATE … AAE)도 두 줄로 다 보인다.' },
+  { g: '단계 B · 결과 (실제 앱)', result: true, d: '2026-11-30_stepB/', t: '1280×720 — 찾은 짝', f: 'b_07_found_pair_selected_1280.jpg', n: '같은 선택을 1280에서.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '★ 확인 창 — 파일을 읽은 뒤 쓸지 묻는다', f: 'c_02_confirm_megvii_1536.jpg', n: '공개된 실제 파일(megvii_val.json, 225MB로 표시)을 올린 직후. 전에는 읽자마자 화면이 바뀌었다. 이제는 창이 먼저 무엇이 든 파일인지 보인다: 파일의 프레임 6,019 / 쓴 것 162(장면별 n/n) / 건너뛴 것 5,857 / 파일에 없는 것 242 / 읽은 박스 13,279(10개 클래스, 점수 0.10 – 0.99).\n파란 상자: 네 장면이 모두 검증용 묶음이라는 것, 숫자가 "이 파일 대 이 라벨, 이 규칙"이고 모델에 대한 말이 아니라는 것.\n창 뒤는 그대로다: 맨 위 줄은 아직 `yolov8n`, 3D 화면에 모델 박스 없음, 그리기 호출 같음(C-13). `Esc`, `Cancel`, 창 옆을 누르기 모두 "쓰지 않고 닫기"이고, `Esc`는 뒤에서 고른 줄을 풀지 않는다(C-16). `Tab`은 창 안의 두 버튼만 오간다(C-12b).\n`Use these results`를 더블 클릭해도 두 번째 클릭이 창 뒤의 3D 화면에 떨어지지 않는다(0.4초 동안 투명한 막이 받는다. C-20).' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '거절 창 — 못 받는 파일은 이유를 말한다', f: 'c_04_refused_1536.jpg', n: '다른 프레임의 결과 파일을 올렸다. 전에는 메뉴 안의 작은 알림이었다. 이제 창이 이유(`None of the file’s 3 frames is a frame of this app. The app holds 404 frames of nuScenes …`)와 **무엇을 받는지**(`What this accepts.`)를 함께 말한다.\n화면의 결과는 그대로다(뒤의 megvii_val.json과 숫자가 바뀌지 않는다).\n거절하는 경우 아홉 가지를 하나씩 올려 문장을 확인했다(C-31 ~ C-39): 빈 파일 / JSON이 아님 / 중간에 끊김 / 이 앱의 판정 파일 / `results` 없음 / `results`가 목록 / `results`가 빔 / 이 앱의 프레임이 없음 / 박스를 하나도 못 읽음.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '일부만 맞는 파일', f: 'c_05_partly_right_1536.jpg', n: '연습용 파일에서 프레임 하나의 값을 목록이 아닌 것으로 바꾸고, 박스 9개를 망가뜨렸다(이름 7개, 크기 2개). 받되, 호박색 줄이 수와 이유를 말한다: `Unreadable 1`, `Left out 9 · 7 unknown detection_name · 2 no usable size`. 한 문장으로도 말한다: `Only part of this file could be read: 9 of the 4,984 boxes … were left out, and 1 frame … could not be read.`\n쓴 뒤에는 패널의 File 칸이 같은 문장을 숫자 옆에 계속 보인다(C-43).' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '한 프레임에 박스 500개 초과', f: 'c_06_over_500_boxes_1536.jpg', n: '공식 도구(nuscenes-devkit)는 이런 파일을 통째로 거절한다. 여기서는 **받고 경고한다**(사용자가 정함): `2 frames of the file hold more than 500 boxes (the most: 733). The benchmark’s own tool, nuscenes-devkit, refuses such a file; here it is read and scored as it is.` 수는 파일 전체에서 센다(쓴 프레임 하나, 건너뛴 프레임 하나).\n쓴 뒤: 그 프레임의 501개가 전부 목록에 있고(500에서 자르지 않는다) 3D 화면에는 여전히 물체 하나다(그리기 호출 +1. C-46).' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '점수가 0 ~ 1 밖인 파일', f: 'c_07_scores_outside_1536.jpg', n: '연습용 파일의 점수를 전부 "× 4 − 0.5"로 바꿨다(−0.10 ~ 3.46. 5,000개 가운데 3,927개가 0 ~ 1 밖). **받고 경고하고, MIN SCORE 슬라이더가 파일의 범위를 따른다**(사용자가 정함).\n쓴 뒤: 슬라이더가 −0.10 ~ 3.46으로 움직인다. 아래 끝에서는 0 아래의 박스 3개까지 목록에 다 나오고(33 / 33), 0.00으로 올리면 딱 그 3개가 빠진다(C-49, C-50). `Reset filters`는 0.30으로 돌아온다.\n처음 만든 빌드에서는 슬라이더만 넓어지고 실제 기준은 0 ~ 1에서 잘렸다(store가 잘랐다). 확인 스크립트가 찾아서 고쳤다.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '★ 학습용 묶음의 장면까지 든 파일 — 확인 창', f: 'c_08_training_scenes_dialog_1536.jpg', n: '열 장면 전부를 다루는 연습용 파일(라벨에서 만든 것. 실제 학습용 결과 파일 1.1GB는 받지 않았다). 상자가 호박색이 되고 이렇게 말한다: `6 of the 10 scenes the file covers are in nuScenes’ training split. A model trained on that split has seen those scenes, so the training and the validation scenes are scored apart.`\n"이 모델이 봤다"고 하지 않는다: 올린 파일이 무엇으로 학습했는지는 파일에 없다.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '★ 묶음별 합계 (val / train)', f: 'c_09_training_scenes_panel_1536.jpg', n: '패널 아래쪽 "Scenes in this file". 학습용 묶음의 장면이 들어 있으면 합계 한 줄 대신 **묶음마다 한 벌**을 낸다: `val 4 scenes · 162 frames` / `train 6 scenes · 242 frames`, 각각 Precision · Recall · mAP · NDS.\n두 벌의 숫자는 참조 계산(원본 nuScenes 표를 읽는, 앱과 코드를 나누지 않는 계산)에 그 장면들만 넣어 얻은 값과 같다: val 89% / 71% / 0.591 / 0.604, train 88% / 68% / 0.651 / 0.674(C-55). 연습용 파일이라 숫자에 뜻은 없다: 맞게 나누어 계산하는지를 본 것이다.\n장면 줄마다 `val` / `train` 표시가 붙는다.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '장면 목록의 val / train', f: 'c_10_scene_list_training_1536.jpg', n: '3D 결과를 보는 동안 장면 목록의 이름 아래에 `val` / `train`이 붙는다(학습용은 호박색). 실려 있는 `yolov8n`을 보는 동안에는 붙지 않는다(그 모델에는 뜻이 없는 표시다. C-26).\n표시는 코드의 목록이 아니라 데이터(`scenes.json`의 `split`)에서 읽는다.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '검증용 장면만 든 파일의 장면 목록', f: 'c_03_scene_list_splits_1536.jpg', n: 'megvii_val.json을 쓰는 동안. 네 검증 장면은 재현율, 나머지 여섯(학습용)은 `not in file`.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '메뉴 — Download sample results', f: 'c_01_menu_download_1536.jpg', n: '`Upload 3D results…` 바로 아래에 `Download sample results`(`SYNTHETIC` 표시, 1.3 MB, 모델의 출력이 아님)가 생겼다. 누르면 실려 있는 파일이 글자 하나까지 그대로 내려받아진다(C-05). 받은 파일을 바로 위 항목으로 올리면 된다.\n맨 아래 줄: 실제 모델의 결과를 받는 주소(`nuscenes.org/data/detection-megvii.zip`, 437 MB). 링크가 아니라 글자다(누르면 437MB를 받기 시작하므로).' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '이상한 것이 전부 든 파일 (1536×700)', f: 'c_11_everything_odd_1536.jpg', n: '연습용 + 일부만 맞음 + 500개 초과 + 점수 범위 밖 + 학습용 장면. 경고 다섯이 그 순서로 쌓인다. 700px 창에서 창의 몸통이 스크롤되고 버튼 둘은 늘 보인다(C-59).' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '★ 1024×768 — 확인 창', f: 'c_13_confirm_1024.jpg', n: '창이 화면 안에 들고 잘린 글자가 없다.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '1024×768 — 거절 창', f: 'c_14_refused_1024.jpg', n: '같은 거절을 1024에서.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '★ 1024×768 — 묶음별 합계', f: 'c_16_training_scenes_panel_1024.jpg', n: '가장 좁은 패널(334px). 이름과 숫자가 갈라지지 않고(`mAP 0.591`), 줄이 패널 밖으로 나가지 않는다.\n여기서 두 번 고쳤다. 처음에는 `mAP`와 숫자가 두 줄로 갈라졌고(캡처에서 눈으로 찾음), 그것을 고치자 줄 전체가 끊기지 않게 되어 패널 밖으로 30px 나갔다(자리를 직접 읽어 찾음). 지금 스크립트는 둘 다 본다.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '1024×768 — 이상한 것이 전부 든 파일', f: 'c_15_everything_odd_1024.jpg', n: '경고 다섯이 다 보이고 버튼이 화면 안에 있다.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '1024×768 — 메뉴', f: 'c_12_menu_1024.jpg', n: '항목이 둘 늘어난 메뉴가 화면 안에 든다. 주소는 한 줄이다(처음에는 `nus` / `cenes.org`로 낱말 중간에서 끊겼다).' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '1024×768 — 장면 목록', f: 'c_17_scene_list_1024.jpg', n: '`night · train`도 이름 칸에 든다.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '1280×720 — 확인 창', f: 'c_13_confirm_1280.jpg', n: '같은 창을 1280에서.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '1280×720 — 묶음별 합계', f: 'c_16_training_scenes_panel_1280.jpg', n: '같은 패널을 1280에서.' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '390×844 — 메뉴', f: 'c_18_menu_390.jpg', n: '전화기 크기의 창. 메뉴가 화면 안에 든다. 처음에는 왼쪽 밖으로 249px 나갔다(단계 A부터 있던 것을 이번에 찾았다).' },
+  { g: '단계 C · 결과 (실제 앱)', result: true, d: '2026-11-30_stepC/', t: '390×844 — 확인 창', f: 'c_19_confirm_390.jpg', n: '창이 화면 안에 들고 버튼 둘이 보인다.' },
+  { g: '패널', t: '1536×900 — 패널의 아래쪽(AP 표, 장면 표)', f: 'E_1536x900_selected.jpg', n: '세로가 넉넉한 창에서 본 패널: 이 장면의 정밀도·재현율·mAP, 프레임의 수, 클래스별 AP·위치 오차·라벨 수, 파일이 다루는 장면(val / train 표시, 파일에 없는 장면은 `not in file`).\n1536×700에서는 패널이 232px라 AP 표는 스크롤해야 보인다(대가).' },
+];
+const groups = document.getElementById('groups');
+const byGroup = new Map();
+SCREENS.forEach((s, i) => { if (!byGroup.has(s.g)) byGroup.set(s.g, []); byGroup.get(s.g).push(i); });
+for (const [g, list] of byGroup) {
+  const el = document.createElement('div'); el.className = 'group';
+  el.innerHTML = `<b>${g}</b>`;
+  for (const i of list) { const b = document.createElement('button'); b.textContent = SCREENS[i].t.split(' — ')[0].split(' (')[0]; b.dataset.i = i; if (SCREENS[i].now) b.className = 'now'; if (SCREENS[i].result) b.className = 'result'; b.onclick = () => show(i); el.appendChild(b); }
+  groups.appendChild(el);
+}
+// Opens on the result of the step that was built last (the real file, uploaded).
+let at = Math.max(0, SCREENS.findIndex((s) => s.result && s.g.startsWith('단계 C') && s.t.startsWith('★')));
+function show(i) {
+  at = (i + SCREENS.length) % SCREENS.length;
+  const s = SCREENS[at];
+  document.getElementById('title').textContent = `${at + 1} / ${SCREENS.length} · ${s.t}`;
+  document.getElementById('note').textContent = s.n;
+  document.getElementById('shot').src = (s.d || D) + s.f;
+  document.querySelectorAll('button[data-i]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === at)));
+}
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+show(at);
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# F10 · reading a result file in the browser · 2026-11-30T04:54:57.089Z · app frames 404
+
+## synthetic_5x_val.json · 1017 MB
+worker-stream run 1 | ok true | 3603 ms | frames kept 162 · boxes 13279 · samples in file 30095 · boxes in file 2419795 | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 27 ms · 60 fps while reading | sent to the page 6 MB | page errors 0
+worker-stream run 2 | ok true | 3628 ms | frames kept 162 · boxes 13279 · samples in file 30095 · boxes in file 2419795 | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 21 ms · 60.2 fps while reading | sent to the page 6 MB | page errors 0
+worker-whole  run 1 | ok false | FAILED after 1209 ms: Unexpected end of JSON input | frames kept - · boxes - · samples in file - | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 18 ms · 59.7 fps while reading | page errors 0
+worker-whole  run 2 | ok false | FAILED after 1170 ms: Unexpected end of JSON input | frames kept - · boxes - · samples in file - | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 18 ms · 60 fps while reading | page errors 0
+main-whole    run 1 | ok false | FAILED after 1305 ms: Unexpected end of JSON input | frames kept - · boxes - · samples in file - | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 621 ms · 38.4 fps while reading | page errors 0
+main-whole    run 2 | ok false | FAILED after 1251 ms: Unexpected end of JSON input | frames kept - · boxes - · samples in file - | heap of the reading thread n/a → peak n/a → n/a | longest gap between screen frames 602 ms · 37.7 fps while reading | page errors 0

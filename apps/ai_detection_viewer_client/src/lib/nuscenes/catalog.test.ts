@@ -34,6 +34,21 @@ describe('isNightDescription', () => {
 });
 
 describe('parseSceneCatalog', () => {
+  it('(F10) reads the split a scene belongs to, and says nothing when the catalog does not', () => {
+    const catalog = parseSceneCatalog({
+      version: '1.4',
+      scenes: [
+        scene('scene-0916', { split: 'val' }),
+        scene('scene-0061', { split: 'train' }),
+        scene('scene-0001'),
+        // Not a split this app knows: left unknown rather than guessed.
+        scene('scene-0002', { split: 'test' }),
+        scene('scene-0003', { split: 1 }),
+      ],
+    });
+    expect(catalog?.scenes.map((s) => s.split)).toEqual(['val', 'train', null, null, null]);
+  });
+
   it('reads every scene with its paths, counts and drive', () => {
     const catalog = parseSceneCatalog({
       version: '1.3',
@@ -51,6 +66,7 @@ describe('parseSceneCatalog', () => {
         boxCount: 2424,
         framesUrl: '/sample-data/nuscenes/scenes/scene-0916/frames.json',
         predictionsUrl: '/sample-data/nuscenes/scenes/scene-0916/predictions.json',
+        split: null,
       },
       expect.objectContaining({ name: 'scene-1094', night: true }),
     ]);
@@ -103,6 +119,7 @@ describe('parseSceneCatalog', () => {
       boxCount: 0,
       framesUrl: '/a/frames.json',
       predictionsUrl: null,
+      split: null,
     });
     expect(catalog?.scenes[1]).toMatchObject({ frameCount: 0, boxCount: 0, log: null, predictionsUrl: null });
   });

@@ -9,6 +9,11 @@ const CLASS_COLORS: Record<string, string> = {
   truck: '#fdba74', // orange
   bus: '#c4b5fd', // violet
   motorcycle: '#f9a8d4', // pink
+  // (F10) The detection task's own names, as an uploaded 3D result writes them.
+  // `pedestrian` is the same objects as the labels' `person`, so it is the same
+  // colour. The four classes the palette never had stay on DEFAULT_COLOR, like
+  // their labels (`vehicle.trailer`, …) do.
+  pedestrian: '#86efac',
 };
 
 export const DEFAULT_COLOR = '#38bdf8';

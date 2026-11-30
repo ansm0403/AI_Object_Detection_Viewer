@@ -1,0 +1,120 @@
+
+=== variant: official · scenes: all in file · samples 162
+GT: mapped to a detection class 7107 (unmapped categories dropped 114) → kept 4831
+    removed: range 1740, zero points 536, in rack 0  (within range: lidar 0 but radar > 0: 147)
+pred: 13279 → kept 10960 (range 2293, in rack 26)
+class                 GT   pred   AP@0.5  AP@1   AP@2   AP@4   mean   ATE    ASE    AOE    AVE    AAE   | 2m,score>=0.3: found/missed/FA
+car                  2424   4613   0.720  0.817  0.871  0.886  0.823  0.184  0.148  0.123  0.226  0.135  | 2011/413/334
+truck                 172    996   0.655  0.693  0.704  0.721  0.693  0.188  0.225  0.021  0.081  0.559  | 134/38/101
+bus                    86    162   0.480  0.546  0.628  0.749  0.601  0.265  0.148  0.097  0.491  0.246  | 55/31/9
+trailer                41    549   0.198  0.989  0.989  0.989  0.791  0.495  0.314  0.025  0.004  1.000  | 41/0/26
+construction_vehicle    0    340   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/24  [no-gt]
+pedestrian           1427   2351   0.888  0.893  0.903  0.922  0.901  0.124  0.262  0.316  0.227  0.086  | 1067/360/72
+motorcycle            227    543   0.609  0.663  0.692  0.706  0.668  0.193  0.253  0.241  0.082  0.054  | 138/89/14
+bicycle                50    540   0.307  0.309  0.311  0.320  0.312  0.190  0.246  0.411  0.396  0.000  | 25/25/33
+traffic_cone           35    432   0.467  0.467  0.467  0.467  0.467  0.075  0.317   nan    nan    nan   | 23/12/34
+barrier               369    434   0.447  0.756  0.898  0.912  0.753  0.328  0.224  0.029   nan    nan   | 113/256/2
+mAP (10 classes, official rule) 0.6009 · mAP over the 9 classes that have GT 0.6677
+mATE 0.3044 · mASE 0.3137 · mAOE 0.2515 · mAVE 0.3134 · mAAE 0.3850 · NDS 0.6436
+2 m, score >= 0.3: found 3607 · missed 1224 · false alarms 649 · precision 0.848 · recall 0.747
+2 m, score >= 0.1: found 4547 · missed 284 · false alarms 6413 · precision 0.415 · recall 0.941
+
+=== variant: official · scenes: scene-0103 · samples 40
+GT: mapped to a detection class 2035 (unmapped categories dropped 55) → kept 1489
+    removed: range 442, zero points 104, in rack 0  (within range: lidar 0 but radar > 0: 30)
+pred: 4567 → kept 3727 (range 828, in rack 12)
+class                 GT   pred   AP@0.5  AP@1   AP@2   AP@4   mean   ATE    ASE    AOE    AVE    AAE   | 2m,score>=0.3: found/missed/FA
+car                   730   1438   0.671  0.825  0.891  0.904  0.823  0.187  0.148  0.103  0.165  0.227  | 608/122/99
+truck                  16    292   0.349  0.447  0.447  0.447  0.423  0.298  0.148  0.022  0.055  0.000  | 12/4/18
+bus                     0     23   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/0  [no-gt]
+trailer                 0    115   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/4  [no-gt]
+construction_vehicle    0    135   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/11  [no-gt]
+pedestrian            670   1199   0.891  0.893  0.904  0.928  0.904  0.107  0.270  0.256  0.239  0.073  | 504/166/38
+motorcycle             17    109   0.229  0.229  0.229  0.229  0.229  0.142  0.201  0.170  0.032  0.000  | 6/11/5
+bicycle                21    159   0.565  0.565  0.575  0.604  0.577  0.184  0.159  0.423  0.277  0.000  | 13/8/8
+traffic_cone           35    246   0.525  0.525  0.525  0.525  0.525  0.075  0.317   nan    nan    nan   | 23/12/22
+barrier                 0     11   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000   nan    nan   | 0/0/0  [no-gt]
+mAP (10 classes, official rule) 0.3481 · mAP over the 6 classes that have GT 0.5801
+mATE 0.4994 · mASE 0.5242 · mAOE 0.5527 · mAVE 0.4708 · mAAE 0.4125 · NDS 0.4281
+2 m, score >= 0.3: found 1166 · missed 323 · false alarms 205 · precision 0.850 · recall 0.783
+2 m, score >= 0.1: found 1430 · missed 59 · false alarms 2297 · precision 0.384 · recall 0.960
+
+=== variant: official · scenes: scene-0553 · samples 41
+GT: mapped to a detection class 1950 (unmapped categories dropped 41) → kept 1040
+    removed: range 810, zero points 100, in rack 0  (within range: lidar 0 but radar > 0: 70)
+pred: 2656 → kept 2058 (range 598, in rack 0)
+class                 GT   pred   AP@0.5  AP@1   AP@2   AP@4   mean   ATE    ASE    AOE    AVE    AAE   | 2m,score>=0.3: found/missed/FA
+car                   241    462   0.606  0.672  0.714  0.718  0.678  0.182  0.135  0.029  0.453  0.556  | 135/106/25
+truck                  57    325   0.739  0.758  0.777  0.795  0.767  0.161  0.265  0.007  0.049  0.963  | 48/9/70
+bus                    44     45   0.024  0.064  0.218  0.551  0.214  0.734  0.211  0.035  0.932  0.000  | 13/31/7
+trailer                41    278   0.198  0.989  0.989  0.989  0.792  0.495  0.314  0.025  0.004  1.000  | 41/0/13
+construction_vehicle    0     31   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/0  [no-gt]
+pedestrian            274    301   0.963  0.963  0.963  0.964  0.963  0.120  0.269  0.107  0.244  0.000  | 235/39/2
+motorcycle              0     68   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/3  [no-gt]
+bicycle                14    129   0.522  0.530  0.530  0.530  0.528  0.171  0.398  0.183  0.608  0.000  | 10/4/12
+traffic_cone            0     29   0.000  0.000  0.000  0.000  0.000  1.000  1.000   nan    nan    nan   | 0/0/1  [no-gt]
+barrier               369    390   0.464  0.783  0.931  0.945  0.781  0.328  0.224  0.029   nan    nan   | 113/256/0
+mAP (10 classes, official rule) 0.4723 · mAP over the 7 classes that have GT 0.6747
+mATE 0.5192 · mASE 0.4816 · mAOE 0.2684 · mAVE 0.5364 · mAAE 0.5649 · NDS 0.4991
+2 m, score >= 0.3: found 595 · missed 445 · false alarms 133 · precision 0.817 · recall 0.572
+2 m, score >= 0.1: found 956 · missed 84 · false alarms 1102 · precision 0.465 · recall 0.919
+
+=== variant: official · scenes: scene-0796 · samples 40
+GT: mapped to a detection class 716 (unmapped categories dropped 0) → kept 398
+    removed: range 274, zero points 44, in rack 0  (within range: lidar 0 but radar > 0: 25)
+pred: 1437 → kept 1053 (range 384, in rack 0)
+class                 GT   pred   AP@0.5  AP@1   AP@2   AP@4   mean   ATE    ASE    AOE    AVE    AAE   | 2m,score>=0.3: found/missed/FA
+car                   270    355   0.675  0.755  0.823  0.849  0.775  0.177  0.101  0.034  0.847  0.133  | 221/49/18
+truck                  20    134   0.563  0.621  0.621  0.625  0.607  0.242  0.202  0.023  0.582  0.000  | 14/6/5
+bus                     9     29   0.867  0.991  0.991  0.991  0.960  0.324  0.153  0.025  1.067  0.000  | 9/0/0
+trailer                 0     82   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/2  [no-gt]
+construction_vehicle    0     63   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/5  [no-gt]
+pedestrian             86    162   0.834  0.834  0.834  0.834  0.834  0.081  0.264  0.200  0.383  0.004  | 60/26/8
+motorcycle             13     66   0.457  0.575  0.575  0.575  0.546  0.205  0.124  0.135  0.457  0.712  | 8/5/0
+bicycle                 0     91   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/5  [no-gt]
+traffic_cone            0     62   0.000  0.000  0.000  0.000  0.000  1.000  1.000   nan    nan    nan   | 0/0/3  [no-gt]
+barrier                 0      9   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000   nan    nan   | 0/0/0  [no-gt]
+mAP (10 classes, official rule) 0.3722 · mAP over the 5 classes that have GT 0.7445
+mATE 0.6030 · mASE 0.5845 · mAOE 0.4907 · mAVE 0.7921 · mAAE 0.4812 · NDS 0.3910
+2 m, score >= 0.3: found 312 · missed 86 · false alarms 46 · precision 0.872 · recall 0.784
+2 m, score >= 0.1: found 348 · missed 50 · false alarms 705 · precision 0.330 · recall 0.874
+
+=== variant: official · scenes: scene-0916 · samples 41
+GT: mapped to a detection class 2406 (unmapped categories dropped 18) → kept 1904
+    removed: range 214, zero points 288, in rack 0  (within range: lidar 0 but radar > 0: 22)
+pred: 4619 → kept 4122 (range 483, in rack 14)
+class                 GT   pred   AP@0.5  AP@1   AP@2   AP@4   mean   ATE    ASE    AOE    AVE    AAE   | 2m,score>=0.3: found/missed/FA
+car                  1183   2358   0.783  0.861  0.901  0.916  0.865  0.182  0.165  0.162  0.063  0.002  | 1047/136/192
+truck                  79    245   0.777  0.828  0.828  0.864  0.825  0.190  0.157  0.039  0.046  0.000  | 60/19/8
+bus                    33     65   0.951  0.994  0.994  0.994  0.983  0.202  0.134  0.074  0.309  0.333  | 33/0/2
+trailer                 0     74   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/7  [no-gt]
+construction_vehicle    0    111   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/8  [no-gt]
+pedestrian            397    689   0.810  0.833  0.877  0.893  0.853  0.173  0.240  0.690  0.148  0.231  | 268/129/24
+motorcycle            197    300   0.679  0.733  0.775  0.789  0.744  0.189  0.265  0.254  0.051  0.000  | 124/73/6
+bicycle                15    161   0.067  0.067  0.067  0.067  0.067  0.253  0.213  0.486  0.006  0.000  | 2/13/8
+traffic_cone            0     95   0.000  0.000  0.000  0.000  0.000  1.000  1.000   nan    nan    nan   | 0/0/8  [no-gt]
+barrier                 0     24   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000   nan    nan   | 0/0/2  [no-gt]
+mAP (10 classes, official rule) 0.4337 · mAP over the 6 classes that have GT 0.7229
+mATE 0.5190 · mASE 0.5174 · mAOE 0.5228 · mAVE 0.3279 · mAAE 0.3207 · NDS 0.4961
+2 m, score >= 0.3: found 1534 · missed 370 · false alarms 265 · precision 0.853 · recall 0.806
+2 m, score >= 0.1: found 1813 · missed 91 · false alarms 2309 · precision 0.440 · recall 0.952
+
+=== variant: official · scenes: scene-0103,scene-0916 · samples 81
+GT: mapped to a detection class 4441 (unmapped categories dropped 73) → kept 3393
+    removed: range 656, zero points 392, in rack 0  (within range: lidar 0 but radar > 0: 52)
+pred: 9186 → kept 7849 (range 1311, in rack 26)
+class                 GT   pred   AP@0.5  AP@1   AP@2   AP@4   mean   ATE    ASE    AOE    AVE    AAE   | 2m,score>=0.3: found/missed/FA
+car                  1913   3796   0.740  0.846  0.896  0.911  0.848  0.183  0.158  0.142  0.100  0.086  | 1655/258/291
+truck                  95    537   0.690  0.749  0.749  0.768  0.739  0.202  0.158  0.038  0.049  0.000  | 72/23/26
+bus                    33     88   0.951  0.992  0.992  0.992  0.982  0.202  0.134  0.074  0.309  0.333  | 33/0/2
+trailer                 0    189   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/11  [no-gt]
+construction_vehicle    0    246   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000  1.000  1.000  | 0/0/19  [no-gt]
+pedestrian           1067   1888   0.860  0.867  0.894  0.917  0.884  0.130  0.260  0.405  0.207  0.125  | 772/295/62
+motorcycle            214    409   0.641  0.690  0.723  0.740  0.699  0.188  0.263  0.253  0.051  0.000  | 130/84/11
+bicycle                36    320   0.314  0.315  0.320  0.336  0.321  0.201  0.168  0.473  0.237  0.000  | 15/21/16
+traffic_cone           35    341   0.481  0.481  0.481  0.481  0.481  0.075  0.317   nan    nan    nan   | 23/12/30
+barrier                 0     35   0.000  0.000  0.000  0.000  0.000  1.000  1.000  1.000   nan    nan   | 0/0/2  [no-gt]
+mAP (10 classes, official rule) 0.4955 · mAP over the 7 classes that have GT 0.7078
+mATE 0.4182 · mASE 0.4457 · mAOE 0.4872 · mAVE 0.3692 · mAAE 0.3180 · NDS 0.5439
+2 m, score >= 0.3: found 2700 · missed 693 · false alarms 470 · precision 0.852 · recall 0.796
+2 m, score >= 0.1: found 3243 · missed 150 · false alarms 4606 · precision 0.413 · recall 0.956
