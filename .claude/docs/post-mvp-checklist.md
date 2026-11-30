@@ -2945,7 +2945,7 @@ for the scored screen; regression of the folders whose screens were touched — 
 **Decisions (user, this session).** A frame over 500 boxes: accept and warn (not: refuse like the
 devkit). Scores outside 0 … 1: accept, warn, and the slider follows the file. README: add the
 "internal tool of one organisation" framing to the introduction and write a feature section; give
-the Megvii numbers only as evidence of the check. Step C's captures (29, 4.0 MB) go into the
+the Megvii numbers only as evidence of the check. Step C's captures (26, 4.0 MB) go into the
 repository. **Step D (IndexedDB) is not done: F10 ends with step C.**
 
 **Done when (design doc, step C) — production build, `assets/F10/checks/c.js` 84 / 84:**
@@ -3137,7 +3137,7 @@ nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평�
 - `Remove uploaded results`는 단계 A에서 이미 했다.
 
 **정한 것(사용자, 이 세션).** 500개 초과 프레임: 받고 경고(공식 도구처럼 거절하지 않는다). 0 ~ 1 밖의 점수: 받고 경고하고 슬라이더가 파일을
-따른다. README: 소개에 "한 조직의 내부 도구"라는 말을 더하고 기능 절을 쓴다. Megvii의 숫자는 확인의 증거로만 적는다. 단계 C의 화면(29장,
+따른다. README: 소개에 "한 조직의 내부 도구"라는 말을 더하고 기능 절을 쓴다. Megvii의 숫자는 확인의 증거로만 적는다. 단계 C의 화면(26장,
 4.0MB)을 저장소에 넣는다. **단계 D(IndexedDB)는 하지 않는다: F10은 단계 C로 끝난다.**
 
 **끝났다는 증거(설계 문서, 단계 C) — 배포용 빌드, `assets/F10/checks/c.js` 84 / 84:**
