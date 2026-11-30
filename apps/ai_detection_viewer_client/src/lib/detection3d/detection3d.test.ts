@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isPredictionId, predictionId } from '@/lib/evaluation/parse';
 import { frameOfModelBoxId, isModelBoxId, modelBoxId } from './ids';
-import { DEFAULT_MIN_SCORE_3D, countModelBoxes, scoreSliderFloor, selectModelBoxes } from './select';
+import { DEFAULT_MIN_SCORE_3D, countModelBoxes, scoreSliderRange, selectModelBoxes } from './select';
 import type { ModelBox3D } from './types';
 
 const FRAME = 'ca9a282c9e77460f8360f564131a8af5';
@@ -98,19 +98,38 @@ describe('selectModelBoxes', () => {
   });
 });
 
-describe('scoreSliderFloor', () => {
-  it('rounds the lowest score in the file DOWN to the slider step', () => {
-    expect(scoreSliderFloor(0.1)).toBe(0.1);
-    expect(scoreSliderFloor(0.1004)).toBe(0.1);
-    expect(scoreSliderFloor(0.2999)).toBe(0.29);
-    expect(scoreSliderFloor(0.05, 0.05)).toBe(0.05);
+describe('scoreSliderRange', () => {
+  it('a file inside 0 … 1: the low end is the lowest score rounded DOWN to the slider step, the top is 1', () => {
+    expect(scoreSliderRange(0.1, 1)).toEqual({ min: 0.1, max: 1 });
+    expect(scoreSliderRange(0.1004, 0.97)).toEqual({ min: 0.1, max: 1 });
+    expect(scoreSliderRange(0.2999, 0.9)).toEqual({ min: 0.29, max: 1 });
+    expect(scoreSliderRange(0.05, 1, 0.05)).toEqual({ min: 0.05, max: 1 });
   });
 
-  it('stays inside 0 … 1 and is 0 when there is no score', () => {
-    expect(scoreSliderFloor(null)).toBe(0);
-    expect(scoreSliderFloor(-3)).toBe(0);
-    expect(scoreSliderFloor(7)).toBe(1);
-    expect(scoreSliderFloor(Number.NaN)).toBe(0);
+  it('no score at all, or one that is not a number: 0 … 1', () => {
+    expect(scoreSliderRange(null, null)).toEqual({ min: 0, max: 1 });
+    expect(scoreSliderRange(Number.NaN, Number.NaN)).toEqual({ min: 0, max: 1 });
+  });
+
+  it('(step C) a file whose scores leave 0 … 1 widens the slider to its own range, so every box can be reached', () => {
+    // Below 0: without this the boxes under 0 would be in AP and never in the counts.
+    expect(scoreSliderRange(-0.204, 0.9)).toEqual({ min: -0.21, max: 1 });
+    // Above 1: rounded UP to the step.
+    expect(scoreSliderRange(0.1, 3.401)).toEqual({ min: 0.1, max: 3.41 });
+    expect(scoreSliderRange(0.1, 3.4)).toEqual({ min: 0.1, max: 3.4 });
+    // Scores that are not probabilities at all (raw network outputs).
+    expect(scoreSliderRange(-5.5, 12)).toEqual({ min: -5.5, max: 12 });
+    expect(scoreSliderRange(7, 9)).toEqual({ min: 7, max: 9 });
+  });
+
+  it('the low end is never above the top end', () => {
+    expect(scoreSliderRange(1, 1)).toEqual({ min: 1, max: 1 });
+    for (const [low, high] of [[-3, -1], [0, 0], [0.5, 0.5], [2, 2], [-0.004, 1.004]]) {
+      const range = scoreSliderRange(low, high);
+      expect(range.min).toBeLessThanOrEqual(range.max);
+      expect(range.min).toBeLessThanOrEqual(low);
+      expect(range.max).toBeGreaterThanOrEqual(high);
+    }
   });
 
   it('the resting value is not below a typical file floor', () => {

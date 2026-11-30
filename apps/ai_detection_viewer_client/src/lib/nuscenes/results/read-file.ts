@@ -1,5 +1,6 @@
 import type { DetectionResults, ModelBox3D } from '@/lib/detection3d/types';
 import { DETECTION_CLASS_SET } from './classes';
+import { NUSCENES_MAX_BOXES_PER_FRAME, NUSCENES_SCORE_RANGE } from './limits';
 import { BOX_PROBLEMS, readResultBox, type BoxProblem } from './read-box';
 import { createResultScanner, type ScanOutput } from './scanner';
 
@@ -80,6 +81,19 @@ export type ResultFileSummary = {
   classes: { name: string; boxes: number }[];
   /** The most boxes any frame of the FILE has (the benchmark allows 500). */
   maxBoxesInFrame: number;
+  /** How many boxes the benchmark allows in one frame (`NUSCENES_MAX_BOXES_PER_FRAME`). */
+  boxLimit: number;
+  /**
+   * (step C) Frames of the FILE that hold more than `boxLimit` boxes. The
+   * benchmark's own tool refuses a file with even one; here the file is read
+   * and scored as it is, and every screen that shows its numbers says so.
+   */
+  framesOverBoxLimit: number;
+  /**
+   * (step C) Boxes read whose score is outside the format's 0 … 1. They are
+   * used as they are (the benchmark's tool does not check the range either).
+   */
+  scoresOutOfRange: number;
   /** Per scene of this app, in the order the scenes were given. */
   scenes: SceneCoverage[];
   inputs: ResultInputs;
@@ -141,6 +155,8 @@ export function buildResultFile(
   let boxesLeftOut = 0;
   let scoreMin: number | null = null;
   let scoreMax: number | null = null;
+  let scoresOutOfRange = 0;
+  const [scoreLow, scoreHigh] = NUSCENES_SCORE_RANGE;
 
   for (const [frameId, raw] of scan.frames) {
     if (!known.has(frameId)) continue;
@@ -162,6 +178,7 @@ export function buildResultFile(
       classCounts.set(box.class, (classCounts.get(box.class) ?? 0) + 1);
       if (scoreMin === null || box.score < scoreMin) scoreMin = box.score;
       if (scoreMax === null || box.score > scoreMax) scoreMax = box.score;
+      if (box.score < scoreLow || box.score > scoreHigh) scoresOutOfRange += 1;
     });
     // A frame whose list is empty is still covered: the model found nothing.
     byFrame.set(frameId, boxes);
@@ -216,6 +233,9 @@ export function buildResultFile(
         .map(([name, boxes]) => ({ name, boxes }))
         .sort((a, b) => b.boxes - a.boxes || a.name.localeCompare(b.name)),
       maxBoxesInFrame: scan.maxBoxesInFrame,
+      boxLimit: NUSCENES_MAX_BOXES_PER_FRAME,
+      framesOverBoxLimit: scan.framesOverBoxLimit,
+      scoresOutOfRange,
       scenes: sceneOrder.map((scene) => perScene.get(scene) as SceneCoverage),
       inputs: readInputs(scan.meta),
       synthetic: isRecord(scan.meta) && scan.meta.synthetic === true,
@@ -289,7 +309,7 @@ export async function readResultStream(
     classes?: ReadonlySet<string>;
   } = {},
 ): Promise<ResultFileOutcome> {
-  const scanner = createResultScanner(new Set(known.keys()));
+  const scanner = createResultScanner(new Set(known.keys()), { boxLimit: NUSCENES_MAX_BOXES_PER_FRAME });
   const reader = stream.getReader();
   let bytesRead = 0;
   try {

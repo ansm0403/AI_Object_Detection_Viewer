@@ -1,5 +1,6 @@
 import { centerGroundDistance, type ScoringRules } from '@/lib/detection3d/rules';
 import { DETECTION_CLASSES } from './classes';
+import { NUSCENES_MAX_BOXES_PER_FRAME } from './limits';
 
 /**
  * (F10 step B) The rule table of the nuScenes detection benchmark — the ONE
@@ -48,7 +49,7 @@ export const NUSCENES_DETECTION_RULES: ScoringRules = {
   },
   headingPeriod: { barrier: Math.PI },
   meanApWeight: 5,
-  maxBoxesPerFrame: 500,
+  maxBoxesPerFrame: NUSCENES_MAX_BOXES_PER_FRAME,
 };
 
 /** The benchmark's names for the five errors and the combined score, with their units. */

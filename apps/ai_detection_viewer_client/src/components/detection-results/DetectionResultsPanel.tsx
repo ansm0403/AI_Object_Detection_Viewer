@@ -1,16 +1,21 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { describeRow, type CountSummary, type ErrorName, type Scores } from '@/lib/detection3d';
 import { OUTCOME_COLOR, OUTCOME_LABEL, formatPercent } from '@/lib/evaluation';
 import {
   NUSCENES_COMBINED_SCORE,
   NUSCENES_ERROR_NAMES,
   RESULT_KEPT,
+  SPLIT_TEXT,
   SYNTHETIC_RESULT,
+  describeBoxLimit,
   describeInputs,
   describeLeftOut,
+  describePartialRead,
+  describeScoreOutliers,
   describeScoreRange,
+  describeSplits,
   formatFileSize,
   formatReadTime,
 } from '@/lib/nuscenes/results';
@@ -52,6 +57,12 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
   const { rules, threshold, minScore, selectedRow } = scoring;
   const inputs = describeInputs(summary.inputs);
   const leftOut = describeLeftOut(summary);
+  // (step C) Which split the covered scenes belong to — the scene's split comes
+  // from the data (`scenes.json`), never from a list in the code.
+  const splitNote = describeSplits(
+    summary,
+    (name) => scoring.scenes.find((scene) => scene.scene === name)?.split ?? null,
+  );
 
   let headline: ReactNode;
   let detail: string;
@@ -135,16 +146,33 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
             <h3 className={SECTION_TITLE_CLASS}>Scenes in this file</h3>
             <span className="text-[11px] text-zinc-600 tabular-nums">recall · labels found</span>
           </div>
-          <p className="text-xs tabular-nums text-zinc-300" data-part="file-scores">
-            Precision <span className="font-semibold text-zinc-100">{formatPercent(scoring.file.counts.precision)}</span>
-            <span className="mx-1.5 text-zinc-700">·</span>
-            Recall <span className="font-semibold text-zinc-100">{formatPercent(scoring.file.counts.recall)}</span>
-            <span className="mx-1.5 text-zinc-700">·</span>
-            mAP <span className="font-semibold text-zinc-100">{score3(scoring.file.scores.meanAp)}</span>
-            <span className="mx-1.5 text-zinc-700">·</span>
-            {NUSCENES_COMBINED_SCORE} <span className="font-semibold text-zinc-100">{score3(scoring.file.scores.combined)}</span>
-            <span className="ml-2 text-[11px] text-zinc-500">{number(scoring.file.counts.frames)} frames</span>
-          </p>
+          {scoring.splits.length === 0 ? (
+            <Totals part="file-scores" counts={scoring.file.counts} scores={scoring.file.scores} />
+          ) : (
+            // (step C) The file covers scenes of the training split: one total
+            // over everything would mix scenes a model may have been trained on
+            // with scenes it was not. Each split gets its own line instead.
+            <div data-part="split-scores" className="space-y-1.5">
+              {scoring.splits.map((entry) => (
+                <Totals
+                  key={entry.split}
+                  part={`split-scores-${entry.split}`}
+                  split={{ split: entry.split, scenes: entry.scenes }}
+                  counts={entry.counts}
+                  scores={entry.scores}
+                />
+              ))}
+            </div>
+          )}
+          {splitNote && (
+            <p
+              data-part="split-note"
+              data-tone={splitNote.tone}
+              className={`mt-1 text-[11px] leading-4 ${splitNote.tone === 'warn' ? 'text-amber-300' : 'text-zinc-500'}`}
+            >
+              {splitNote.text}
+            </p>
+          )}
           <ul className="mt-1.5 space-y-0.5" aria-label="Scenes in this file">
             {scoring.scenes.map((scene) => {
               const current = scene.scene === currentScene;
@@ -163,6 +191,7 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
                     className={`w-full flex items-center gap-2 rounded px-1 text-left text-[11px] leading-5 tabular-nums enabled:hover:bg-zinc-800/60 ${current ? 'bg-zinc-800/40' : ''}`}
                   >
                     <span className={`w-[5.2rem] shrink-0 ${counts ? 'text-zinc-200' : 'text-zinc-600'}`}>{scene.scene}</span>
+                    <span className="w-9 shrink-0">{scene.split && <SplitTag split={scene.split} dim={!counts} />}</span>
                     {counts ? (
                       <>
                         <span className="flex-1 h-1.5 rounded bg-zinc-800 overflow-hidden">
@@ -206,6 +235,20 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
             />
             {leftOut && <Row term="Left out" value={number(summary.boxesLeftOut)} note={leftOut} tone="warn" />}
           </dl>
+          {/* (step C) What is odd about the file stays next to its numbers for
+              as long as they are on screen — the dialog said it once. */}
+          {[
+            ['partial-note', describePartialRead(summary)] as const,
+            ['box-limit-note', describeBoxLimit(summary)] as const,
+            ['score-range-note', describeScoreOutliers(summary)] as const,
+          ].map(
+            ([part, text]) =>
+              text && (
+                <p key={part} data-part={part} className="mt-1.5 text-[11px] leading-4 text-amber-300">
+                  {text}
+                </p>
+              ),
+          )}
           <p className="mt-1.5 text-[11px] leading-4 text-zinc-500">
             {inputs ? `The file says: ${inputs}. ` : 'The file does not say what the model used. '}
             It names no model. {RESULT_KEPT.charAt(0).toUpperCase() + RESULT_KEPT.slice(1)}; nothing was sent to a
@@ -214,6 +257,80 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
         </section>
       </div>
     </aside>
+  );
+}
+
+/** `val` / `train` next to a scene — the dataset split the scene belongs to. Amber for the training split. */
+function SplitTag({ split, dim = false }: { split: 'train' | 'val'; dim?: boolean }) {
+  const text = SPLIT_TEXT[split];
+  return (
+    <span
+      data-split={split}
+      title={text.title}
+      className={`mr-1.5 inline-block rounded-[3px] px-1 text-[9px] font-semibold leading-[14px] ring-1 ring-inset ${
+        dim
+          ? 'text-zinc-600 ring-zinc-800'
+          : split === 'train'
+            ? 'text-amber-300 ring-amber-400/40'
+            : 'text-zinc-400 ring-zinc-600'
+      }`}
+    >
+      {text.tag}
+    </span>
+  );
+}
+
+/**
+ * Totals of a set of frames: precision · recall · mAP · the combined score ·
+ * frames. With `split` the set is the covered scenes of one dataset split, and
+ * a first line says which and how many.
+ *
+ * A name and its number never part: each pair is one unbreakable piece, so in
+ * a narrow panel the line breaks BETWEEN pairs (the first build broke "mAP" /
+ * "0.591" across two lines at 1024 px — seen in the capture, Edge_F#10 Case 16).
+ */
+function Totals({
+  part,
+  split,
+  counts,
+  scores,
+}: {
+  part: string;
+  split?: { split: 'train' | 'val'; scenes: number };
+  counts: CountSummary;
+  scores: Scores;
+}) {
+  const frames = `${number(counts.frames)} frames`;
+  const pairs: [string, string][] = [
+    ['Precision', formatPercent(counts.precision)],
+    ['Recall', formatPercent(counts.recall)],
+    ['mAP', score3(scores.meanAp)],
+    [NUSCENES_COMBINED_SCORE, score3(scores.combined)],
+  ];
+  return (
+    <p className="text-xs leading-[18px] tabular-nums text-zinc-300" data-part={part}>
+      {split && (
+        <span className="block">
+          <SplitTag split={split.split} />
+          <span className="text-[11px] text-zinc-500">
+            {split.scenes} scene{split.scenes === 1 ? '' : 's'}
+            <span className="mx-1.5 text-zinc-700">·</span>
+            {frames}
+          </span>
+        </span>
+      )}
+      {pairs.map(([name, value], index) => (
+        <Fragment key={name}>
+          <span data-pair={name} className="whitespace-nowrap">
+            {name} <span className="font-semibold text-zinc-100">{value}</span>
+            {index < pairs.length - 1 && <span className="ml-1.5 text-zinc-700">·</span>}
+          </span>
+          {/* A real space BETWEEN the pieces: without it the unbreakable pieces
+              form one unbreakable line, and it ran out of the panel at 1024 px. */}{' '}
+        </Fragment>
+      ))}
+      {!split && <span className="whitespace-nowrap text-[11px] text-zinc-500">{frames}</span>}
+    </p>
   );
 }
 

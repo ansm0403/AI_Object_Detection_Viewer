@@ -36,6 +36,25 @@ export {
   formatFileSize,
   formatReadTime,
 } from './describe';
+export {
+  REJECTED_TITLE,
+  RESULT_KEPT_SENTENCE,
+  SPLIT_TEXT,
+  describeAccepted,
+  describeBoxLimit,
+  describePartialRead,
+  describeResultFile,
+  describeScoreOutliers,
+  describeSplits,
+  type ResultDialogModel,
+  type ResultDialogNotice,
+  type ResultDialogRow,
+  type SceneSplit,
+  type SplitNote,
+  type SplitOf,
+} from './dialog-text';
+export { NUSCENES_MAX_BOXES_PER_FRAME, NUSCENES_SCORE_RANGE } from './limits';
+export { SAMPLE_RESULT_FILE } from './sample';
 export { selectLabelIdsOfClasses } from './label-classes';
 export { knownFramesOf } from './known-frames';
 export { NUSCENES_COMBINED_SCORE, NUSCENES_DETECTION_RULES, NUSCENES_ERROR_NAMES } from './rules';

@@ -28,6 +28,8 @@ type Props = {
   thresholdTitle?: string;
   /** The lowest value of the threshold slider (default 0). */
   thresholdMin?: number;
+  /** The highest value of the threshold slider (default 1). */
+  thresholdMax?: number;
   /** The threshold's resting value — what Reset returns to and compares with. */
   defaultThreshold?: number;
   /** (F5) What the count on the right counts: "40/40 visible" (default) or "26/26 results". */
@@ -59,6 +61,7 @@ export function Filters({
   thresholdLabel,
   thresholdTitle,
   thresholdMin,
+  thresholdMax,
   defaultThreshold = 0,
   countNoun = 'visible',
   maxDistance,
@@ -97,6 +100,7 @@ export function Filters({
             label={thresholdLabel}
             title={thresholdTitle}
             min={thresholdMin}
+            max={thresholdMax}
           />
         )}
       </div>

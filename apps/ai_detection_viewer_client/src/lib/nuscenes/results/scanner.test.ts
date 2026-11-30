@@ -60,6 +60,22 @@ describe('createResultScanner', () => {
     expect(scan(TEXT, []).meta).toEqual(FILE.meta);
   });
 
+  it('(step C) counts the frames over a box limit it is given — every frame of the file, wanted or not, in any chunking', () => {
+    const over = (limit: number | undefined, chunk = Infinity) => {
+      const bytes = encoder.encode(TEXT);
+      const scanner = createResultScanner(new Set(['aaa']), limit === undefined ? {} : { boxLimit: limit });
+      if (!Number.isFinite(chunk)) scanner.push(bytes);
+      else for (let i = 0; i < bytes.length; i += chunk) scanner.push(bytes.subarray(i, i + chunk));
+      return scanner.end().framesOverBoxLimit;
+    };
+    expect(over(undefined)).toBe(0); // no limit given: nothing is counted
+    expect(over(3)).toBe(0); // three boxes are AT the limit, not over it
+    expect(over(2)).toBe(1); // ddd
+    expect(over(1)).toBe(2); // aaa and ddd
+    expect(over(0)).toBe(3); // the empty list of ccc is not over 0
+    expect(over(1, 7)).toBe(2);
+  });
+
   it('gives the same result when the file arrives one byte at a time', () => {
     const whole = scan(TEXT, ['aaa', 'bbb', 'ccc', 'ddd']);
     for (const size of [1, 2, 3, 7, 64]) {

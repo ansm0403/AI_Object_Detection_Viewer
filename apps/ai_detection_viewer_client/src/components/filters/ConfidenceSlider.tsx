@@ -16,14 +16,20 @@ type Props = {
    * finding #33).
    */
   min?: number;
+  /**
+   * (F10 step C) The highest value the slider goes to (default 1). A result
+   * file whose scores go above 1 passes its own top, so that every box of the
+   * file can be reached with the slider.
+   */
+  max?: number;
 };
 
 const STEP = 0.01;
 
-export function ConfidenceSlider({ value, onChange, label = 'Confidence', title, min = 0 }: Props) {
+export function ConfidenceSlider({ value, onChange, label = 'Confidence', title, min = 0, max = 1 }: Props) {
   // A value from before the floor was known (or from another mode) is shown at
   // the floor: the text never names a threshold that is not in effect.
-  const shown = Math.max(value, min);
+  const shown = Math.min(Math.max(value, min), max);
   return (
     <label className="flex items-center gap-3 text-xs text-zinc-300 select-none" title={title}>
       <span className={SECTION_TITLE_CLASS}>
@@ -32,7 +38,7 @@ export function ConfidenceSlider({ value, onChange, label = 'Confidence', title,
       <input
         type="range"
         min={min}
-        max={1}
+        max={max}
         step={STEP}
         value={shown}
         onChange={(e) => onChange(Number(e.target.value))}

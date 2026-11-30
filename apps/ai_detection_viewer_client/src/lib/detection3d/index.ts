@@ -3,7 +3,7 @@ export { frameOfModelBoxId, isModelBoxId, modelBoxId } from './ids';
 export {
   DEFAULT_MIN_SCORE_3D,
   countModelBoxes,
-  scoreSliderFloor,
+  scoreSliderRange,
   selectModelBoxes,
   type ModelBoxFilter,
 } from './select';

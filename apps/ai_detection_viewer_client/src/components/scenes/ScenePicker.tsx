@@ -22,7 +22,16 @@ type ScenePickerProps = {
   /** Column title and value of the per-scene number; omitted → no column. */
   statLabel?: string;
   stat?: (name: string) => SceneStat | null;
+  /**
+   * (F10 step C) A short mark under a scene's name, next to day / night — e.g.
+   * the dataset split (`val` / `train`) while uploaded results are on screen.
+   * The picker does not know what it means; omitted → no mark.
+   */
+  mark?: (name: string) => SceneMark | null;
 };
+
+/** A mark under a scene's name. `alert` draws it in the warning colour. */
+export type SceneMark = { text: string; title?: string; tone?: 'default' | 'alert' };
 
 const STAT_TONE: Record<NonNullable<SceneStat['tone']>, string> = {
   default: 'text-zinc-300',
@@ -50,6 +59,7 @@ export function ScenePicker({
   states,
   statLabel,
   stat,
+  mark,
 }: ScenePickerProps) {
   const [menu, setMenu] = useState<{ left: number; bottom: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -178,6 +188,7 @@ export function ScenePicker({
               const state = states.get(scene.name);
               const value = stat?.(scene.name) ?? null;
               const shared = scene.log ? (perDrive.get(scene.log.name) ?? 1) : 1;
+              const sceneMark = mark?.(scene.name) ?? null;
               return (
                 <li key={scene.name}>
                   <button
@@ -203,6 +214,15 @@ export function ScenePicker({
                       >
                         {scene.night ? 'night' : 'day'}
                       </span>
+                      {sceneMark && (
+                        <span
+                          data-part="scene-mark"
+                          title={sceneMark.title}
+                          className={`ml-1.5 text-[10px] ${sceneMark.tone === 'alert' ? 'text-amber-300' : 'text-zinc-400'}`}
+                        >
+                          · {sceneMark.text}
+                        </span>
+                      )}
                     </span>
                     {/* overflow-hidden: in a very narrow window the drive badge must be
                         cut off, not drawn over the number columns (Edge_F#7 Case 5). */}

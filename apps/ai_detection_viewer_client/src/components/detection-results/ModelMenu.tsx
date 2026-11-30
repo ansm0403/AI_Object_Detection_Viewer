@@ -18,9 +18,16 @@ type Props = {
   /** A file was chosen in the file picker. */
   onFile: (file: File) => void;
   onRemove: () => void;
-  /** Close the message about a rejected file. */
-  onDismiss: () => void;
+  /**
+   * (step C) The practice file that ships with the app: where it is, its name
+   * and its size as text ("1.3 MB"). Omitted → no "Download sample results".
+   */
+  sample?: { href: string; fileName: string; size: string };
 };
+
+/** The menu's width, and how close to the window's edge it may come. */
+const MENU_WIDTH = 330;
+const MENU_MARGIN = 8;
 
 const TAG = 'rounded-[3px] px-1 text-[9px] font-semibold leading-[14px] tracking-wider ring-1 ring-inset';
 const tag = (text: string, tone: 'sky' | 'zinc' | 'amber', title?: string): ReactNode => (
@@ -60,36 +67,51 @@ export function ModelMenu({
   upload,
   onFile,
   onRemove,
-  onDismiss,
+  sample,
 }: Props) {
-  const [open, setOpen] = useState(false);
+  // `null` = closed. Open: where the menu's left edge sits, in px from the
+  // chip's left edge. The menu hangs right-aligned under the chip when there is
+  // room for it; in a narrow window, where the chip is at the left, that would
+  // put most of the menu off screen (390 px: 249 px of it — step C's probe), so
+  // the edge is kept inside the window. Measured when the menu opens.
+  const [menuLeft, setMenuLeft] = useState<number | null>(null);
+  const open = menuLeft !== null;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
-
-  // A rejected file must be SEEN: the picker closed the menu, so it opens again
-  // on the message. (State adjusted while rendering — the pattern for
-  // "something changed in the props, follow it once".)
-  const rejected = upload.status === 'rejected' ? upload : null;
-  const [shownRejection, setShownRejection] = useState<typeof rejected>(null);
-  if (rejected !== shownRejection) {
-    setShownRejection(rejected);
-    if (rejected) setOpen(true);
-  }
+  const close = () => setMenuLeft(null);
+  const toggle = () => {
+    if (open) {
+      close();
+      return;
+    }
+    const rect = rootRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(MENU_WIDTH, window.innerWidth - 2 * MENU_MARGIN);
+    const left = Math.max(MENU_MARGIN, Math.min(rect.right - width, window.innerWidth - width - MENU_MARGIN));
+    setMenuLeft(left - rect.left);
+  };
+  // (step C) A file that was read is answered by a dialog — the question
+  // before it is used, or the reason it cannot be (`ResultFileDialogs`). The
+  // menu only shows that a file is being read.
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setMenuLeft(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') setMenuLeft(null);
       event.stopPropagation();
     };
+    // The position was measured for this window size.
+    const onResize = () => setMenuLeft(null);
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
     };
   }, [open]);
 
@@ -124,7 +146,7 @@ export function ModelMenu({
             : 'The model whose answers are on screen. Click to upload a 3D detection result file.'
         }
         onClick={(event) => {
-          setOpen((was) => !was);
+          toggle();
           if (event.detail > 0) event.currentTarget.blur();
         }}
         className={[
@@ -145,9 +167,6 @@ export function ModelMenu({
           <span role="status" className="whitespace-nowrap tabular-nums text-sky-300">
             reading {Math.round(reading.progress * 100)}%
           </span>
-        )}
-        {rejected && !open && (
-          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
         )}
         {/* Drawn, not typed: the bar's text stays "yolov8n This scene …". */}
         <svg aria-hidden="true" viewBox="0 0 8 5" className="h-[5px] w-2 shrink-0 fill-zinc-500">
@@ -173,30 +192,9 @@ export function ModelMenu({
         <div
           role="menu"
           aria-label="Model"
-          className="absolute right-0 top-full z-30 mt-1.5 w-[330px] rounded-lg bg-zinc-900 p-1.5 text-left shadow-xl shadow-black/50 ring-1 ring-zinc-700"
+          className="absolute top-full z-30 mt-1.5 rounded-lg bg-zinc-900 p-1.5 text-left shadow-xl shadow-black/50 ring-1 ring-zinc-700"
+          style={{ left: menuLeft, width: `min(${MENU_WIDTH}px, calc(100vw - ${2 * MENU_MARGIN}px))` }}
         >
-          {rejected && (
-            <div
-              role="alert"
-              className="mb-1.5 rounded-md bg-rose-500/10 px-2.5 py-2 text-[11px] leading-4 text-rose-200 ring-1 ring-inset ring-rose-500/30"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="min-w-0 break-all font-mono text-zinc-200">
-                  {rejected.fileName}{' '}
-                  <span className="whitespace-nowrap text-zinc-500">· {formatFileSize(rejected.fileSize)}</span>
-                </span>
-                <button
-                  type="button"
-                  aria-label="Dismiss"
-                  onClick={onDismiss}
-                  className="-mr-1 -mt-0.5 shrink-0 rounded px-1 text-zinc-400 hover:text-zinc-100"
-                >
-                  ×
-                </button>
-              </div>
-              <p className="mt-1">This file cannot be used. {rejected.message}</p>
-            </div>
-          )}
           {reading && (
             <div role="status" className="mb-1.5 rounded-md bg-sky-400/10 px-2.5 py-2 text-[11px] text-sky-100">
               <div className="flex items-baseline justify-between gap-2">
@@ -222,7 +220,7 @@ export function ModelMenu({
               className={`${row} ${active === 'uploaded' ? 'bg-sky-400/10' : ''}`}
               onClick={() => {
                 onSelect('uploaded');
-                setOpen(false);
+                close();
               }}
             >
               {radio(active === 'uploaded')}
@@ -246,7 +244,7 @@ export function ModelMenu({
             className={`${row} ${active === 'shipped' ? 'bg-sky-400/10' : ''}`}
             onClick={() => {
               onSelect('shipped');
-              setOpen(false);
+              close();
             }}
           >
             {radio(active === 'shipped')}
@@ -267,7 +265,7 @@ export function ModelMenu({
             className={row}
             onClick={() => {
               fileRef.current?.click();
-              setOpen(false);
+              close();
             }}
           >
             <span className="min-w-0">
@@ -277,6 +275,29 @@ export function ModelMenu({
               </span>
             </span>
           </button>
+          {sample && (
+            // A plain link with `download`: the browser saves the shipped file
+            // under its own name. Then "Upload 3D results…" takes it — the two
+            // sit next to each other so that the way in can be tried at once.
+            <a
+              role="menuitem"
+              href={sample.href}
+              download={sample.fileName}
+              data-part="download-sample"
+              className={row}
+              onClick={() => close()}
+            >
+              <span className="min-w-0">
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-100">
+                  Download sample results
+                  {tag(SYNTHETIC_RESULT.tag.toUpperCase(), 'amber', SYNTHETIC_RESULT.title)}
+                </span>
+                <span className="block text-[11px] leading-[15px] text-zinc-500">
+                  a practice file made from this app’s labels ({sample.size}) — not a model’s output
+                </span>
+              </span>
+            </a>
+          )}
           {uploaded && (
             <button
               type="button"
@@ -284,7 +305,7 @@ export function ModelMenu({
               className={row}
               onClick={() => {
                 onRemove();
-                setOpen(false);
+                close();
               }}
             >
               <span className="min-w-0">
@@ -295,8 +316,26 @@ export function ModelMenu({
               </span>
             </button>
           )}
+          {/* Where a REAL result file comes from. Text, not a link: the address
+              starts a 437 MB download. */}
+          <p
+            data-part="public-results"
+            className="mx-1 mt-1.5 border-t border-zinc-800 px-1.5 pb-1 pt-2 text-[11px] leading-[15px] text-zinc-500"
+          >
+            Results of a real model — nuScenes publishes some:
+            {/* On a line of its own: broken in the middle ("nus / cenes.org") it cannot be read or copied. */}
+            <span className="block select-all whitespace-nowrap font-mono text-zinc-400">{PUBLIC_RESULTS_ADDRESS}</span>
+            437 MB; unzip it and upload its <span className="whitespace-nowrap font-mono text-zinc-400">megvii_val.json</span>.
+          </p>
         </div>
       )}
     </div>
   );
 }
+
+/**
+ * The public archive of result files this upload was built and checked
+ * against (linked from nuscenes-devkit's tracking README; fetched 2026-11-30).
+ * It is not shipped: it carries no terms that allow redistribution.
+ */
+const PUBLIC_RESULTS_ADDRESS = 'nuscenes.org/data/detection-megvii.zip';

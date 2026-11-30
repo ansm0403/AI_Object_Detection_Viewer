@@ -24,6 +24,9 @@ const summary = (over: Partial<ResultFileSummary> = {}): ResultFileSummary => ({
   scoreMax: 0.9712,
   classes: [],
   maxBoxesInFrame: 145,
+  boxLimit: 500,
+  framesOverBoxLimit: 0,
+  scoresOutOfRange: 0,
   scenes: [
     { scene: 'scene-0061', frames: 39, framesUsed: 0, boxes: 0 },
     { scene: 'scene-0103', frames: 40, framesUsed: 40, boxes: 3000 },

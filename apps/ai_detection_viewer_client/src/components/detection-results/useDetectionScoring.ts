@@ -22,7 +22,7 @@ import {
   type ScoringRules,
 } from '@/lib/detection3d';
 import { OUTCOME_COLOR } from '@/lib/evaluation';
-import { NUSCENES_DETECTION_RULES, scoringFramesOf } from '@/lib/nuscenes/results';
+import { NUSCENES_DETECTION_RULES, scoringFramesOf, type SceneSplit } from '@/lib/nuscenes/results';
 import type { Frame } from '@/lib/types';
 import type { LoadedResults } from './useDetectionResults';
 import type { FrameModelBox } from './useFrameModelBoxes';
@@ -30,10 +30,26 @@ import type { FrameModelBox } from './useFrameModelBoxes';
 /** One scene of the app, as far as the uploaded file is concerned. */
 export type SceneResult = {
   scene: string;
+  /** (step C) The dataset split the scene belongs to, as the data says it; `null` = it does not say. */
+  split: SceneSplit;
   /** Frames the app holds of it. */
   frames: number;
   /** The counts over the frames the file covers; `null` = the file has no entry for any of them. */
   counts: CountSummary | null;
+};
+
+/**
+ * (step C) The scenes of ONE split that the file covers, scored together.
+ * Present only when the file covers a scene of the training split: a model
+ * trained on that split has seen those scenes, so one total over both kinds
+ * would mix what it was trained on with what it was not.
+ */
+export type SplitResult = {
+  split: 'train' | 'val';
+  /** Scenes of the split the file covers. */
+  scenes: number;
+  counts: CountSummary;
+  scores: Scores;
 };
 
 export type DetectionScoring = {
@@ -46,6 +62,8 @@ export type DetectionScoring = {
   /** Every frame the file covers. */
   file: { counts: CountSummary; scores: Scores };
   scenes: SceneResult[];
+  /** Per split, when a training scene is covered; otherwise empty (see `SplitResult`). */
+  splits: SplitResult[];
   /** Counts per frame (for the timeline). A frame the file does not cover has no entry. */
   byFrame: ReadonlyMap<string, OutcomeCounts>;
   /** The frame on screen: `null` = not in the file. */
@@ -66,9 +84,12 @@ const NO_ROWS: ResultRow[] = [];
 /** How long one slice of the matching may run before the page gets a turn. */
 const SLICE_MS = 8;
 
+/** A loaded scene: its frames as the dataset has them, and the split the catalog gives it. */
+export type ScoringScene = { name: string; frames: readonly Frame[]; split?: SceneSplit };
+
 type Prepared = {
   results: DetectionResults;
-  scenes: readonly { name: string; frames: readonly Frame[] }[];
+  scenes: readonly ScoringScene[];
   matching: Matching;
   byId: Map<string, ScoringFrame>;
 };
@@ -96,7 +117,7 @@ export function useDetectionScoring(input: {
   /** The results on screen; `null` → nothing is computed. */
   loaded: LoadedResults | null;
   /** Every loaded scene's frames AS THE DATASET HAS THEM, in catalog order. */
-  scenes: readonly { name: string; frames: readonly Frame[] }[];
+  scenes: readonly ScoringScene[];
   currentScene: string | null;
   frame: Frame | null;
   threshold: number;
@@ -164,6 +185,20 @@ export function useDetectionScoring(input: {
     return prepared && ids ? scoreMatching(prepared.matching, ids) : null;
   }, [prepared, currentScene, frameIdsOf]);
 
+  // (step C) Scores per split — only when the file covers a scene of the
+  // training split (the public validation file does not: nothing is computed).
+  const splitScores = useMemo(() => {
+    if (!prepared) return [];
+    const covered = (scene: ScoringScene) => scene.frames.some((item) => prepared.results.byFrame.has(item.id));
+    if (!scenes.some((scene) => scene.split === 'train' && covered(scene))) return [];
+    return (['val', 'train'] as const).flatMap((split) => {
+      const inSplit = scenes.filter((scene) => scene.split === split && covered(scene));
+      if (inSplit.length === 0) return [];
+      const ids = new Set(inSplit.flatMap((scene) => scene.frames.map((item) => item.id)));
+      return [{ split, scenes: inSplit.length, ids, scores: scoreMatching(prepared.matching, ids) }];
+    });
+  }, [prepared, scenes]);
+
   // Counts: one pass per slider step.
   const byFrame = useMemo(
     () => (prepared ? countsByFrame(prepared.matching, threshold, minScore) : null),
@@ -219,8 +254,19 @@ export function useDetectionScoring(input: {
       file: { counts: countOutcomes(byFrame), scores: fileScores },
       scenes: scenes.map((scene) => {
         const counts = countOutcomes(byFrame, frameIdsOf.get(scene.name));
-        return { scene: scene.name, frames: scene.frames.length, counts: counts.frames > 0 ? counts : null };
+        return {
+          scene: scene.name,
+          split: scene.split ?? null,
+          frames: scene.frames.length,
+          counts: counts.frames > 0 ? counts : null,
+        };
       }),
+      splits: splitScores.map(({ split, scenes: count, ids, scores }) => ({
+        split,
+        scenes: count,
+        counts: countOutcomes(byFrame, ids),
+        scores,
+      })),
       byFrame,
       frame: outcomes,
       rows,
@@ -229,5 +275,5 @@ export function useDetectionScoring(input: {
       labelColors,
       viewBoxes,
     };
-  }, [prepared, fileScores, sceneScores, byFrame, frameView, currentScene, frameIdsOf, scenes, rules, threshold, minScore, kinds, classes, selectedObjectId, shownBoxes]);
+  }, [prepared, fileScores, sceneScores, splitScores, byFrame, frameView, currentScene, frameIdsOf, scenes, rules, threshold, minScore, kinds, classes, selectedObjectId, shownBoxes]);
 }

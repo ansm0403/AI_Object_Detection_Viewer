@@ -7,6 +7,7 @@ import {
   DETECTION_CLASS_SET,
   detectionClassOfLabel,
 } from './classes';
+import { NUSCENES_MAX_BOXES_PER_FRAME, NUSCENES_SCORE_RANGE } from './limits';
 import { readResultBox } from './read-box';
 import { buildResultFile, readResultStream, type KnownFrames, type ResultFileOutcome } from './read-file';
 import { createResultScanner } from './scanner';
@@ -374,5 +375,55 @@ describe('readResultStream', () => {
   it('answers with a rejection — never a throw — for a stream that is not a result', async () => {
     const outcome = await readResultStream(streamOf('not json at all', 4), KNOWN);
     expect(rejected(outcome).reason).toBe('not-json');
+  });
+
+  // (step C) The benchmark's own loader refuses a file with a frame of more
+  // than 500 boxes. Here the file is ACCEPTED and the frames are counted — over
+  // the whole file, as the loader checks every frame.
+  it('counts the frames over the benchmark’s 500 boxes, in used and in skipped frames alike', async () => {
+    const boxes = (n: number) => Array.from({ length: n }, () => rawBox());
+    const text = JSON.stringify({
+      results: { f1: boxes(501), f2: boxes(500), x1: boxes(733), x2: boxes(3) },
+    });
+    const { summary } = accepted(await readResultStream(streamOf(text, 4096), KNOWN));
+    expect(summary.boxLimit).toBe(NUSCENES_MAX_BOXES_PER_FRAME);
+    expect(summary.framesOverBoxLimit).toBe(2); // f1 (used) and x1 (skipped); exactly 500 is allowed
+    expect(summary.maxBoxesInFrame).toBe(733);
+    expect(summary.boxesRead).toBe(1001); // nothing is cut: f1's 501 and f2's 500
+  });
+
+  it('counts no frame over the limit in an ordinary file', async () => {
+    const text = JSON.stringify({ results: { f1: [rawBox()], f2: [] } });
+    expect(accepted(await readResultStream(streamOf(text, 64), KNOWN)).summary.framesOverBoxLimit).toBe(0);
+  });
+});
+
+describe('scores outside 0 … 1 (step C)', () => {
+  it('are read as they are, and counted', () => {
+    const { summary, results } = accepted(
+      build({
+        results: {
+          f1: [
+            rawBox({ detection_score: -0.25 }),
+            rawBox({ detection_score: 0 }),
+            rawBox({ detection_score: 1 }),
+            rawBox({ detection_score: 3.5 }),
+          ],
+        },
+      }),
+    );
+    expect(summary.boxesRead).toBe(4);
+    expect(summary.scoresOutOfRange).toBe(2); // 0 and 1 are inside
+    expect(summary.scoreMin).toBe(-0.25);
+    expect(summary.scoreMax).toBe(3.5);
+    expect(results.byFrame.get('f1')?.map((b) => b.score)).toEqual([-0.25, 0, 1, 3.5]);
+  });
+
+  it('are zero for a file inside the range', () => {
+    expect(accepted(build({ results: { f1: [rawBox()] } })).summary.scoresOutOfRange).toBe(0);
+  });
+
+  it('the range is the format’s: 0 … 1', () => {
+    expect(NUSCENES_SCORE_RANGE).toEqual([0, 1]);
   });
 });

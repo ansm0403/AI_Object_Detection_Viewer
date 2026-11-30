@@ -64,6 +64,12 @@ export type ScanOutput = {
   boxesInFile: number;
   /** The most boxes any one frame of the file has. */
   maxBoxesInFrame: number;
+  /**
+   * Frames of the WHOLE file whose list holds more boxes than `boxLimit` (0
+   * when the scanner was given no limit). Counted over every frame, used or
+   * not, because the benchmark's own loader checks every frame.
+   */
+  framesOverBoxLimit: number;
   /** The parsed value of each wanted frame that the file has and that could be parsed. */
   frames: Map<string, unknown>;
   /** Wanted frames the file has an entry for whose value could NOT be parsed. */
@@ -86,8 +92,15 @@ type Capture = { kind: 'frame' | 'meta'; token: string; depth: number; parts: Ui
 /**
  * @param wanted  The frame ids whose boxes are kept. The file's other frames
  *                are only counted.
+ * @param options.boxLimit  How many boxes a frame may hold before it is counted
+ *                in `framesOverBoxLimit`. The scanner knows no format's limit
+ *                of its own; without one nothing is counted.
  */
-export function createResultScanner(wanted: ReadonlySet<string>): ResultScanner {
+export function createResultScanner(
+  wanted: ReadonlySet<string>,
+  options: { boxLimit?: number } = {},
+): ResultScanner {
+  const boxLimit = options.boxLimit ?? Number.POSITIVE_INFINITY;
   const decoder = new TextDecoder('utf-8');
   let depth = 0; // bracket depth OUTSIDE strings
   let inString = false;
@@ -116,6 +129,7 @@ export function createResultScanner(wanted: ReadonlySet<string>): ResultScanner 
   let framesInFile = 0;
   let boxesInFile = 0;
   let maxBoxesInFrame = 0;
+  let framesOverBoxLimit = 0;
   let bytes = 0;
 
   const finishString = () => {
@@ -252,6 +266,7 @@ export function createResultScanner(wanted: ReadonlySet<string>): ResultScanner 
         if (capture && depth === capture.depth) finishCapture(chunk, i + 1);
         if (depth === 3 && frameIsList) {
           if (frameBoxes > maxBoxesInFrame) maxBoxesInFrame = frameBoxes;
+          if (frameBoxes > boxLimit) framesOverBoxLimit += 1;
           frameBoxes = 0;
           frameIsList = false;
         }
@@ -280,6 +295,7 @@ export function createResultScanner(wanted: ReadonlySet<string>): ResultScanner 
       framesInFile,
       boxesInFile,
       maxBoxesInFrame,
+      framesOverBoxLimit,
       frames,
       unreadableFrames,
       meta,

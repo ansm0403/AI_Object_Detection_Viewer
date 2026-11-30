@@ -46,6 +46,56 @@ describe('setConfidenceThreshold', () => {
   });
 });
 
+// (F10 step C) An uploaded 3D result file may hold scores outside 0 … 1. The
+// MIN SCORE slider then runs over the file's own range, and the store must let
+// the value through — the first build clamped it to 0 … 1, so the slider moved
+// and nothing below 0 or above 1 was ever reached (Edge_F#10 Case 15).
+describe('setConfidenceThreshold with the bounds of a file', () => {
+  const FILE = { min: -0.1, max: 3.46 };
+
+  it('keeps a value inside the given bounds, also below 0 and above 1', () => {
+    useViewerStore.getState().setConfidenceThreshold(-0.1, FILE);
+    expect(useViewerStore.getState().confidenceThreshold).toBe(-0.1);
+    useViewerStore.getState().setConfidenceThreshold(2.75, FILE);
+    expect(useViewerStore.getState().confidenceThreshold).toBe(2.75);
+  });
+
+  it('clamps to the given bounds, not to 0 … 1', () => {
+    useViewerStore.getState().setConfidenceThreshold(-7, FILE);
+    expect(useViewerStore.getState().confidenceThreshold).toBe(-0.1);
+    useViewerStore.getState().setConfidenceThreshold(99, FILE);
+    expect(useViewerStore.getState().confidenceThreshold).toBe(3.46);
+  });
+
+  it('without bounds the rule is still 0 … 1 — the next plain call brings the value back in', () => {
+    useViewerStore.getState().setConfidenceThreshold(2.75, FILE);
+    useViewerStore.getState().setConfidenceThreshold(2.75);
+    expect(useViewerStore.getState().confidenceThreshold).toBe(1);
+  });
+
+  it('does not trust bounds that are not a range: 0 … 1 is used', () => {
+    for (const broken of [
+      { min: Number.NaN, max: 5 },
+      { min: -5, max: Number.POSITIVE_INFINITY },
+      { min: 4, max: 2 },
+    ]) {
+      useViewerStore.getState().setConfidenceThreshold(3, broken);
+      expect(useViewerStore.getState().confidenceThreshold).toBe(1);
+      useViewerStore.getState().setConfidenceThreshold(-3, broken);
+      expect(useViewerStore.getState().confidenceThreshold).toBe(0);
+    }
+  });
+
+  it('still ignores a value that is not a number', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    useViewerStore.getState().setConfidenceThreshold(0.4, FILE);
+    useViewerStore.getState().setConfidenceThreshold(Number.NaN, FILE);
+    expect(useViewerStore.getState().confidenceThreshold).toBe(0.4);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
+
 // Edge_#3.md Case 1 — non-finite inputs must NOT corrupt the threshold field.
 // A NaN threshold would silently break the Step 7 filter selector since
 // `confidence >= NaN` is always false (every detection would vanish).

@@ -76,16 +76,22 @@ import {
   MatchChoice,
   ModelBoxLegend,
   ModelMenu,
+  ResultFileDialogs,
   ResultList3D,
   useDetectionResults,
   useDetectionScoring,
   useModelBoxesOnScreen,
 } from '@/components/detection-results';
-import { DEFAULT_MIN_SCORE_3D, scoreSliderFloor } from '@/lib/detection3d';
+import { DEFAULT_MIN_SCORE_3D, scoreSliderRange } from '@/lib/detection3d';
 import {
   DETECTION_CLASS_CHIPS,
   NUSCENES_DETECTION_RULES,
+  SAMPLE_RESULT_FILE,
+  SPLIT_TEXT,
+  describeAccepted,
   describeCoverage,
+  describeResultFile,
+  formatFileSize,
   frameWithModelBox,
   knownFramesOf,
   selectLabelIdsOfClasses,
@@ -587,9 +593,44 @@ export default function Index() {
     () =>
       (scenes.catalog?.scenes ?? []).flatMap((info) => {
         const loaded = sceneLibrary.get(info.name);
-        return loaded ? [{ name: info.name, frames: loaded.frames }] : [];
+        // (step C) The split comes with the scene from the catalog (data, not a list in the code).
+        return loaded ? [{ name: info.name, frames: loaded.frames, split: info.split }] : [];
       }),
     [scenes.catalog, sceneLibrary],
+  );
+  // (F10 step C) The two dialogs of the upload, as data: the question before a
+  // file that was read is used, and the reason a file cannot be. The sentences
+  // are built in `lib/nuscenes/results/dialog-text`; nothing here is a hook
+  // below the early return.
+  const splitOfScene = useCallback(
+    (name: string) => scenes.catalog?.scenes.find((info) => info.name === name)?.split ?? null,
+    [scenes.catalog],
+  );
+  const resultDialog = useMemo(
+    () =>
+      detection.candidate
+        ? describeResultFile({
+            fileName: detection.candidate.fileName,
+            fileSize: detection.candidate.fileSize,
+            readMs: detection.candidate.readMs,
+            summary: detection.candidate.summary,
+            splitOf: splitOfScene,
+            inUse: detection.loaded?.fileName ?? null,
+          })
+        : null,
+    [detection.candidate, detection.loaded, splitOfScene],
+  );
+  const rejectedFile = useMemo(
+    () =>
+      detection.upload.status === 'rejected'
+        ? {
+            fileName: detection.upload.fileName,
+            fileSize: formatFileSize(detection.upload.fileSize),
+            message: detection.upload.message,
+            accepts: describeAccepted(scenes.catalog?.scenes.length ?? 0),
+          }
+        : null,
+    [detection.upload, scenes.catalog],
   );
   const scoring = useDetectionScoring({
     loaded: loadedResults,
@@ -1942,9 +1983,25 @@ export default function Index() {
       upload={detection.upload}
       onFile={detection.openFile}
       onRemove={handleRemoveResults}
-      onDismiss={detection.dismiss}
+      sample={{
+        href: SAMPLE_RESULT_FILE.path,
+        fileName: SAMPLE_RESULT_FILE.name,
+        size: formatFileSize(SAMPLE_RESULT_FILE.bytes),
+      }}
     />
   ) : null;
+  // (F10 step C) The dialogs live outside the menu: the menu has closed by the
+  // time the file was read. Rendered in every state of the page (also the
+  // loading / error one), since an answer may be pending in any of them.
+  const resultDialogs = (
+    <ResultFileDialogs
+      confirm={resultDialog}
+      rejected={rejectedFile}
+      onUse={detection.confirm}
+      onCancel={detection.cancel}
+      onDismiss={detection.dismiss}
+    />
+  );
   const header = (
     <Header
       frameIndex={frameIndex}
@@ -2101,6 +2158,18 @@ export default function Index() {
         // per-scene numbers describe the real data, so they are hidden.
         statLabel={plantedErrors ? undefined : evaluating ? 'Recall' : 'Reviewed'}
         stat={plantedErrors ? undefined : sceneStat}
+        // (F10 step C) While uploaded results are on screen each scene carries
+        // its dataset split: a `train` scene may have been seen by the model.
+        mark={
+          showing3D
+            ? (name) => {
+                const split = splitOfScene(name);
+                return split
+                  ? { text: SPLIT_TEXT[split].tag, title: SPLIT_TEXT[split].title, tone: split === 'train' ? 'alert' : 'default' }
+                  : null;
+              }
+            : undefined
+        }
       />
     ) : undefined;
 
@@ -2135,6 +2204,7 @@ export default function Index() {
       );
     }
     return (
+      <>
       <WorkspaceShell
         cameraAspect={cameraAspect}
         topBar={header}
@@ -2158,10 +2228,18 @@ export default function Index() {
           )
         }
       />
+      {resultDialogs}
+      </>
     );
   }
 
   const totalCount = currentFrame.detections3D.length;
+  // (F10 step C) The two ends of MIN SCORE for the file on screen (a plain
+  // calculation, not a hook: it sits below the early return).
+  const scoreRange3D = scoreSliderRange(
+    loadedResults?.summary.scoreMin ?? null,
+    loadedResults?.summary.scoreMax ?? null,
+  );
   // nuScenes labels have measured metres and no score → the distance slider.
   // (F5) In evaluate mode the model's predictions DO have a score → the
   // confidence slider again, named "Min score".
@@ -2370,8 +2448,10 @@ export default function Index() {
                 thresholdTitle:
                   'Model boxes scoring below this are treated as if the model had not reported them: not drawn, not counted as found or as false alarms. Higher → fewer false alarms, more misses. AP and mAP do not move: they use every score in the file.',
                 defaultThreshold: DEFAULT_MIN_SCORE_3D,
-                // The file holds no box below its lowest score.
-                thresholdMin: scoreSliderFloor(loadedResults.summary.scoreMin),
+                // The file holds no box below its lowest score. (step C) A file
+                // whose scores leave 0 … 1 widens the slider to its own range.
+                thresholdMin: scoreRange3D.min,
+                thresholdMax: scoreRange3D.max,
               }
             : evaluating
             ? {
@@ -2386,7 +2466,11 @@ export default function Index() {
               }
             : {})}
           maxDistance={maxDistance}
-          onChangeThreshold={setConfidenceThreshold}
+          // (F10 step C) The store keeps the threshold in 0 … 1 unless it is
+          // told the range of the file on screen — which may be wider.
+          onChangeThreshold={
+            showing3D ? (value: number) => setConfidenceThreshold(value, scoreRange3D) : setConfidenceThreshold
+          }
           onChangeDistance={setMaxDistance}
           onToggleClass={toggleClass}
           onReset={evaluating ? handleResetEvaluationFilters : resetFilters}
@@ -2934,6 +3018,7 @@ export default function Index() {
       }
     />
     {importDialog && <ImportDialog {...importDialog} />}
+    {resultDialogs}
     </>
   );
 }
