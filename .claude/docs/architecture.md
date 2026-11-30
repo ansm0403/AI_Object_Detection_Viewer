@@ -255,6 +255,9 @@ apps/ai_detection_viewer_client/
 │   │   │                   #   records.ts (BoxEdit, EditMap), overlay.ts (replaceBoxes, applyEdits, countEdited), history.ts,
 │   │   │                   #   fields.ts (parseFieldText, formatFieldValue, stepFieldValue),
 │   │   │                   #   keys.ts (resolveEditKey), persisted.ts (sanitizeEdits), view.ts (zoom / pan), points.ts — 127 tests
+│   │   ├── tracks/         # ✅ F9 — the path of one object through a scene, all pure: track.ts (trackOf, pathOf, nearestPoint,
+│   │   │                   #   bottomCentreOf), describe.ts (legend, switch wording, why there is no path) — 34 tests.
+│   │   │                   #   See "Trajectory view (F9)" below
 │   │   ├── sampling/       # ✅ F7.5 — drawing and reporting a sample, all pure. See "Trustworthy Evaluation (F7.5)" below
 │   │   │   ├── order.ts          # SAMPLE_SEED, drawOrder(items, seed) (seeded Fisher–Yates), sampleOf(order, n) = the first n
 │   │   │   ├── estimate.ts       # estimateShare(count, judged, population) → share + 95 % Wilson interval with finite-population correction; null when nothing judged
@@ -2211,6 +2214,103 @@ follows that box).
 - **이번에 생긴 규칙:** 페이지의 "일찍 끝나는 줄" 아래에는 훅을 두지 않는다(이 저장소의 린트는 잡지 못한다) / 사진 위에 그린
   버튼은 클릭 전달을 끊는다(사진 바탕 클릭이 선택을 푼다) / 재서 정한 폭들: 목록의 거리 칸 36px, 1400px 미만에서 `Order` 낱말과
   `boxes` 낱말과 `distance · score`가 자리를 내준다, 1280px 미만에서 `Reset view`는 화살표만, `· this scene`은 1024px부터.
+-->
+
+## Trajectory view (F9, 2026-11-30) — current
+
+The path of the SELECTED object through the scene on screen, in the 3D view and in the top-view
+editor (`post-mvp-checklist.md` → F9; design: `docs/plan-feature/F9_trajectory_view.md`). One
+switch, no new store, nothing stored. Off, the app is what it was before F9.
+
+### Why a conversion is needed
+
+Every frame stores its boxes relative to the car AT THAT MOMENT (`boxInFrame`: global → ego →
+render). The same parked car therefore has different coordinates in every frame, and a position
+taken from another frame as it is would be off by as far as our car drove in between (median 25 m,
+up to 96 m in the default scene). A path keeps its positions in the GLOBAL frame and is brought
+into the frame on screen when it is drawn.
+
+### Data flow
+
+```
+frames (as the mode draws them)            page: `frames` = edits laid over in review,
+  + currentFrame (as drawn right now)             the dataset's boxes in evaluate / explore;
+  + selectedObjectId (Rule #2)                    `currentFrame` carries the box being dragged
+  + visibleIds3DOf (the page's filter rule)
+        │
+        ▼   useSelectedPath (components/viewer-3d) — wiring only, called ABOVE the page's early return
+        │
+        ├─ trackOf(frames, id)            lib/tracks   Track: per frame the object is in,
+        │                                              the box's BOTTOM CENTRE in the global frame
+        ├─ nearestPoint(track, index)     lib/tracks   the box that decides "hidden by the filters"
+        ├─ pathStatusOf(id, track, hidden) lib/tracks  shown | no-selection | model-box |
+        │                                              one-frame | not-in-scene | hidden
+        └─ pathOf(track, egoPose, index)  lib/tracks   Path: points (render frame of the frame on
+                                                       screen; past / current / future) and
+                                                       segments between NEIGHBOURING frames only
+        │
+        ├──▶ Viewer3D → Scene → TrackPath        one <lineSegments> + one <points>
+        │     + PathLegend (legend, or the reason there is no path)
+        └──▶ BevEditor → BevPath                 the same Path seen from above: [x, z] of each point
+              + two lines in the editor's legend
+```
+
+### Modules
+
+| Module | What it holds |
+|---|---|
+| `lib/tracks/track.ts` | `bottomCentreOf` (centre moved down half the height along the box's own vertical axis — no assumption about the frame's tilt), `trackOf`, `globalToRender`, `pathOf`, `nearestPoint`. Composes the existing `lib/geometry/transforms` (`threeToEgo` → `egoToGlobal` → `globalToEgo` → `egoToThree`); nothing new is derived. A frame without `egoPose` (COCO) contributes nothing. |
+| `lib/tracks/describe.ts` | The wording as data: `PATH_LEGEND` (two entries), `PATH_SWITCH` (label, tooltip, aria), `pathStatusOf`, `describeNoPath`. |
+| `components/viewer-3d/TrackPath.tsx` | Two objects, two draw calls, whatever the length. Brightness (behind / ahead) is a per-vertex colour, not a second material. `depthTest` off + late `renderOrder`: the path is an overlay. No pointer handlers — box clicks and click-on-empty-space-to-deselect are untouched. Geometries are made by hand and disposed by hand (like `PointCloud`). Objects are named `track-path-line` / `track-path-dots` (the check scripts find them by name). |
+| `components/viewer-3d/PathLegend.tsx` | Two chips that wrap (one row from 1280 px, two at 1024 px), or one line with the reason. |
+| `components/viewer-3d/useSelectedPath.ts` | The hook above. |
+| `components/box-edit/BevPath.tsx` | SVG, under the box and its handles, `pointer-events: none`; dots keep 2.5 px on screen at any zoom. |
+| `components/timeline/Timeline.tsx` | The `Path` switch (`data-part="path-switch"`), between Follow and First frame. A mouse click does not leave the focus on it. |
+
+### Rules this feature adds
+
+- **Dots are data, lines are not (Immutable Rule #6).** A dot is a box position that is in the data
+  — or in the reviewer's edit of it, so the legend says "box position", never "labelled". A line
+  only joins two neighbouring frames; the legend says "not measured". Frames the object is missing
+  from are NOT bridged. Nothing marks a kink as an error.
+- **The path follows what the mode draws.** It is built from the page's `frames`, so there is no
+  second rule to keep in step: review → edited positions (and the box being dragged), evaluate /
+  explore → the dataset's.
+- **A hidden box has no path.** The selection survives a filter; the path does not. The decision
+  uses the same function that hides the box (`visibleIds3DOf`); in a frame the object is not in,
+  its box of the nearest frame decides.
+- **During playback the path changes per frame**, like the LiDAR points; the box glides (F2). No
+  position between keyframes is ever drawn.
+- **Cost:** off → no object, no draw call (41 / 42 on the 40-box frame). On with a path → +2.
+  Drawing EVERY object's path was measured and not built: one line per object costs one draw call
+  per object (158 → 313 on the 156-box frame); it would have to be one merged object.
+- **Width budgets (measured):** the timeline's control block is 324 px with the switch (was 264);
+  the legend's two chips are 202 + 241 px and wrap at 1024 px, where the 3D view is 392 px.
+
+<!-- KO (move to a localized file)
+## 궤적 보기 (F9, 2026-11-30) — 현재
+
+화면에 있는 장면에서 **고른** 물체의 길을 3D 화면과 위에서 본 편집 화면에 그린다. 스위치 하나, 새 store 없음, 저장하는 것 없음.
+끄면 F9 전과 같다.
+
+- **왜 좌표를 옮기는가.** 프레임마다 박스를 **그 순간의** 우리 차 기준으로 들고 있다. 같은 주차된 차도 프레임마다 좌표가 다르고,
+  다른 프레임의 위치를 그대로 쓰면 우리 차가 달린 만큼 어긋난다(처음 여는 장면에서 가운데 값 25m, 최대 96m). 길은 위치를 전역
+  좌표로 들고 있다가 그릴 때 지금 프레임으로 들여온다.
+- **흐름.** 페이지의 `frames`(그 모드가 그리는 그대로) + `currentFrame`(끄는 중인 박스 포함) + `selectedObjectId` +
+  `visibleIds3DOf` → `useSelectedPath`(잇기만 한다. 페이지의 일찍 끝나는 줄 **위**에서 부른다) → `lib/tracks`의 `trackOf`(물체가
+  나오는 프레임마다 전역 좌표의 박스 바닥 가운데) → `pathStatusOf`(그릴지, 아니면 왜 아닌지) → `pathOf`(지금 프레임의 화면
+  좌표, 지나온 / 지금 / 갈, **이웃한** 프레임 사이의 선분) → `TrackPath`(3D)와 `BevPath`(위에서 본 화면: 각 점의 [x, z]).
+- **모듈.** `lib/tracks/track.ts`(계산. 이미 있는 `lib/geometry/transforms`의 네 함수를 잇는다), `lib/tracks/describe.ts`(범례,
+  스위치의 글자, "길 없음"의 이유), `TrackPath`(물체 둘 = 그리기 호출 둘. 밝기는 꼭짓점 색. 누를 수 없음. 손으로 만든 geometry는
+  손으로 정리), `PathLegend`(칩 둘, 1024px에서 두 줄), `useSelectedPath`, `BevPath`(SVG, 박스 아래, 마우스를 받지 않음),
+  `Timeline`의 `Path` 스위치.
+- **이 기능이 더한 규칙.** ① 점은 데이터, 선은 아니다(규칙 #6): 점은 데이터의(또는 고친) 박스 자리라 "labelled"가 아니라
+  "box position", 선은 "not measured". 빠진 프레임은 잇지 않는다. 꺾인 곳을 오류로 표시하지 않는다. ② 길은 그 모드가 그리는
+  박스를 따른다(페이지의 `frames`로 만든다: Review는 고친 자리와 끄는 중인 박스, Evaluate / Explore는 원본). ③ 가려진 박스에는
+  길이 없다(선택은 필터를 넘어 남지만 길은 아니다. 박스를 가리는 것과 같은 함수로 판단하고, 그 프레임에 물체가 없으면 가장
+  가까운 프레임의 박스로). ④ 재생 중에는 프레임마다 바뀐다(LiDAR 점처럼. 프레임 사이의 자리는 그리지 않는다). ⑤ 비용: 끄면
+  물체도 호출도 없다(41 / 42), 켜면 +2. 모든 물체의 길은 재 보고 만들지 않았다(물체마다 선 하나면 158 → 313). ⑥ 잰 폭:
+  타임라인 조작부 324px(전 264), 범례 칩 202 + 241px(1024px에서 접힌다).
 -->
 
 ## Separation of Concerns

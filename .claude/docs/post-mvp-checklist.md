@@ -2601,6 +2601,146 @@ COCO의 "추정 3D"를 nuScenes "실측 3D"로 교체 — 단 COCO를 대체하�
   (프리셋을 더하기로, `]`가 건너뛰기, 회색을 두 색으로). 사용법 페이지는 건드리지 않았고 이 25가지에 대해 낡았다(인수인계 "순서 ㉡").
 -->
 
+## F9 — Trajectory view: the path of the selected object ✅ Done (2026-11-30; F9-A … F9-E)
+- **What this is:** the first feature after the roadmap (F3 – F8). The user chose it from the
+  candidates of another session ("궤적 보기부터", 2026-11-30; `docs/plan-feature/candidates_2026-11-30.md`).
+  Design doc `docs/plan-feature/F9_trajectory_view.md`; 30 mock-ups drawn onto the real app
+  (`assets/F9/compare.html`); approved with "전부 추천대로 진행하자".
+- **Goal:** show how ONE object's boxes sit across the frames of a scene, so a reviewer can see
+  which frame to check: a dot where the box is in each frame, straight lines between neighbouring
+  frames. A kink does not say "wrong" — it says where to look.
+- **Facts established before the design (the handoff had them as guesses):**
+  - All 404 frames carry the car's pose (`Frame.egoPose`); the object id is the same in every frame
+    (`Detection3D.id` = nuScenes `instance` token): 911 objects, 18,538 boxes, **none** leaves and
+    comes back, 30 are in one frame only. Keyframes are 0.40 – 0.60 s apart (median 0.50).
+  - Each frame stores its boxes relative to the car AT THAT MOMENT, so another frame's position has
+    to be converted: without it the default scene is off by a median of 25 m (up to 96 m; the car
+    drives 93.5 m). The four steps already existed in `lib/geometry/transforms` (F8 uses them).
+  - A scene's boxes are all in memory (`loadScene`); nothing more is fetched.
+  - Draw calls, measured on the production build by adding lines to the running scene: one object
+    +1; every object of the frame with a line each +40 (42 → 82) and +155 on the 156-box frame
+    (158 → 313); merged into one object +1. JS time was too noisy to conclude from (the same
+    setting differed 2× between two runs) and is not used.
+  - Drawing every object shows little: 53 of the default scene's 95 objects move less than 0.5 m in
+    the whole scene.
+- **Decided by the user (all as recommended):** (1) the selected object only; (2) the 3D view AND
+  the top-view editor; (3) behind bright, ahead dim; (4) our own car is NOT drawn (usage finding #5
+  stays open); (5) the path follows the boxes the mode draws — edited positions in review, the
+  dataset's in evaluate / explore; (6) a `Path` switch in the timeline next to `Follow`, no
+  clicking on dots; (7) the number F9.
+- **F9-A — the math (`lib/tracks`).** `trackOf` (an object's boxes in frame order, as the bottom
+  centre of each box in the GLOBAL frame), `pathOf` (the track in the frame on screen: points with
+  past / current / future, segments between NEIGHBOURING frames only), `nearestPoint`,
+  `bottomCentreOf`; `describe.ts` holds the legend and the reasons for "no path" as data.
+- **F9-B — the 3D view.** `TrackPath` (one `lineSegments` + one `points`: two draw calls whatever
+  the length; brightness is a vertex colour, not a second material; no pointer handlers, so box
+  clicks and click-to-deselect are untouched), `PathLegend`, the `Path` switch in `Timeline`,
+  `useSelectedPath` (the wiring). Off by default, not stored.
+- **F9-C — the top-view editor.** `BevPath` draws the same `Path` from above (SVG, under the box
+  and its handles, no pointer events). It is built from the frame on screen AS DRAWN, so it bends
+  with a box while it is dragged, nudged or undone. Two lines in the editor's legend.
+- **F9-D — modes and edges.** The edge script was run before fixing: 4 of 38 items failed — one
+  real problem and three wrong expectations (Edge_F#9).
+- **Done when — all met on the production build (:3100):**
+  - Switch off: **41 draw calls (1440×900) / 42 (1536×700)** on the 40-box frame — the floor before
+    F9. On, with a box selected: **+2** (44; 158 → 160 on the 156-box frame). Same canvas element
+    throughout; after 30 presses of the switch the number of GPU geometries is unchanged.
+  - Every dot and line end is where the FILE puts the box, computed by the scripts with their own
+    math: within 0.000002 m in the 3D view, 1 mm in the top view (its SVG prints three decimals).
+  - Unit tests on the shipped data: all 18,538 boxes are placed where the file says (bottom centre),
+    and a path passes through the box of the frame on screen for every object and frame; the bus
+    `8a26f7` is in 41 frames, 46.5 m along the ground.
+  - 1536 / 1280 / 1024 px: no sideways scroll, the four timeline buttons on one line (the control
+    block 264 → 324 px), nothing cut; the legend is one row, two rows at 1024 px (inside the view).
+  - New checks: `b` **50 / 50**, `c` **26 / 26**, `d` **39 / 39**.
+  - Regression on the final build (HEAD `5f307b1`), 29 scripts run one at a time (05:23 – 06:10,
+    47 min): F9 **115 / 115** (`b` 50, `c` 26, `d` 39), fix-usage-2 **179 / 179**, fix-usage
+    **169 / 169** (the 7 items that need the user's own export files were skipped: 3 of `c`, 4 of
+    `d`), F8 **545 / 545**, F7.5 **360 / 360**, `hide.js` **67 / 67** — 1,435 items, no failure,
+    on the first run (`assets/F9/2026-11-30_result/regression_summary.txt`).
+  - Tests **1,369** (were 1,335; +34), `tsc --noEmit` 0 errors, CI lint 0 errors (19 warnings, as
+    before), production build passes.
+  - Locked numbers untouched: the path is drawing only. No storage key and no export format was
+    added or changed (checked: the storage keys are the same after using the switch).
+- **Differences from the plan, and why:**
+  1. **A path is not drawn for a box the filters hide** (the plan had this as "not checked yet").
+     The selection survives a filter, so the path stayed on its own in empty space. It now uses
+     the page's own visibility rule (`visibleIds3DOf`); in a frame the object is not in, its box of
+     the nearest frame decides. New status `hidden`, with its own line of text.
+  2. **No "length of a track" function.** Only a test used it, and it summed 3D distances (47.6 m)
+     where the design doc's 46.5 m is along the ground. Removed; the test computes it.
+  3. **Four files instead of one in `components/`** (`TrackPath`, `PathLegend`, `useSelectedPath`,
+     `BevPath`): the hook keeps `page.tsx` to wiring (+ about 30 lines; the plan allowed for a hook
+     "if it grows").
+  4. **Playback (decision 14): kept as it is** — the box glides (F2), the path changes per frame
+     like the LiDAR points. Shown with pictures, also for the worst case (a parked car while our car
+     drives 8 m per frame); no objection. Gliding the path would draw positions between keyframes.
+  5. **The legend says "~0.5 s"** (measured spacing 0.40 – 0.60 s), and "box position", not
+     "labelled": an edited or practice box is not the dataset's label.
+  6. **The editor got legend lines of its own** (the plan named only the 3D legend): in focus view
+     the editor covers the 3D view. At 1024 px in split view (two views of 316 px) they wrap to four
+     lines — inside the view, but large.
+  7. **A mouse click does not leave the focus on the switch** (Space would switch it off again
+     while judging) — the same rule as "Reset view"; not in the plan.
+  8. Decision 12 (the path is drawn over points and boxes, `depthTest` off) and decision 11 (1 px,
+     white) were built as recommended and shown in every capture; the user did not ask to change
+     them.
+- **Check scripts that had to change:** none. The switch was ADDED between two
+  buttons, and no earlier script counted the timeline's buttons or fixed the width of a frame cell:
+  all 26 earlier scripts passed unchanged, the draw-call floor checks (41 / 42) included.
+- **Found while building (Edge_F#9.md):** the path of a filtered-out box (fixed); playback (kept);
+  three wrong beliefs about the app in the edge script (a class chip means "show only", a filtered
+  row is dimmed not removed, the practice set does not move a box in every frame); 46.5 m vs 47.6 m.
+- **Not checked:** the user's own browser; how thin the 1 px line is on a high-DPI screen; the
+  Vercel deployment; a real GPU for the built feature (the design-phase cost measurement was run on
+  both; the checks run on software GL).
+- **Not done, by decision:** every object's path; our own car and its path (#5); clicking a dot to
+  open its frame; a keyboard shortcut; remembering the switch across a reload; marking "suspicious"
+  frames automatically (a threshold would be a claim). The usage page (`docs/learning/usage/`) was
+  not touched and is out of date wherever the timeline is shown — listed in the handoff under
+  "순서 ㉡".
+- **Captures:** `docs/plan-feature/assets/F9/` (`compare.html`: the mock-ups, then the real screens
+  of each step; `2026-11-30_measure/`: the facts and the cost measurements).
+- **Edge refs:** `docs/edgecases/Edge_F#9.md`.
+
+<!-- KO (move to a localized file)
+## F9 — 궤적 보기: 고른 물체의 길 ✅ 완료 (2026-11-30; F9-A ~ F9-E)
+- **무엇인가:** 로드맵(F3 ~ F8) 뒤의 첫 기능. 사용자가 다른 세션의 후보 가운데서 골랐다("궤적 보기부터"). 설계 문서
+  `F9_trajectory_view.md`, 실제 앱 위의 시안 30장, 승인 "전부 추천대로 진행하자".
+- **목표:** 물체 **하나**의 박스가 장면의 프레임들에 걸쳐 어떻게 놓였는지 보인다: 프레임마다의 박스 자리에 점, 이웃한 프레임
+  사이에 곧은 선. 선이 꺾였다고 "틀렸다"가 아니라 "여기를 보라"다.
+- **설계 전에 사실로 바꾼 것:** 404프레임 모두에 차의 위치가 있다 / 물체 ID가 프레임을 넘어 같다(물체 911개, 박스 18,538개,
+  중간에 빠지는 물체 0개, 한 프레임뿐인 물체 30개) / 키프레임 간격 0.40 ~ 0.60초 / 좌표를 옮기지 않으면 처음 여는 장면에서
+  가운데 값 25m, 최대 96m 어긋난다. 옮기는 계산은 `lib/geometry/transforms`에 이미 있었다 / 장면의 박스는 모두 메모리에 있다 /
+  그리기 호출: 물체 하나 +1, 물체마다 선 하나씩이면 물체 수만큼(42 → 82, 158 → 313), 묶으면 +1. JS 시간은 흔들려서 쓰지 않았다 /
+  모든 물체를 그려도 보이는 것이 적다(95개 가운데 53개가 0.5m도 안 움직인다).
+- **사용자가 정한 것(전부 추천대로):** ① 고른 물체 하나 ② 3D 화면과 편집 화면 둘 다 ③ 지나온 길은 밝게, 갈 길은 흐리게
+  ④ 우리 차는 그리지 않는다(5번은 그대로 남는다) ⑤ 그 모드가 그리는 박스를 따른다 ⑥ 타임라인의 `Follow` 옆 `Path`, 점 누르기 없음
+  ⑦ F9.
+- **A — 계산(`lib/tracks`):** `trackOf`(전역 좌표의 박스 바닥 가운데), `pathOf`(지금 프레임에서 본 길, 이웃한 프레임만 이음),
+  `nearestPoint`, `bottomCentreOf`, 범례와 "길 없음"의 글자(`describe.ts`).
+- **B — 3D 화면:** `TrackPath`(선 하나 + 점 하나 = 그리기 호출 2. 밝기는 꼭짓점 색. 누를 수 없는 물체라 박스 누르기와 빈 곳
+  눌러 선택 풀기는 그대로), `PathLegend`, 타임라인의 `Path`, `useSelectedPath`. 처음에는 꺼짐, 저장하지 않음.
+- **C — 편집 화면:** `BevPath`가 같은 길을 위에서 본 모습으로 그린다(박스와 손잡이 아래, 마우스를 받지 않음). 화면에 그려지는
+  그대로의 프레임으로 만들기 때문에 끌기, 화살표 키, 실행 취소를 따라 꺾인다. 편집 화면의 범례에 두 줄.
+- **D — 모드와 경계:** 엣지 스크립트를 고치기 전에 먼저 돌렸다: 38항목 가운데 4개 실패(진짜 문제 하나, 틀린 기대 셋).
+- **완료 기준:** 끈 상태 41 / 42번 그대로, 켜면 +2(44, 158 → 160), 캔버스 그대로, 스위치를 30번 눌러도 geometry 수 그대로 /
+  모든 점이 파일의 박스 자리와 같다(3D 0.000002m, 편집 화면 1mm 안) / 단위 테스트: 박스 18,538개 전부가 파일의 자리,
+  모든 물체와 프레임에서 길이 그 프레임의 박스를 지난다 / 세 폭에서 가로 스크롤 없음, 버튼 넷 한 줄(264 → 324px), 범례는
+  1024px에서 두 줄 / 새 확인 `b` 50, `c` 26, `d` 39 / (전체 회귀는 영어 본문) / 테스트 1,369개(+34), 타입 오류 0, 린트 오류 0 /
+  잠긴 숫자와 저장 형식, 내보내기 형식은 건드리지 않았다.
+- **계획과 달라진 점과 이유:** ① 필터로 가려진 박스의 길은 그리지 않는다(계획에서는 "확인 필요". 선택이 필터를 넘어 남아서
+  길만 빈 곳에 남았다. 박스와 같은 규칙을 쓴다) ② "길의 길이" 함수를 뺐다(테스트만 썼고, 46.5m는 바닥 거리인데 3D 거리
+  47.6m를 냈다) ③ 컴포넌트 쪽 파일이 넷(`page.tsx`는 잇기만 하게 훅으로) ④ 재생 중은 그대로 둔다(그림을 보이고 이의 없음)
+  ⑤ 범례는 `~0.5 s`, "labelled"가 아니라 `box position` ⑥ 편집 화면에도 범례 줄(초점 보기에서 3D 화면이 가려지므로. 1024px
+  나란히 보기에서 네 줄이 된다) ⑦ 스위치를 마우스로 누르면 포커스가 남지 않는다 ⑧ 결정 11, 12는 추천대로 만들어 보였고
+  바꾸자는 말이 없었다.
+- **만들다 찾은 것:** `Edge_F#9.md`.
+- **확인하지 않은 것:** 사용자의 실제 브라우저, 배율이 높은 화면에서의 선 굵기, Vercel 배포.
+- **하지 않기로 한 것:** 모든 물체의 길, 우리 차(5번), 점을 눌러 그 프레임으로, 단축키, 새로 고침 뒤의 기억, 이상한 프레임 자동
+  표시. 사용법 페이지는 건드리지 않았고 타임라인이 보이는 화면 전부에서 낡았다(인수인계 "순서 ㉡").
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

@@ -16,9 +16,11 @@ import {
   type DragHandle,
   type PixelSize,
 } from '@/lib/editing';
+import { PATH_LEGEND, type Path } from '@/lib/tracks';
 import type { Frame, Point3D } from '@/lib/types';
 import { getClassColor } from '@/lib/ui/class-colors';
 import { ViewerLabel } from '@/components/workspace';
+import { BevPath } from './BevPath';
 import { BevPoints, INSIDE_COLOR } from './BevPoints';
 import { labelNameOf } from './labels';
 import type { EditTarget } from './useBoxEditor';
@@ -42,6 +44,13 @@ type Props = {
   locked: string | null;
   /** The boxes are the practice set's (deliberately modified), not the dataset's. */
   practice?: boolean;
+  /**
+   * (F9) The path of the selected object through the scene, in this frame's
+   * coordinates — drawn under the box. `null` / absent → none is drawn.
+   */
+  path?: Path | null;
+  /** (F9) Why no path is drawn although the switch is on (shown in the legend); `null` = nothing to say. */
+  pathNote?: string | null;
   /**
    * A handle (or the box itself: `'move'`) was grabbed at this top-view point.
    * Returns false when the drag is not accepted; the pointer then pans the view.
@@ -117,6 +126,8 @@ export function BevEditor({
   growFrom,
   locked,
   practice = false,
+  path = null,
+  pathNote = null,
   onDragStart,
   onDrag,
   onDragEnd,
@@ -344,6 +355,9 @@ export function BevEditor({
               />
             ))}
           </g>
+          {/* (F9) The path of the box being edited: under the box and its
+              handles, over the other boxes. */}
+          {path && <BevPath path={path} metresPerPixel={px} />}
           {labelFootprint && (
             <polygon
               data-part="label"
@@ -491,6 +505,24 @@ export function BevEditor({
             <span className="text-zinc-300"> · - - - {labelNameOf(practice)}</span>
           )}
         </span>
+        {/* (F9) The two halves of a path, said apart (Rule #6): the dots are box
+            positions, the line between them is not measured. May wrap in a
+            narrow view. */}
+        {path && path.segments.length > 0 && (
+          <span data-part="path-legend" className="block text-zinc-300">
+            <span className="block">
+              <span aria-hidden="true" className="text-white">●</span> {PATH_LEGEND.point}
+            </span>
+            <span className="block">
+              <span aria-hidden="true" className="text-white">—</span> {PATH_LEGEND.line}
+            </span>
+          </span>
+        )}
+        {!(path && path.segments.length > 0) && pathNote && (
+          <span data-part="path-note" className="block">
+            {pathNote}
+          </span>
+        )}
         {size.width >= LEGEND_HINT_MIN_WIDTH && (
           <span className="block whitespace-nowrap">
             Drag the box: move · squares: resize · knob: turn · wheel: zoom · background: pan

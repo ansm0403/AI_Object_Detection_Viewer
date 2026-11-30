@@ -1062,3 +1062,66 @@ only the camera position left a panned view panned.
 위를 움직이고, 확대하면 이 점 쪽으로 다가가고, **옆으로 밀면 이 점 자체가 옮겨진다.** 그래서 "처음 모습으로"는 카메라가 선
 자리와 이 점, 둘을 되돌려야 한다.
 -->
+
+## Trajectory Terms (F9 — the path of an object through a scene)
+
+**Track (트랙)** *(F9)*
+The same object's boxes, frame after frame, in frame order. Possible on nuScenes because the object
+id is the same in every frame ([[track id / instance token]]). A track is data: one box position per
+frame the object is in. `lib/tracks` builds it (`trackOf`) and keeps each position in the global
+frame, so it does not depend on which frame is on screen.
+
+**Trajectory / path (궤적, 길)** *(F9; the screen says `Path`)*
+A track DRAWN: a dot where the box is in each frame, and a straight line between neighbouring
+frames. Think of footprints in snow: each box position is one footprint, and joining them in order
+gives the way the object went — roughly. Two things on screen, with two different standings
+(Immutable Rule #6): the DOTS are box positions that are in the data (or in the reviewer's edit of
+it); the LINES are only a join — keyframes are about 0.5 s apart and nothing is known in between. A
+kink in the line does not mean a box is wrong; it says which frame to check against the photo.
+
+**Keyframe (키프레임)** *(F2, used by F9)*
+A frame that HAS boxes. nuScenes annotates about two frames per second (measured on the shipped
+scenes: 0.40 – 0.60 s apart, median 0.50); the sensors record more often, but those in-between
+moments have no boxes. Every frame of this app is a keyframe. (Not the animation sense of the word,
+although the idea is the same: the known states, between which something else must fill in.)
+
+**Global frame vs ego frame (전역 좌표 / 차 기준 좌표)** *(F2, the reason F9 needs a conversion)*
+Two ways to say where something is. GLOBAL = fixed to the map; a parked car has the same global
+position in every frame. EGO = relative to our car at that moment; the same parked car has a
+different ego position in every frame, because our car moved. Each frame stores its boxes in ITS
+OWN ego frame (that is what the 3D view draws). To draw another frame's box in the frame on screen,
+the position is taken out to the global frame with that frame's [[ego_pose]] and brought back in
+with the pose of the frame on screen — otherwise it is off by exactly as far as our car drove
+(median 25 m, up to 96 m in the default scene).
+
+**Past / future part of a path (지나온 길 / 갈 길)** *(F9)*
+The path split at the frame on screen: the frames before it are drawn bright, the frames after it
+dim. "Future" only means "later frames of the recording" — the whole scene is already recorded;
+nothing is predicted.
+
+<!-- KO (move to a localized file)
+## 궤적 용어 (F9 — 물체가 장면을 지나간 길)
+
+**Track (트랙)** — 같은 물체의 박스를 프레임 순서로 모은 것. nuScenes에서는 물체 ID가 모든 프레임에서 같아서 만들 수 있다.
+트랙은 데이터다: 그 물체가 나오는 프레임마다 박스 위치 하나. `lib/tracks`의 `trackOf`가 만들고, 위치를 전역 좌표로 들고
+있어서 어느 프레임이 화면에 있는지와 무관하다.
+
+**Trajectory / path (궤적, 길)** — 트랙을 그린 것(화면의 글자는 `Path`): 프레임마다의 박스 자리에 점, 이웃한 프레임 사이에
+곧은 선. 눈밭의 발자국으로 생각하면 된다. 박스 자리 하나가 발자국 하나이고, 차례로 이으면 물체가 지나간 길이 "대략" 나온다.
+화면의 두 가지는 믿을 수 있는 정도가 다르다(규칙 #6): **점**은 데이터에 있는(또는 검수자가 고친) 박스의 자리이고, **선**은
+이은 것일 뿐이다. 키프레임은 약 0.5초 간격이고 그 사이는 모른다. 선이 꺾였다고 박스가 틀린 것은 아니다. 어느 프레임을 사진과
+대 볼지를 알려 준다.
+
+**Keyframe (키프레임)** — 박스가 **있는** 프레임. nuScenes는 초당 약 두 프레임에만 박스를 붙인다(실려 있는 장면에서 잰 값:
+0.40 ~ 0.60초 간격, 가운데 값 0.50). 센서는 더 자주 기록하지만 그 사이의 순간에는 박스가 없다. 이 앱의 프레임은 모두
+키프레임이다.
+
+**Global frame vs ego frame (전역 좌표 / 차 기준 좌표)** — 어디에 있는지를 말하는 두 가지 방법. 전역 = 지도에 고정. 주차된
+차는 모든 프레임에서 전역 위치가 같다. 차 기준 = 그 순간의 우리 차 기준. 같은 주차된 차도 프레임마다 값이 다르다(우리 차가
+움직였으므로). 프레임마다 박스를 **그 프레임의** 차 기준 좌표로 들고 있다(3D 화면이 그리는 것). 다른 프레임의 박스를 지금
+화면에 그리려면, 그 프레임의 차 위치로 전역으로 꺼냈다가 지금 프레임의 차 위치로 다시 들여와야 한다. 안 그러면 우리 차가
+달린 만큼 어긋난다(처음 여는 장면에서 가운데 값 25m, 최대 96m).
+
+**Past / future part of a path (지나온 길 / 갈 길)** — 길을 지금 프레임에서 나눈 것. 앞의 프레임은 밝게, 뒤의 프레임은 흐리게.
+"갈 길"은 "녹화의 뒤쪽 프레임"이라는 뜻일 뿐이다. 장면 전체가 이미 녹화돼 있고, 예측한 것은 없다.
+-->

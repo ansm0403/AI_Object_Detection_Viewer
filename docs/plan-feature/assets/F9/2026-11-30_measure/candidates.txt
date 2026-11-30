@@ -1,0 +1,75 @@
+
+== scene-0916: 41 frames, 95 objects
+-- longest paths (moving):
+  8a26f7 bus.rigid            frames  1-41 (41) path   46.5m extent   38.3m step med 1.52 max 2.68@3 ratio 1.8 range min 17m
+  b5b922 truck                frames 24-31 ( 8) path   22.0m extent   22.0m step med 3.24 max 4.87@25 ratio 1.5 range min 19m
+  fd4862 adult                frames  1-26 (26) path   16.7m extent   16.5m step med 0.64 max 1.02@19 ratio 1.6 range min 9m
+  af7483 adult                frames  1-24 (24) path   14.4m extent   13.7m step med 0.65 max 0.71@10 ratio 1.1 range min 6m
+  c2c271 adult                frames  1-21 (21) path   13.1m extent   13.0m step med 0.71 max 0.85@2 ratio 1.2 range min 12m
+  68d411 adult                frames  1-19 (19) path    8.3m extent    8.3m step med 0.50 max 0.76@3 ratio 1.5 range min 7m
+  89eaf7 adult                frames  1-19 (19) path    7.9m extent    7.8m step med 0.49 max 0.79@2 ratio 1.6 range min 7m
+  48a9d2 car                  frames 13-41 (29) path    7.6m extent    6.4m step med 0.08 max 2.26@39 ratio 26.9 range min 25m
+  93d56d adult                frames  1-12 (12) path    6.4m extent    6.4m step med 0.60 max 0.60@9 ratio 1.0 range min 22m
+  6f6934 adult                frames  1- 9 ( 9) path    4.6m extent    4.4m step med 0.54 max 0.71@3 ratio 1.3 range min 8m
+-- parked / standing with the most wobble (extent < 1 m, ≥ 20 frames):
+  41b3e6 car                  frames  7-41 (35) path    3.0m extent    0.7m step med 0.02 max 0.35@9 ratio 0.0 range min 29m
+  b82555 adult                frames  1-25 (25) path    2.5m extent    0.8m step med 0.09 max 0.19@24 ratio 2.1 range min 7m
+  219705 car                  frames  5-38 (34) path    2.4m extent    0.3m step med 0.03 max 0.33@17 ratio 0.0 range min 14m
+  fe050a car                  frames 10-41 (32) path    2.2m extent    0.8m step med 0.06 max 0.25@31 ratio 3.9 range min 17m
+  7e44b8 truck                frames  5-41 (37) path    2.1m extent    0.5m step med 0.04 max 0.18@19 ratio 0.0 range min 7m
+  1a074d motorcycle           frames  2-31 (30) path    1.9m extent    0.6m step med 0.06 max 0.50@11 ratio 8.8 range min 7m
+-- one step much longer than the usual step (ratio = max step / median step, ≥ 8 frames, median ≥ 0.05 m):
+  48a9d2 car                  frames 13-41 (29) path    7.6m extent    6.4m step med 0.08 max 2.26@39 ratio 26.9 range min 25m
+  1a074d motorcycle           frames  2-31 (30) path    1.9m extent    0.6m step med 0.06 max 0.50@11 ratio 8.8 range min 7m
+  fe050a car                  frames 10-41 (32) path    2.2m extent    0.8m step med 0.06 max 0.25@31 ratio 3.9 range min 17m
+  34daad car                  frames  1-27 (27) path    1.8m extent    0.6m step med 0.07 max 0.17@13 ratio 2.5 range min 13m
+  e5cabb car                  frames 32-41 (10) path    0.7m extent    0.3m step med 0.08 max 0.17@41 ratio 2.1 range min 31m
+  b82555 adult                frames  1-25 (25) path    2.5m extent    0.8m step med 0.09 max 0.19@24 ratio 2.1 range min 7m
+
+== scene-1077: 41 frames, 72 objects
+-- longest paths (moving):
+  437fe1 car                  frames  1-41 (41) path  340.1m extent  339.5m step med 8.77 max 10.65@11 ratio 1.2 range min 37m
+  ed634e car                  frames  1-41 (41) path  259.3m extent  259.2m step med 6.66 max 8.23@35 ratio 1.2 range min 16m
+  553e55 car                  frames  2-15 (14) path  113.5m extent  113.4m step med 9.01 max 9.69@11 ratio 1.1 range min 19m
+  1ab611 car                  frames  8-22 (15) path  100.6m extent  100.5m step med 7.36 max 7.95@15 ratio 1.1 range min 19m
+  4d8897 car                  frames 12-25 (14) path   98.5m extent   98.5m step med 7.48 max 8.33@17 ratio 1.1 range min 18m
+  0915c2 car                  frames  7-29 (23) path   98.3m extent   97.7m step med 4.28 max 7.64@8 ratio 1.8 range min 13m
+  70b3ed car                  frames 17-33 (17) path   96.1m extent   95.9m step med 6.16 max 7.09@27 ratio 1.2 range min 16m
+  b8ee9c car                  frames 24-41 (18) path   90.8m extent   90.7m step med 5.39 max 6.45@27 ratio 1.2 range min 12m
+  22d4f7 car                  frames 25-41 (17) path   89.5m extent   89.5m step med 5.87 max 6.49@27 ratio 1.1 range min 13m
+  38fdf3 car                  frames  5-26 (22) path   80.6m extent   80.6m step med 4.00 max 4.28@11 ratio 1.1 range min 12m
+-- parked / standing with the most wobble (extent < 1 m, ≥ 20 frames):
+-- one step much longer than the usual step (ratio = max step / median step, ≥ 8 frames, median ≥ 0.05 m):
+  00d5f1 bus.rigid            frames 14-41 (28) path   25.3m extent   24.1m step med 0.11 max 3.16@16 ratio 29.3 range min 24m
+  636a35 car                  frames  3-12 (10) path   43.3m extent   43.0m step med 3.38 max 10.52@4 ratio 3.1 range min 75m
+  6cec69 car                  frames  9-16 ( 8) path   45.3m extent   44.5m step med 5.45 max 12.65@16 ratio 2.3 range min 22m
+  a91020 car                  frames  1-13 (13) path    0.8m extent    0.3m step med 0.06 max 0.13@2 ratio 2.1 range min 10m
+  9091a5 car                  frames  1-12 (12) path    2.8m extent    1.8m step med 0.22 max 0.45@11 ratio 2.1 range min 19m
+  0915c2 car                  frames  7-29 (23) path   98.3m extent   97.7m step med 4.28 max 7.64@8 ratio 1.8 range min 13m
+
+== scene-0061: 39 frames, 227 objects
+-- longest paths (moving):
+  a60047 truck                frames  1-24 (24) path   76.4m extent   64.3m step med 3.13 max 4.69@22 ratio 1.5 range min 35m
+  bc3896 car                  frames  1-24 (24) path   66.1m extent   55.2m step med 3.25 max 4.60@24 ratio 1.4 range min 19m
+  c19587 car                  frames  1-39 (39) path   61.6m extent   47.1m step med 1.58 max 2.65@3 ratio 1.7 range min 9m
+  400543 car                  frames  2-14 (13) path   49.3m extent   49.3m step med 3.98 max 5.79@8 ratio 1.5 range min 76m
+  85246a car                  frames  1- 5 ( 5) path   22.7m extent   22.7m step med 5.63 max 6.21@3 ratio 1.1 range min 42m
+  95fc38 adult                frames  1-39 (39) path   21.8m extent   21.7m step med 0.56 max 0.68@4 ratio 1.2 range min 16m
+  03d01c adult                frames  1-38 (38) path   21.0m extent   20.9m step med 0.56 max 0.61@15 ratio 1.1 range min 16m
+  e59d97 adult                frames  7-39 (33) path   20.0m extent   19.2m step med 0.62 max 0.87@38 ratio 1.4 range min 9m
+  c4041d adult                frames  2-30 (29) path   19.0m extent   18.9m step med 0.64 max 0.89@29 ratio 1.4 range min 19m
+  cfd5f1 bus.rigid            frames  1- 5 ( 5) path   19.0m extent   19.0m step med 4.87 max 4.87@3 ratio 1.0 range min 53m
+-- parked / standing with the most wobble (extent < 1 m, ≥ 20 frames):
+  7ba3f4 adult                frames  1-39 (39) path    1.9m extent    0.5m step med 0.04 max 0.17@26 ratio 0.0 range min 26m
+  f4b263 bicycle              frames  1-35 (35) path    1.9m extent    0.5m step med 0.04 max 0.22@20 ratio 0.0 range min 24m
+  bd26c2 car                  frames  1-37 (37) path    1.6m extent    0.6m step med 0.03 max 0.21@22 ratio 0.0 range min 42m
+  d7cd73 motorcycle           frames  8-30 (23) path    1.5m extent    0.5m step med 0.01 max 0.48@23 ratio 0.0 range min 41m
+  4080c3 car                  frames  1-32 (32) path    1.5m extent    0.3m step med 0.03 max 0.28@4 ratio 0.0 range min 45m
+  203a68 adult                frames 17-39 (23) path    1.3m extent    0.7m step med 0.08 max 0.14@26 ratio 1.7 range min 12m
+-- one step much longer than the usual step (ratio = max step / median step, ≥ 8 frames, median ≥ 0.05 m):
+  070412 construction_worker  frames  6-39 (34) path    2.0m extent    1.1m step med 0.06 max 0.29@21 ratio 4.9 range min 10m
+  bbd6c4 adult                frames  1-39 (39) path    7.8m extent    6.8m step med 0.15 max 0.72@2 ratio 4.8 range min 7m
+  203a68 adult                frames 17-39 (23) path    1.3m extent    0.7m step med 0.08 max 0.14@26 ratio 1.7 range min 12m
+  c19587 car                  frames  1-39 (39) path   61.6m extent   47.1m step med 1.58 max 2.65@3 ratio 1.7 range min 9m
+  00cfe5 adult                frames  1-15 (15) path   15.6m extent   15.5m step med 1.18 max 1.90@15 ratio 1.6 range min 16m
+  37f12d adult                frames  1-32 (32) path   17.9m extent   17.8m step med 0.57 max 0.87@3 ratio 1.5 range min 22m

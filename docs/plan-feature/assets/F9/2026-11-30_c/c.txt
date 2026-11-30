@@ -1,0 +1,29 @@
+c · http://localhost:3100 · 26 passed, 0 failed
+
+PASS  C-01 · the editor with the switch off: no path, no path legend — the top view is what it was before F9  — {"path":null,"legend":null}
+PASS  C-02 · switch on: the path of the box being edited appears in the top view — 40 dots, 11 steps behind, 29 ahead  — {"ok":true,"worst":0.000672,"dots":40,"behind":11,"ahead":29,"timesRight":true}
+PASS  C-03 · every dot and line end is where the file puts the box, seen from above in frame 12  — largest difference 0.000672 m
+PASS  C-04 · the path is drawn under the box and its handles, and takes no pointer events  — {"under":true,"pe":"none"}
+PASS  C-05 · the editor's legend says the two things apart: dots = box positions, line = not measured  — {"lines":["● box position in each frame (~0.5 s apart)","— straight line between frames — not measured"],"inside":true,"cut":false}
+PASS  C-06 · a dot is 2.5 px in radius on screen  — 2.50
+PASS  C-07 · zoomed out: the dots are still 2.5 px, the path is still where the file says  — radius 2.50 px, largest difference 0.000672 m
+PASS  C-08 · the path passes through the box: its two parts meet at one point  — joint 1.80,17.99, box centre 1.79,18.05
+PASS  C-09 · a drag that starts ON the path (the middle of the box) grabs the box: the box moves  — box moved 5.98 m
+PASS  C-10 · while the mouse is still down, the path has moved with the box: its point of this frame moved by the same amount  — box 5.127,3.076, path 5.128,3.076
+PASS  C-11 · … and only that point: the 40 dots of the other frames did not move
+PASS  C-12 · released: the edit is stored and the path stays through the edited position  — joint 6.93,21.07
+PASS  C-13 · V (split view): the top view and the 3D view both draw the path, through the same edited point  — 3D (6.933,21.065) vs top view (6.933,21.065)
+PASS  C-14 · Ctrl+Z: the box is back, and the path is the file's again  — largest difference 0.000672 m
+PASS  C-15 · ArrowUp (5 cm): the path's point of this frame moves 5 cm with the box  — 5.00 cm
+PASS  C-16 · a number being typed (Length → 14, not yet entered): the box previews it and the path still passes through the box  — joint moved 0.000 m (a longer box keeps its centre)
+PASS  C-17 · another frame while the editor is open (20): the path is that frame's — 19 steps behind, 21 ahead  — {"ok":true,"worst":0.000685,"dots":40,"behind":19,"ahead":21,"timesRight":true}
+PASS  C-18 · switch off inside the editor: path and legend lines are gone from the top view and from the 3D view  — {"path":null,"legend":null}
+PASS  C-19 · Esc (Done): back on the review screen, the 3D view still draws the bus's path, as the file has it  — largest difference 0.00000104 m
+PASS  C-20 · no page errors
+PASS  C-30 · a car that is in ONE frame only (scene-0061, frame 15): nothing is drawn, and the 3D view says why  — {"text":"this box is in one frame only — no path","inside":true,"cut":false}
+PASS  C-31 · … and so does the editor's legend  — {"text":"this box is in one frame only — no path","inside":true}
+PASS  C-40 · 1024px, editor: the path legend is inside the editor, nothing cut, no sideways scroll  — {"editor":640,"legend":{"lines":["● box position in each frame (~0.5 s apart)","— straight line between frames — not measured"],"inside":true,"cut":false}}
+PASS  C-41 · 1024px, split view: both legends are inside their views, nothing cut, no sideways scroll  — {"editor":316,"view3d":316,"rows3d":2}
+PASS  C-42 · 1280px, editor: the path legend is inside the editor, nothing cut, no sideways scroll  — {"editor":896,"legend":{"lines":["● box position in each frame (~0.5 s apart)","— straight line between frames — not measured"],"inside":true,"cut":false}}
+PASS  C-43 · 1280px, split view: both legends are inside their views, nothing cut, no sideways scroll  — {"editor":444,"view3d":444,"rows3d":2}
+NOTE  C · pictures  — C0 … C7 in the output folder

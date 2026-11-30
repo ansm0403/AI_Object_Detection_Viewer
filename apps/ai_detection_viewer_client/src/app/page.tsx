@@ -25,7 +25,7 @@ import {
   usePhotoPreload,
   type CameraThumb,
 } from '@/components/camera';
-import { Viewer3D } from '@/components/viewer-3d';
+import { PathLegend, useSelectedPath, Viewer3D } from '@/components/viewer-3d';
 import { ObjectList } from '@/components/object-list';
 import { Filters } from '@/components/filters';
 import { Header, type DatasetId } from '@/components/header';
@@ -233,6 +233,11 @@ export default function Index() {
   // (single selection field) is untouched. nuScenes only (see the Timeline +
   // Viewer3D wiring below); reset to 'fixed' on a dataset switch.
   const [cameraMode, setCameraMode] = useState<'fixed' | 'follow'>('fixed');
+  // (F9) Draw the path of the selected object through the scene (3D view and
+  // top view). A VIEW flag like `cameraMode`: page-level, not saved, and WHOSE
+  // path is always `selectedObjectId` (Rule #2). Off by default — with it off
+  // the 3D scene holds nothing it did not hold before F9.
+  const [showPath, setShowPath] = useState(false);
   // (F4) How the object list / review queue is ordered. A VIEW preference, like
   // `cameraMode`: page-level, not saved, reset on a dataset switch.
   const [queueOrder, setQueueOrder] = useState<QueueOrder>('scene');
@@ -613,6 +618,18 @@ export default function Index() {
     () => (currentFrame ? visibleIds3DOf(currentFrame) : new Set<string>()),
     [currentFrame, visibleIds3DOf],
   );
+  // (F9) The selected object's path in the frame on screen. Built from `frames`
+  // — the frames as this mode draws them (edits laid over in review, the
+  // dataset's boxes in evaluate / explore) — and from `currentFrame`, so a box
+  // being dragged in the top view takes its path along. `visibleIds3DOf`: a
+  // box the filters hide gets no path either.
+  const selectedPath = useSelectedPath({
+    enabled: showPath && tracksAcrossFrames,
+    frames,
+    currentFrame,
+    selectedObjectId,
+    visibleIdsOf: visibleIds3DOf,
+  });
 
   // (F7) The scene on screen and the one on its way, by name.
   const shownSceneName = sceneOnScreen?.info.name ?? null;
@@ -2274,6 +2291,10 @@ export default function Index() {
           }
           note={evaluating ? (describeUnappliedEdits(editsNotApplied) ?? undefined) : undefined}
           canResetView={!editing}
+          path={selectedPath.path}
+          pathLegend={
+            showPath && tracksAcrossFrames ? <PathLegend status={selectedPath.status} /> : undefined
+          }
           escHint={escapeHint({ editing, sampleCheck: sampleCheckOn }) ?? undefined}
         />
       }
@@ -2515,6 +2536,9 @@ export default function Index() {
             growFrom={editor.growFrom}
             locked={editor.locked}
             practice={plantedErrors !== null}
+            // (F9) The same path the 3D view draws, seen from above.
+            path={selectedPath.path}
+            pathNote={selectedPath.note}
             onDragStart={editor.beginDrag}
             onDrag={editor.dragTo}
             onDragEnd={editor.endDrag}
@@ -2568,6 +2592,9 @@ export default function Index() {
           }
           // Reset-to-frame-1 is sequence-only → nuScenes; COCO frames are
           // independent so it's hidden there (callback omitted).
+          // (F9) The path switch, next to Follow. nuScenes only.
+          showPath={tracksAcrossFrames ? showPath : undefined}
+          onTogglePath={tracksAcrossFrames ? () => setShowPath((on) => !on) : undefined}
           onReset={tracksAcrossFrames ? handleResetSequence : undefined}
           // (F5) Evaluate mode: "N missed" per frame instead of review counts.
           reviewCounts={evaluating || exploring ? undefined : reviewProgress?.byFrame}

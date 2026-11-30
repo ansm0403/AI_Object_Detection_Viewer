@@ -6,8 +6,10 @@ import { Grid, OrbitControls } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import type { Detection3D, Frame } from '@/lib/types';
 import { frameHasConfidence } from '@/lib/selectors';
+import type { Path } from '@/lib/tracks';
 import { PointCloud } from './PointCloud';
 import { BBox3D } from './BBox3D';
+import { TrackPath } from './TrackPath';
 
 type Props = {
   frame: Frame;
@@ -37,6 +39,9 @@ type Props = {
   // the camera goes back to `cameraPosition` and looks at `target` again,
   // although the framing (`placementKey`) is the same.
   viewResetKey?: number;
+  // (F9) The selected object's path through the scene, already in this frame's
+  // coordinates (`lib/tracks`). Absent / null → nothing is added to the scene.
+  path?: Path | null;
 };
 
 // Roughly the midpoint of MIN_Z..MAX_Z in bbox-estimator.ts. Both the camera
@@ -61,6 +66,7 @@ export function Scene({
   cameraPosition,
   placementKey,
   viewResetKey = 0,
+  path,
 }: Props) {
   const visibleDetections3D = visibleIds
     ? frame.detections3D.filter((d) => visibleIds.has(d.id))
@@ -146,6 +152,8 @@ export function Scene({
           />
         );
       })}
+
+      {path && <TrackPath path={path} />}
 
       {cameraPosition && (
         <CameraPlacement

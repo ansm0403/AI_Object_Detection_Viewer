@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>F9 궤적 보기 — 만들기 전의 시안</title>
+<style>
+  body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+  .top { padding: 14px 20px 8px; background: #0b0b0d; }
+  .pin { padding: 6px 20px 8px; border-bottom: 1px solid #27272a; position: sticky; top: 0; background: #0b0b0d; z-index: 1; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .hint { color: #a1a1aa; font-size: 12px; max-width: 1500px; }
+  .group { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .group span.name { color: #a1a1aa; font-size: 12px; width: 290px; }
+  button { background: #18181b; color: #a1a1aa; border: 1px solid #3f3f46; border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0c4a6e; color: #e0f2fe; border-color: #38bdf8; }
+  button.mock { border-style: dashed; }
+  button.pick::after { content: " ★"; color: #fde68a; }
+  button.done { border-color: #047857; color: #a7f3d0; }
+  .say { margin-top: 6px; min-height: 84px; max-width: 1500px; font-size: 13px; line-height: 1.55; }
+  .say b { color: #fde68a; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 4px; margin-right: 6px; }
+  .tag.now { background: #27272a; color: #d4d4d8; }
+  .tag.mock { background: #713f12; color: #fde68a; }
+  .tag.pick { background: #064e3b; color: #a7f3d0; }
+  .tag.done { background: #065f46; color: #d1fae5; }
+  .stage { padding: 16px 20px 40px; overflow-x: auto; }
+  .stage img { display: block; cursor: pointer; border: 1px solid #27272a; max-width: none; }
+  code { background: #18181b; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>F9 궤적 보기 — 만들기 전의 시안 (2026-11-30 03:55 ~ 04:10 KST)과 단계별 결과</h1>
+  <div class="hint">브랜치 <code>feat/trajectory-view</code>(main <code>b762565</code>), 배포용 빌드(3100번), 스크립트가 띄운 새 브라우저. 그림은 실제 크기다.
+    <b>점선 버튼이 시안</b>이다. 소스는 한 줄도 바뀌지 않았다: 3D 화면의 선과 점은 실행 중인 three.js 장면에 스크립트로 끼워 넣은 진짜 선(굵기 1px)이라 앱이 그릴 자리와 같고,
+    위에서 본 화면의 선은 그 화면의 SVG에, 버튼과 범례는 화면 위에 얹은 것이다. 위치는 저장소의 장면 파일에서 계산했다(물체 좌표를 "지금 프레임의 우리 차" 기준으로 옮김).
+    <b>★ = 내 추천</b>(2026-11-30 사용자: "전부 추천대로 진행하자"). <b>실선 초록 버튼이 만든 뒤의 실제 화면</b>이다(끼워 넣은 것이 없다). 그림을 누르면 같은 묶음 안에서 다음 그림으로 같은 자리에서 바뀐다. <code>←</code> <code>→</code>로도 넘긴다. 정하는 것은 사용자다.</div>
+  <div id="groups"></div>
+</div>
+<div class="pin">
+  <div class="say" id="say"></div>
+</div>
+<div class="stage"><img id="img" alt=""></div>
+<script>
+  const D = '2026-11-30_mockup/';
+  const SCREENS = [];
+  const add = (g, kind, label, file, say, pick) => SCREENS.push({ g, kind, label, img: `${D}${file}.jpg`, say, pick: !!pick });
+
+  // ① whose path
+  const G1 = '① 누구의 궤적인가 (결정 1)';
+  add(G1, 'now', '지금', 'A0_now',
+    '<b>지금.</b> scene-0916의 20번 프레임, 버스 <code>8a26f7</code>를 고른 화면. 이 버스는 41프레임 모두에 나오고 그동안 46.5m를 움직인다(장면 파일에서 계산. 25번 프레임부터는 거의 서 있다). 지금 화면에는 "이 버스가 어디서 와서 어디로 가는지"가 없다. 프레임을 하나씩 넘겨야 안다.');
+  add(G1, 'mock', '가. 고른 물체 하나', 'A1_selected_only',
+    '<b>시안 가 (추천).</b> 고른 버스의 41프레임 위치를 이은 선. <b>네모 점 하나가 프레임 하나의 박스 위치</b>(박스 바닥의 가운데)이고, 점 사이는 곧은 선이다. 볼 것: 점 간격이 넓으면 빨리 움직인 것, 점이 뭉친 왼쪽 끝은 버스가 멈춘 곳이다. 흰색은 "고른 물체"의 색 그대로다(3D 박스, 사진 속 박스와 같은 색). 그리기 호출은 켰을 때 <b>선 1 + 점 1 = 2번</b> 늘어날 계획이다(선 하나를 더하면 +1인 것은 쟀다. 점은 만들면서 잰다). 껐을 때는 0.', true);
+  add(G1, 'mock', '나. 이 프레임의 모든 물체', 'A2_all_in_frame',
+    '<b>시안 나.</b> 이 프레임의 박스 69개 전부에 선을 그렸다(클래스 색, 고른 버스만 흰색). 볼 것: <b>늘어난 것이 거의 보이지 않는다.</b> 초록 선 몇 개(걸어가는 사람)가 전부다. 이 장면의 물체 95개 가운데 53개는 장면 내내 0.5m도 움직이지 않아서(주차된 차) 선이 점 하나로 뭉친다. 1px 선은 박스 선에 묻힌다. 비용(잰 값): 물체마다 선 하나씩이면 그리기 호출이 물체 수만큼 는다. 1번 프레임(40개)에서 42 → 82번, 박스가 가장 많은 프레임(scene-0061, 156개)에서 158 → 313번. 전부를 한 번에 묶어 그리면 +1이지만 코드가 늘어난다.');
+  add(G1, 'mock', '다. 고른 것은 진하게, 나머지는 흐리게', 'A3_selected_bright_others_faint',
+    '<b>시안 다.</b> 나와 같되 나머지를 30%로 흐리게. 볼 것: 고른 버스가 더 잘 보이지만, 흐린 선은 점(LiDAR)과 구별이 안 된다. 나의 비용이 그대로 든다.');
+  add(G1, 'mock', '라. 우리 차', 'A4_ego_car_path',
+    '<b>시안 라.</b> 우리 차의 자리(회색 화살표, 앞이 뾰족한 쪽)와 차가 지나온 길 / 갈 길. 이 장면에서 차는 93.5m를 달린다. 볼 것: 3D 화면에 "우리가 어디에 있고 어느 쪽을 보는지"가 처음으로 보인다(10장의 5번). 다만 차의 위치는 검수할 라벨이 아니라 차가 스스로 잰 값이라, "박스가 맞게 놓였나"라는 질문에는 답하지 않는다.');
+  add(G1, 'mock', '마. 고른 물체 + 우리 차', 'A5_selected_plus_ego',
+    '<b>시안 마.</b> 가 + 라. 흰색 = 고른 물체, 회색 = 우리 차. 볼 것: 두 길이 함께 보이면 "버스가 우리 차 옆을 지나갔다"가 읽힌다. 범례가 한 칸 더 필요하고 그리기 호출이 2 ~ 3번 더 든다(켰을 때만).');
+
+  // ② past / future
+  const G2 = '② 지나온 길 / 앞으로 갈 길 (결정 3)';
+  add(G2, 'mock', '한 가지 모양', 'B1_one_look',
+    '<b>한 가지 모양.</b> 12번 프레임. 선 전체가 같은 밝기다. 볼 것: 버스가 선의 어디쯤에 있는지는 흰 상자를 찾아야 알고, <b>어느 쪽으로 가는 중인지는 알 수 없다.</b>');
+  add(G2, 'mock', '지나온 길은 진하게, 갈 길은 흐리게', 'B2_behind_bright_ahead_dim',
+    '<b>지나온 길은 진하게, 앞으로 갈 길은 흐리게 (추천).</b> 같은 화면. 오른쪽의 밝은 점들이 1 ~ 11번 프레임(지나온 길), 상자에서 위로 이어지는 흐린 선이 13 ~ 41번(갈 길)이다. 볼 것: 방향이 화살표 없이 읽힌다. 프레임을 넘기면 밝은 부분이 한 칸씩 늘어나므로, <b>선이 꺾인 곳까지 프레임을 넘겨 "몇 번 프레임인지"를 찾을 수 있다.</b> 밝기를 꼭짓점마다 주면 그리기 호출을 늘리지 않을 수 있다(계획. 두 묶음으로 나눠 그리면 +1이 더 드는 것은 쟀다).', true);
+
+  // ③ which view
+  const G3 = '③ 어느 화면인가 (결정 2)';
+  add(G3, 'now', '편집 화면 · 지금', 'C0_top_view_now',
+    '<b>지금.</b> 같은 버스를 고르고 <code>E</code>로 연 위에서 본 편집 화면(조금 축소). 이 화면은 3D 화면과 목록을 덮는다. 3D 화면에만 선을 그리면 <b>박스를 고치는 동안에는 선이 보이지 않는다.</b>');
+  add(G3, 'mock', '편집 화면에도 선', 'C1_top_view_with_path',
+    '<b>시안: 편집 화면에도.</b> 같은 선을 위에서 본 모습. 밝은 쪽이 지나온 길, 흐린 쪽이 갈 길이다. 볼 것: 박스를 끌어 옮기면 선이 그 점을 따라 움직이므로, <b>선이 곧게 펴지는 자리가 맞는 자리</b>라는 단서가 된다(고치는 중인 값을 그대로 쓰면 된다). 이 화면은 SVG라 three.js의 그리기 호출과 무관하다.');
+  add(G3, 'mock', '나란히 보기(V): 둘 다', 'C2_split_view_both',
+    '<b>시안: 둘 다 (추천).</b> <code>V</code>로 편집 화면과 3D 화면을 나란히 둔 모습. 같은 선이 양쪽에 있다. 계산은 한 곳(순수 함수)에서 하고 두 화면이 그 결과를 각자 그린다.', true);
+
+  // ④ our car
+  const G4 = '④ 우리 차를 그리는가 (결정 4 · 10장 5번)';
+  add(G4, 'now', '지금: 차가 없다', 'D0_now_no_car',
+    '<b>지금.</b> 20번 프레임, 아무것도 고르지 않은 3D 화면. 우리 차는 점이 비어 있는 동그란 자리의 가운데에 있지만 그려져 있지 않다(10장의 5번).');
+  add(G4, 'mock', '차 표시만', 'D1_car_marker_only',
+    '<b>시안: 차 표시만.</b> 차의 자리에 바닥에 누운 화살표(앞이 뾰족한 쪽). 편집 화면의 회색 화살표와 같은 뜻이다. <b>차의 실제 크기가 아니라 자리와 방향의 표시다</b>(규칙 #6). 그리기 호출 +1. 늘 그리면 "끈 상태의 호출 수는 그대로"와 부딪히므로, 넣는다면 궤적 스위치를 켰을 때만 그린다.');
+  add(G4, 'mock', '차 표시 + 차의 길', 'D2_car_marker_and_its_path',
+    '<b>시안: 차 표시 + 차의 길.</b> 볼 것: 주행 장면이라는 것이 한눈에 읽힌다. 다만 검수 도구로서의 쓸모는 작다(차의 길은 검수 대상이 아니다). <b>내 추천은 "이번에는 넣지 않는다"</b>이고, 넣는다면 물체의 궤적이 끝난 뒤의 마지막 단계로 따로 둔다(그리기 호출 +2 ~ 3, 켰을 때만).');
+
+  // ⑤ edited boxes
+  const G5 = '⑤ 고친 박스가 있을 때 (결정 5)';
+  add(G5, 'mock', '원본 위치로 그린다', 'E1_path_through_the_dataset_positions',
+    '<b>원본 위치로.</b> 20번 프레임, 버스 가까이로 간 화면. 데이터의 박스 위치만 이은 선이다.');
+  add(G5, 'mock', '고친 위치로 그린다', 'E2_path_through_the_edited_position',
+    '<b>고친 위치로 (추천: 그 화면이 그리는 박스를 따른다).</b> <b>이 그림의 수정은 시안용으로 지어낸 것이다</b>: 15번 프레임의 박스를 옆으로 2.5m 옮긴 것처럼 그렸다(저장된 것은 없다). 볼 것: <b>한 프레임만 어긋나면 선이 그 자리에서 꺾인다.</b> 이 기능이 틀린 박스를 찾는 방식이 바로 이것이다. Review는 고친 박스를 그리므로 선도 고친 위치를 지나고, Evaluate와 Explore는 원본 박스를 그리므로 선도 원본을 지난다(지금의 규칙 그대로. 새 규칙을 만들지 않는다).', true);
+
+  // ⑥ real data
+  const G6 = '⑥ 실제 데이터에서 보이는 것 (지어낸 것 없음)';
+  add(G6, 'now', '지금', 'R0_car_48a9d2_now',
+    '<b>지금.</b> 41번 프레임의 차 <code>48a9d2</code>(13 ~ 41번 프레임에 나온다). 패널을 보면 LiDAR 점이 3개뿐이고 가시성은 0 ~ 40%다.');
+  add(G6, 'mock', '선을 그리면', 'R1_car_48a9d2_path',
+    '<b>선을 그리면.</b> 수정도 연습 모드도 아닌 nuScenes의 박스 그대로다. 장면 파일에서 잰 값: 이 차의 박스는 14 ~ 24번 프레임에서 프레임마다 0.08m씩(소수 둘째 자리까지 같은 값으로) 움직이고(그동안 박스 안의 LiDAR 점은 0개), 26 ~ 34번에서는 멈춰 있다가, 35번부터 0.24 → 0.24 → 0.84 → 0.84 → 2.26 → 0.94 → 1.16m로 움직인다. 볼 것: 선이 꺾이는 곳과 점 간격이 갑자기 벌어지는 곳. <b>이 박스들이 틀렸는지는 이 그림만으로 알 수 없다</b>(차가 실제로 출발했을 수도 있다). 선은 "어느 프레임을 사진과 대 볼지"를 알려 줄 뿐이다.');
+
+  // ⑦ where the switch goes, narrow windows
+  const G7 = '⑦ 버튼의 자리와 좁은 창 (결정 6)';
+  for (const w of [1536, 1280, 1024]) {
+    add(G7, 'mock', `타임라인 · ${w}px`, `F1_switch_in_timeline_${w}`,
+      `<b>시안: 타임라인의 <code>Follow</code> 옆에 <code>Path</code> (추천) · ${w}px.</b> <code>Follow</code>와 같은 종류의 스위치다(고른 물체를 프레임을 넘어 따라가는 것). 켜면 3D 화면의 이름표 아래에 범례 두 칸이 생긴다: <code>■ box position in each frame (0.5 s apart)</code>, <code>— straight line between frames — not measured</code>. 잰 값: 조작부 264 → 324px(버튼 54px), 프레임 칸 ${w === 1536 ? '30.2 → 28.7' : w === 1280 ? '23.9 → 22.5' : '17.7 → 16.2'}px, 버튼 줄은 한 줄 그대로, 가로 스크롤 없음. ${w === 1024 ? '<b>1024px에서는 범례가 두 줄로 접힌다</b>(3D 화면이 392px이고 두 칸의 합이 447px라서). 접힌 두 줄 모두 화면 안에 있다.' : '범례는 한 줄이다.'}`, true);
+  }
+  for (const w of [1536, 1280, 1024]) {
+    add(G7, 'mock', `3D 화면 오른쪽 위 · ${w}px`, `F2_switch_in_3d_view_${w}`,
+      `<b>시안: 3D 화면의 <code>Reset view</code> 왼쪽 · ${w}px.</b> ${w === 1024 ? '1024px에서는 <code>Reset view</code>처럼 글자 없이 기호만 남는다. <b>기호만으로는 무슨 버튼인지 알기 어렵다.</b>' : '타임라인을 건드리지 않는 대신 3D 화면의 오른쪽 위에 버튼이 둘이 된다.'}`);
+  }
+  add(G7, 'mock', '3D 오른쪽 위 · 1024px 연습 모드', 'F3_switch_in_3d_view_1024_practice',
+    '<b>3D 화면 오른쪽 위 · 1024px · 연습 모드.</b> 이름표가 가장 긴 경우다. 잰 값: 이름표의 오른쪽 끝과 버튼 사이가 60px. 여기까지는 겹치지 않는다. 박스를 하나 고친 경우는 다음 그림. (이 그림은 연습 모드를 켜며 선택이 풀려 버스가 흰색이 아니다. 자리만 본다.)');
+  add(G7, 'mock', '3D 오른쪽 위 · 1024px 연습 + 수정 1개', 'F5_switch_in_3d_view_1024_practice_edited',
+    '<b>3D 화면 오른쪽 위 · 1024px · 연습 모드에서 박스 하나를 고친 뒤.</b> 이름표가 <code>LIDAR MEASURED · BOXES MODIFIED (PRACTICE) · 1 EDITED</code>가 된다. 잰 값: 이름표 330px, <b>이름표와 버튼 사이가 1px</b>다. 겹치지는 않지만 붙는다. 수정 개수가 두 자리가 되면 이름표가 한 글자만큼 더 길어진다(그 상태는 찍지 않았다). <b>이 자리는 1024px에서 여유가 없다.</b>');
+  add(G7, 'mock', '타임라인 · 1024px 연습 모드', 'F4_switch_in_timeline_1024_practice',
+    '<b>타임라인 · 1024px · 연습 모드.</b> 같은 조건에서 타임라인 자리는 이름표와 무관하다. 조작부 324px, 한 줄.');
+  for (const w of [1024, 1536]) {
+    add(G7, 'mock', `Evaluate · ${w}px`, `H1_evaluate_legend_${w}`,
+      `<b>Evaluate · ${w}px.</b> Evaluate의 3D 화면에는 이미 색 범례가 있다. 궤적의 범례는 그 아래에 붙는다. 잰 값: 이름표 아래 묶음의 높이 ${w === 1024 ? '65px(세 줄)' : '42px(두 줄)'}, 모두 화면 안. 볼 것: 3D 화면의 위쪽을 범례가 차지한다. Evaluate에서 선은 원본 박스를 지난다.`);
+  }
+  add(G7, 'mock', '점 위에 마우스 → 그 프레임으로', 'G1_dot_under_the_pointer',
+    '<b>시안: 점에 마우스를 올리면 프레임 번호, 누르면 그 프레임으로.</b> <b>내 추천은 "이번에는 하지 않는다"다.</b> 이유: 3D 화면에서 5px짜리 점을 누르는 판정을 새로 만들어야 하고, 그 판정이 박스를 누르는 것 / 빈 곳을 눌러 선택을 푸는 것과 부딪힌다(점은 박스 안에 있으므로 누르면 박스가 먼저 눌린다. 겹친 상자에서 앞의 것이 눌리는 10장의 14번과 같은 종류의 문제다). 어떻게 만들지는 확인하지 않았다. 대신 ②의 "지나온 길은 진하게"로 프레임을 넘기며 꺾인 곳을 찾을 수 있다. 써 본 뒤에 필요하면 따로 넣는다.');
+
+  // ---- results: the real app after steps A and B (2026-11-30, build of 04:27 KST) ----
+  const done = (g, label, file, say) => SCREENS.push({ g, kind: 'done', label, img: `2026-11-30_b/${file}.jpg`, say, pick: false });
+  const R1 = '결과 A · B — 3D 화면의 길 (만든 것)';
+  done(R1, '1번 프레임', 'B1_frame1_bus_all_ahead',
+    '<b>실제 앱. 타임라인의 <code>Path</code>를 켜고 버스 <code>8a26f7</code>를 고른 1번 프레임.</b> 첫 프레임이라 길 전체가 "앞으로 갈 길"이다(전부 흐리다). 확인한 것: 점 40개와 이은 선 40개(버스는 41프레임에 나오고, 지금 프레임에는 박스가 있어 점을 찍지 않는다), 모든 점이 장면 파일의 박스 바닥 위치와 0.000001m 안에서 같다(스크립트가 파일에서 따로 계산해 대조), 그리기 호출 42 → <b>44</b>(+2). 범례 두 칸이 이름표 아래에 있다.');
+  done(R1, '12번 프레임', 'B2_frame12_bus',
+    '<b>12번 프레임.</b> 오른쪽의 밝은 점 11개가 지나온 길(1 ~ 11번), 상자에서 위로 가는 흐린 점 29개가 갈 길(13 ~ 41번)이다. 우리 차가 그사이 움직였으므로 같은 점들이 1번 프레임과 다른 자리에 그려진다(이 프레임에서 본 자리로 옮긴 것. 파일에서 계산한 값과 0.000001m 안에서 같다). 프레임을 13번으로 넘기면 밝은 것이 12개가 된다.');
+  done(R1, '박스 156개 프레임', 'B6_scene0061_frame20',
+    '<b>scene-0061의 20번 프레임(박스 156개, 가장 많다).</b> 그리기 호출 158 → <b>160</b>. 고른 사람은 거의 서 있어서 길이 짧게 뭉쳐 있다(이런 물체가 이 장면에 많다: 시안 ①의 "나"를 고르지 않은 이유).');
+  for (const w of [1536, 1280, 1024]) {
+    done(R1, `${w}px`, `B4_width_${w}`,
+      `<b>${w}px.</b> 가로 스크롤 없음, 타임라인 버튼 넷이 한 줄(조작부 324px), 잘린 글자 없음. 범례는 ${w === 1024 ? '<b>두 줄로 접혀</b> 3D 화면(392px) 안에 있다' : '한 줄'}. 시안에서 잰 값과 같다.`);
+  }
+  const R2 = '결과 B — 재생 중 (결정 14)';
+  for (const i of [1, 2, 3]) {
+    done(R2, `버스 · 재생 중 ${i}`, `B5_playing_${i}`,
+      '<b>재생 중에 찍은 화면(버스).</b> 박스는 다음 프레임의 자리로 부드럽게 미끄러지고(F2부터 있던 동작), 길은 LiDAR 점처럼 프레임이 바뀔 때만 한 번에 바뀐다. 확인한 것: 재생 중에도 길의 점은 프레임마다 한 자리뿐이다(프레임 사이의 자리를 그리지 않는다). 볼 것: 박스가 길에서 눈에 띄게 벗어나는지.');
+  }
+  done(R2, '주차된 차 · 멈춤', 'B7_parked_paused_frame3',
+    '<b>가장 어긋나 보일 경우: scene-1077(우리 차가 프레임 사이에 최대 8m 달린다)의 주차된 차 <code>a91020</code>, 멈춘 화면.</b> 주차된 차의 길은 한 자리에 뭉친 점들이다(박스 안).');
+  done(R2, '주차된 차 · 재생 중', 'B7_parked_playing_1',
+    '<b>같은 차, 재생 중.</b> 흰 상자가 뭉친 점에서 조금 미끄러져 나와 있다(상자 오른쪽의 밝은 점이 길이다). 프레임이 바뀌면 길이 상자 자리로 한 번에 옮겨 간다. LiDAR 점도 같은 식으로 움직인다. <b>내 추천: 그대로 둔다</b>(길까지 미끄러지게 하면 "프레임 사이의 자리"를 그리게 되어 규칙 #6에서 멀어지고, 숨기면 재생 중에 길을 볼 수 없다).');
+
+  // ---- results: step C, the top-view editor (2026-11-30, build of 04:44 KST) ----
+  const doneC = (g, label, file, say) => SCREENS.push({ g, kind: 'done', label, img: `2026-11-30_c/${file}.jpg`, say, pick: false });
+  const R3 = '결과 C — 편집 화면의 길 (만든 것)';
+  doneC(R3, '스위치 끔', 'C0_editor_switch_off',
+    '<b>실제 앱. 버스를 고르고 <code>E</code>로 연 편집 화면, <code>Path</code>는 꺼진 상태.</b> F9 전과 같다(길도 범례 줄도 없다).');
+  doneC(R3, '스위치 켬', 'C1_editor_path',
+    '<b><code>Path</code>를 켠 편집 화면(12번 프레임).</b> 고치는 박스의 길이 위에서 본 모습으로 그려진다: 점 40개, 지나온 길 11칸(밝다), 갈 길 29칸(흐리다). 모든 점이 장면 파일의 위치와 1mm 안에서 같다. 길은 박스와 손잡이 아래에 그려지고 마우스를 받지 않는다. 왼쪽 아래 범례에 두 줄이 생겼다: <code>● box position in each frame (~0.5 s apart)</code>, <code>— straight line between frames — not measured</code>.');
+  doneC(R3, '끄는 동안', 'C3_dragging_path_bends',
+    '<b>박스를 끄는 중(마우스를 아직 누르고 있다).</b> 박스를 6m 옮겼더니 길이 박스를 따라 꺾였다. 확인한 것: 길의 "지금 프레임" 점이 박스와 같은 만큼 움직였고(5.13m, 3.08m), 다른 프레임의 점 40개는 그대로다. 볼 것: <b>한 프레임만 어긋나면 이렇게 보인다.</b> 반대로, 꺾인 길이 곧게 펴지는 자리가 이웃 프레임과 맞는 자리다. 놓으면 수정이 저장되고, <code>Ctrl+Z</code>를 누르면 길도 파일의 자리로 돌아온다.');
+  doneC(R3, '나란히 보기', 'C4_split_view_edited',
+    '<b><code>V</code>로 편집 화면과 3D 화면을 나란히(박스를 옮긴 뒤).</b> 두 화면의 길이 같은 고친 자리를 지난다(두 화면에서 읽은 좌표가 1mm 안에서 같다).');
+  doneC(R3, '한 프레임뿐인 물체', 'C5_one_frame_only',
+    '<b>한 프레임에만 나오는 차(scene-0061의 15번 프레임, <code>2a80b2</code>).</b> 이을 것이 없어 길을 그리지 않고, 범례 자리에 <code>this box is in one frame only — no path</code>가 나온다(3D 화면에도 같은 말).');
+  doneC(R3, '1024px 편집 화면', 'C6_editor_1024',
+    '<b>1024px, 편집 화면(640px).</b> 범례가 화면 안에 있고 잘린 글자가 없다.');
+  doneC(R3, '1024px 나란히', 'C7_split_1024',
+    '<b>1024px, 나란히 보기. 가장 좁은 경우다: 두 화면이 316px씩.</b> 편집 화면의 범례는 줄이 접혀 네 줄이 되고, 3D 화면의 범례는 두 줄이다. 모두 각자의 화면 안에 있고 가로 스크롤이 없다. 볼 것: 범례가 편집 화면의 왼쪽 아래를 꽤 차지한다.');
+
+  // ---- results: step D, the other modes and the edge conditions (2026-11-30, build of 05:10 KST) ----
+  const doneD = (g, label, file, say) => SCREENS.push({ g, kind: 'done', label, img: `2026-11-30_d/${file}.jpg`, say, pick: false });
+  const R4 = '결과 D — 모드와 경계 (만든 것)';
+  doneD(R4, '필터로 가려진 박스', 'D1_selected_box_filtered_out',
+    '<b>실제 앱. 버스를 고르고 길을 켠 뒤 클래스 필터를 <code>car</code>만으로 한 화면.</b> 버스의 박스가 3D 화면에서 사라지고(목록의 줄은 흐려지고 패널은 <code>Hidden by filters</code>) <b>길도 함께 사라진다.</b> 범례 자리에 <code>the selected box is hidden by the filters — no path</code>. <b>고치기 전에는 길만 빈 곳에 남았다</b>(엣지 스크립트가 찾은 진짜 문제. Edge_F#9 Case 1). 박스를 가리는 것과 같은 규칙을 길에도 쓰게 고쳤다.');
+  doneD(R4, '이 프레임에 없는 물체', 'D2_object_not_in_this_frame',
+    '<b>트럭 <code>b5b922</code>(24 ~ 31번 프레임에만 나온다)를 고른 채 10번 프레임으로 온 화면.</b> 이 프레임에 트럭의 박스는 없지만 선택은 남아 있고, 길 전체가 "앞으로 갈 길"로 흐리게 그려진다(점 8개). 35번 프레임으로 가면 전부 밝아진다.');
+  doneD(R4, 'Review: 고친 자리', 'D3_review_path_through_the_edit',
+    '<b>Review, 버스의 12번 프레임 박스를 2.8m 옮긴 뒤.</b> 길이 고친 자리를 지난다(스크립트가 읽은 값: 파일의 자리에서 2.82m). 이 각도에서는 꺾임이 작게 보인다. 다음 그림(Evaluate)과 번갈아 보면 상자와 길의 그 점이 함께 옮겨진 것이 보인다.');
+  doneD(R4, 'Evaluate: 원본 자리', 'D4_evaluate_path_through_the_label',
+    '<b>같은 버스, 같은 프레임, Evaluate.</b> 길이 데이터의 원래 자리를 지난다(곧다). 장면 파일의 위치와 0.000001m 안에서 같다. 그 위의 노란 줄 <code>original labels · your 1 box edit is not applied here</code>가 같은 말을 한다. Explore도 같다.');
+  doneD(R4, '표본 검수: 모델 박스', 'D6_sample_check_model_box',
+    '<b>표본 검수(고른 것이 모델의 박스).</b> 길을 그리지 않고 <code>model boxes have no path — they are not followed across frames</code>. 모델의 박스는 사진 한 장의 것이고 프레임을 넘어 이어지는 ID가 없다. 판정 키(<code>U</code>)는 그대로 동작한다.');
+  doneD(R4, '연습 세트: 옮겨진 박스 (위에서)', 'D7b_practice_moved_box_top_view',
+    '<b>연습 모드, 11번 프레임의 차 <code>219705</code>, 편집 화면.</b> 연습 세트가 이 박스를 1.5m 옮겨 놓았다. 볼 것: 왼쪽에 뭉친 점들이 다른 33프레임의 자리(주차된 차라 한 곳이다)이고, <b>흰 상자만 그 점들에서 1.5m 떨어져 있다.</b> 선이 그 둘을 잇는다. 확인: 다른 33프레임은 모두 데이터의 자리 그대로다. 이 기능이 틀린 박스를 드러내는 방식이다.');
+  doneD(R4, '연습 세트: 3D', 'D7_practice_moved_box_on_the_path',
+    '<b>같은 차의 3D 화면.</b> 멀리서 보면 주차된 차의 길은 작아서 잘 보이지 않는다(가까이 가거나 편집 화면에서 본다).');
+  doneD(R4, '빈 프레임이 있는 데이터', 'D8_gap_in_the_data',
+    '<b>버스가 6번 프레임에서 빠진 데이터(확인용으로 바꿔 끼운 것. 실려 있는 데이터에는 이런 물체가 없다).</b> 5번과 7번을 잇지 않는다: 선이 끊겨 있다(점 39개, 이은 선 38개). 없는 프레임의 자리를 지어내지 않는다.');
+  doneD(R4, '1024px 표본 검수', 'D9_1024_sample_check_note',
+    '<b>1024px, 표본 검수.</b> 가장 긴 안내 문구가 392px 화면 안에 있고 잘리지 않는다.');
+
+  // ---- page ----
+  const groupsEl = document.getElementById('groups');
+  const img = document.getElementById('img');
+  const say = document.getElementById('say');
+  let at = 0;
+  const groupNames = [...new Set(SCREENS.map((s) => s.g))];
+  const buttons = [];
+  for (const name of groupNames) {
+    const row = document.createElement('div'); row.className = 'group';
+    const label = document.createElement('span'); label.className = 'name'; label.textContent = name; row.appendChild(label);
+    SCREENS.forEach((s, i) => {
+      if (s.g !== name) return;
+      const b = document.createElement('button');
+      b.textContent = s.label; if (s.kind === 'mock') b.classList.add('mock'); if (s.kind === 'done') b.classList.add('done'); if (s.pick) b.classList.add('pick');
+      b.onclick = () => show(i);
+      row.appendChild(b); buttons[i] = b;
+    });
+    groupsEl.appendChild(row);
+  }
+  function show(i) {
+    at = (i + SCREENS.length) % SCREENS.length;
+    const s = SCREENS[at];
+    img.src = s.img;
+    const tag = s.kind === 'done' ? '<span class="tag done">만든 것 · 실제 앱</span>' : s.kind === 'now' ? '<span class="tag now">지금</span>' : s.pick ? '<span class="tag pick">시안 · 추천</span>' : '<span class="tag mock">시안</span>';
+    say.innerHTML = `${tag}<span style="color:#71717a">${s.g} · ${s.label}</span><br>${s.say}`;
+    buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === at)));
+    try { localStorage.setItem('trajectory-compare', String(at)); } catch (e) { /* a remembered tab is a convenience only */ }
+  }
+  // a click on the picture goes to the next picture of the SAME group (wrapping), so pictures flip in place
+  img.onclick = () => {
+    const g = SCREENS[at].g; const same = SCREENS.map((s, i) => (s.g === g ? i : -1)).filter((i) => i >= 0);
+    show(same[(same.indexOf(at) + 1) % same.length]);
+  };
+  document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+  let first = 1; try { const saved = Number(localStorage.getItem('trajectory-compare')); if (Number.isInteger(saved) && saved >= 0 && saved < SCREENS.length) first = saved; } catch (e) { /* start at the first mock */ }
+  show(first);
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# trajectory draw cost · soft · 2026-11-29T18:44:59.102Z
+FLOOR 1440×900: 41 draw calls · Frame 1/41 · 40 boxes
+RENDERER ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+FLOOR 1536×700: 42 draw calls · Frame 1/41 · 40 boxes
+
+## scene-0916 frame 1 · Frame 1/41 · 40 boxes · boxes in file 40
+objects with a trajectory (≥ 2 frames): whole scene 95 (2329 segments) · in this frame 40 (953 segments) · one object 40 segments
+round 1 | off                                                        | objects added   0 | draw calls  42 |  59.5 fps | JS     38 ms/s
+round 1 | one object · 1 line                                        | objects added   1 | draw calls  43 |  60.1 fps | JS   41.4 ms/s
+round 1 | objects of this frame · one line each                      | objects added  40 | draw calls  82 |  55.4 fps | JS   73.2 ms/s
+round 1 | objects of this frame · merged                             | objects added   1 | draw calls  43 |  49.6 fps | JS   65.6 ms/s
+round 1 | objects of this frame · merged, past/future as 2 groups    | objects added   1 | draw calls  44 |  55.4 fps | JS   46.4 ms/s
+round 1 | whole scene · one line each                                | objects added  95 | draw calls 120 |  53.7 fps | JS   98.7 ms/s
+round 1 | whole scene · merged                                       | objects added   1 | draw calls  43 |  53.7 fps | JS     48 ms/s
+round 2 | off                                                        | objects added   0 | draw calls  42 |  57.4 fps | JS   38.7 ms/s
+round 2 | one object · 1 line                                        | objects added   1 | draw calls  43 |  60.2 fps | JS   33.2 ms/s
+round 2 | objects of this frame · one line each                      | objects added  40 | draw calls  82 |  59.4 fps | JS   75.6 ms/s
+round 2 | objects of this frame · merged                             | objects added   1 | draw calls  43 |  55.9 fps | JS   42.1 ms/s
+round 2 | objects of this frame · merged, past/future as 2 groups    | objects added   1 | draw calls  44 |  58.6 fps | JS   37.3 ms/s
+round 2 | whole scene · one line each                                | objects added  95 | draw calls 120 |  56.3 fps | JS   84.5 ms/s
+round 2 | whole scene · merged                                       | objects added   1 | draw calls  43 |  53.2 fps | JS   36.2 ms/s
+after switching off: 42 draw calls · same canvas: true · page errors: 0
+
+## scene-0061 frame 20 · Frame 20/39 · 156 boxes · boxes in file 156
+objects with a trajectory (≥ 2 frames): whole scene 212 (4472 segments) · in this frame 155 (3937 segments) · one object 38 segments
+round 1 | off                                                        | objects added   0 | draw calls 158 |  52.1 fps | JS  141.8 ms/s
+round 1 | one object · 1 line                                        | objects added   1 | draw calls 159 |    50 fps | JS  356.1 ms/s
+round 1 | objects of this frame · one line each                      | objects added 155 | draw calls 313 |  41.8 fps | JS  261.5 ms/s
+round 1 | objects of this frame · merged                             | objects added   1 | draw calls 159 |  44.2 fps | JS  144.7 ms/s
+round 1 | objects of this frame · merged, past/future as 2 groups    | objects added   1 | draw calls 160 |  43.9 fps | JS  332.6 ms/s
+round 1 | whole scene · one line each                                | objects added 212 | draw calls 362 |  39.7 fps | JS    548 ms/s
+round 1 | whole scene · merged                                       | objects added   1 | draw calls 159 |  43.7 fps | JS  143.7 ms/s
+round 2 | off                                                        | objects added   0 | draw calls 158 |  50.3 fps | JS    156 ms/s
+round 2 | one object · 1 line                                        | objects added   1 | draw calls 159 |    50 fps | JS  170.8 ms/s
+round 2 | objects of this frame · one line each                      | objects added 155 | draw calls 313 |  42.5 fps | JS  436.7 ms/s
+round 2 | objects of this frame · merged                             | objects added   1 | draw calls 159 |  45.8 fps | JS  128.1 ms/s
+round 2 | objects of this frame · merged, past/future as 2 groups    | objects added   1 | draw calls 160 |  43.9 fps | JS  301.6 ms/s
+round 2 | whole scene · one line each                                | objects added 212 | draw calls 362 |  43.4 fps | JS  452.9 ms/s
+round 2 | whole scene · merged                                       | objects added   1 | draw calls 159 |  45.1 fps | JS    137 ms/s
+after switching off: 158 draw calls · same canvas: true · page errors: 0

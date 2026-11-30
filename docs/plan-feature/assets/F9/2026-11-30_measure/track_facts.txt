@@ -1,0 +1,40 @@
+Trajectory view, design phase — facts measured on the shipped data (2026-11-30, main b762565)
+How: a temporary Vitest file (src/lib/geometry/zz-traj-measure.test.ts, deleted after the run) read every
+scene's frames file through the app's own parser (parseNuScenes) and transforms (lib/geometry/transforms).
+
+Columns
+  dt            keyframe spacing from the raw timestamps (median / min / max, seconds)
+  objects       distinct object ids (instance tokens) in the scene
+  trackLen      frames per object (median / max); singles = objects that are in one frame only
+  gapTracks     objects that are missing from a frame between their first and last frame
+  segments      pairs of consecutive frames of the same object (what a path is made of)
+  ego path      how far the car drove (sum of steps) / net displacement / longest step between two frames
+  objExtent     objects (with >= 2 frames) whose position stays within 0.5 m of their first position in the
+                global frame over the whole scene / objects that get >= 2 m away from it
+  step          distance between consecutive frames of the same object, global frame (median / max)
+  zRange        how much an object's height (global z) varies along its track (median / max)
+  naiveErr      distance between "another frame's render coordinates drawn as they are" and "the same point
+                converted through the global frame into the MIDDLE frame's coordinates" (median / max)
+  roundTrip     render -> ego -> global -> ego -> render in the SAME (middle) frame, max over its boxes
+  build         time to build every object's track of the scene and convert it into the middle frame
+                (median of 15 runs, Node); convertOnly = the conversion alone
+
+scene-0061 | frames 39 | dt med 0.500s min 0.400 max 0.600 | boxes 4699 | objects 227 | maxPerFrame 156 | trackLen med 21 max 39 singles 15 | gapTracks 0 | segments 4472 (bridged 4472) | ego path 91.6m net 77.1m maxStep 4.81m | objExtent<0.5m 155 >=2m 47 of 212 | step med 0.009 max 6.21m | zRange med 0.46 max 1.37m | naiveErr med 26.4 max 94.1m | roundTrip 1.8e-15 | build 1.58ms convertOnly 0.49ms
+scene-0103 | frames 40 | dt med 0.500s min 0.399 max 0.600 | boxes 2090 | objects 123 | maxPerFrame 65 | trackLen med 17 max 40 singles 8 | gapTracks 0 | segments 1967 (bridged 1967) | ego path 117.9m net 117.7m maxStep 4.74m | objExtent<0.5m 61 >=2m 42 of 115 | step med 0.100 max 6.05m | zRange med 0.40 max 2.55m | naiveErr med 17.4 max 69.8m | roundTrip 4.4e-16 | build 0.48ms convertOnly 0.15ms
+scene-0553 | frames 41 | dt med 0.500s min 0.400 max 0.550 | boxes 1991 | objects 57 | maxPerFrame 53 | trackLen med 41 max 41 singles 0 | gapTracks 0 | segments 1934 (bridged 1934) | ego path 0.0m net 0.0m maxStep 0.00m | objExtent<0.5m 30 >=2m 26 of 57 | step med 0.002 max 6.56m | zRange med 0.03 max 3.78m | naiveErr med 0.0 max 0.1m | roundTrip 8.9e-16 | build 0.44ms convertOnly 0.15ms
+scene-0655 | frames 41 | dt med 0.500s min 0.400 max 0.550 | boxes 2373 | objects 140 | maxPerFrame 76 | trackLen med 14 max 41 singles 0 | gapTracks 0 | segments 2233 (bridged 2233) | ego path 162.9m net 162.9m maxStep 4.79m | objExtent<0.5m 114 >=2m 10 of 140 | step med 0.016 max 7.22m | zRange med 0.30 max 1.04m | naiveErr med 37.3 max 82.2m | roundTrip 2.2e-16 | build 0.47ms convertOnly 0.13ms
+scene-0757 | frames 41 | dt med 0.500s min 0.399 max 0.501 | boxes 604 | objects 29 | maxPerFrame 18 | trackLen med 14 max 41 singles 0 | gapTracks 0 | segments 575 (bridged 575) | ego path 27.5m net 27.4m maxStep 2.56m | objExtent<0.5m 10 >=2m 19 of 29 | step med 0.034 max 5.09m | zRange med 0.62 max 1.48m | naiveErr med 0.0 max 33.1m | roundTrip 4.4e-16 | build 0.09ms convertOnly 0.07ms
+scene-0796 | frames 40 | dt med 0.500s min 0.497 max 0.600 | boxes 716 | objects 51 | maxPerFrame 28 | trackLen med 12 max 40 singles 5 | gapTracks 0 | segments 665 (bridged 665) | ego path 237.0m net 236.9m maxStep 7.65m | objExtent<0.5m 9 >=2m 35 of 46 | step med 2.564 max 10.22m | zRange med 1.30 max 4.49m | naiveErr med 58.2 max 123.7m | roundTrip 8.9e-16 | build 0.11ms convertOnly 0.05ms
+scene-0916 | frames 41 | dt med 0.500s min 0.400 max 0.501 | boxes 2424 | objects 95 | maxPerFrame 74 | trackLen med 26 max 41 singles 0 | gapTracks 0 | segments 2329 (bridged 2329) | ego path 93.5m net 65.5m maxStep 3.05m | objExtent<0.5m 53 >=2m 11 of 95 | step med 0.023 max 4.87m | zRange med 0.97 max 2.45m | naiveErr med 25.1 max 96.0m | roundTrip 8.9e-16 | build 0.46ms convertOnly 0.20ms
+scene-1077 | frames 41 | dt med 0.500s min 0.450 max 0.550 | boxes 909 | objects 72 | maxPerFrame 31 | trackLen med 12 max 41 singles 1 | gapTracks 0 | segments 837 (bridged 837) | ego path 251.7m net 250.2m maxStep 8.09m | objExtent<0.5m 14 >=2m 54 of 71 | step med 4.398 max 15.59m | zRange med 0.60 max 4.14m | naiveErr med 71.8 max 146.2m | roundTrip 8.9e-16 | build 0.22ms convertOnly 0.10ms
+scene-1094 | frames 40 | dt med 0.500s min 0.450 max 0.553 | boxes 1776 | objects 85 | maxPerFrame 65 | trackLen med 21 max 40 singles 1 | gapTracks 0 | segments 1691 (bridged 1691) | ego path 125.8m net 118.1m maxStep 6.35m | objExtent<0.5m 17 >=2m 59 of 84 | step med 0.527 max 6.24m | zRange med 0.96 max 3.80m | naiveErr med 34.1 max 98.2m | roundTrip 4.4e-16 | build 0.41ms convertOnly 0.18ms
+scene-1100 | frames 40 | dt med 0.500s min 0.450 max 0.550 | boxes 956 | objects 32 | maxPerFrame 26 | trackLen med 36 max 40 singles 0 | gapTracks 0 | segments 924 (bridged 924) | ego path 1.1m net 1.0m maxStep 0.32m | objExtent<0.5m 3 >=2m 22 of 32 | step med 0.367 max 8.49m | zRange med 0.56 max 6.44m | naiveErr med 0.8 max 13.8m | roundTrip 1.1e-13 | build 0.17ms convertOnly 0.10ms
+
+ALL frames have egoPose: true · total boxes 18538 · total objects 911
+
+Per-frame steps of three objects of scene-0916 (metres in the global frame; in brackets the LiDAR points nuScenes counted in the box)
+48a9d2 13:0.00(0) 14:0.08(0) 15:0.08(0) 16:0.08(0) 17:0.08(0) 18:0.08(0) 19:0.08(0) 20:0.08(0) 21:0.08(0) 22:0.08(0) 23:0.08(0) 24:0.08(0) 25:0.09(3) 26:0.00(0) 27:0.00(0) 28:0.00(0) 29:0.00(0) 30:0.00(0) 31:0.00(0) 32:0.00(0) 33:0.00(0) 34:0.00(20) 35:0.24(0) 36:0.24(0) 37:0.84(0) 38:0.84(1) 39:2.26(1) 40:0.94(1) 41:1.16(3)
+41b3e6 7:0.00(0) 8:0.17(0) 9:0.35(0) 10:0.02(0) 11:0.02(0) 12:0.02(0) 13:0.02(0) 14:0.02(0) 15:0.02(0) 16:0.02(0) 17:0.02(0) 18:0.02(0) 19:0.02(0) 20:0.02(0) 21:0.02(0) 22:0.02(0) 23:0.02(0) 24:0.02(0) 25:0.02(0) 26:0.02(0) 27:0.02(0) 28:0.02(0) 29:0.02(0) 30:0.02(0) 31:0.02(0) 32:0.02(3) 33:0.17(0) 34:0.17(5) 35:0.17(8) 36:0.31(0) 37:0.31(12) 38:0.23(9) 39:0.23(4) 40:0.09(9) 41:0.26(7)
+8a26f7 1:0.00(236) 2:2.68(287) 3:2.68(329) 4:2.03(396) 5:2.53(474) 6:2.53(494) 7:2.41(525) 8:2.41(515) 9:2.41(437) 10:2.47(455) 11:2.47(428) 12:2.61(340) 13:2.17(344) 14:2.17(320) 15:2.17(293) 16:1.89(304) 17:1.89(317) 18:1.89(330) 19:1.52(279) 20:1.52(287) 21:1.52(287) 22:0.74(229) 23:0.74(224) 24:0.74(185) 25:0.04(137) 26:0.04(152) 27:0.02(82) 28:0.02(80) 29:0.02(52) 30:0.02(48) 31:0.02(52) 32:0.02(38) 33:0.02(42) 34:0.02(36) 35:0.02(35) 36:0.02(4) 37:0.02(21) 38:0.02(24) 39:0.02(22) 40:0.02(19) 41:0.02(25)
+
+Not verified: whether any of these boxes is WRONG. The numbers say where the positions change; a photo has to say why.
