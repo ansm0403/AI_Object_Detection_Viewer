@@ -59,6 +59,9 @@ type Viewer3DProps = {
   // and selectable through the same `onSelect`. Absent → the scene is exactly
   // what it is without them.
   modelBoxes?: readonly ModelBoxView[];
+  // (F10) The model box drawn as selected, when it is not `selectedId` itself
+  // (the box that found the selected label).
+  selectedModelBoxId?: string | null;
   // (F7) What the camera framing belongs to — the scene's name. While it stays
   // the same the framing is frozen (frame switches and playback do not move the
   // camera). When it changes, the camera is fitted again to the frame shown at
@@ -85,6 +88,7 @@ export function Viewer3D({
   path,
   pathLegend,
   modelBoxes,
+  selectedModelBoxId,
   framingKey,
 }: Viewer3DProps) {
   // Bumped by the "Reset view" button; the scene puts the camera back when it
@@ -183,6 +187,7 @@ export function Viewer3D({
           boxColors={boxColors}
           path={path}
           modelBoxes={modelBoxes}
+          selectedModelBoxId={selectedModelBoxId}
         />
       </Canvas>
       {label && <ViewerLabel>{label}</ViewerLabel>}

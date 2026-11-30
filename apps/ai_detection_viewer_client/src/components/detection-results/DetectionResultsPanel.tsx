@@ -1,7 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { describeRow, type CountSummary, type ErrorName, type Scores } from '@/lib/detection3d';
+import { OUTCOME_COLOR, OUTCOME_LABEL, formatPercent } from '@/lib/evaluation';
 import {
+  NUSCENES_COMBINED_SCORE,
+  NUSCENES_ERROR_NAMES,
   RESULT_KEPT,
   SYNTHETIC_RESULT,
   describeInputs,
@@ -10,108 +14,90 @@ import {
   formatFileSize,
   formatReadTime,
 } from '@/lib/nuscenes/results';
+import { getClassColor } from '@/lib/ui/class-colors';
 import { classLabel } from '@/lib/ui/class-label';
+import { OutcomeIcon } from '@/components/evaluation';
 import { PANEL_CLASS, PanelHeader, SECTION_TITLE_CLASS } from '@/components/workspace';
+import type { DetectionScoring } from './useDetectionScoring';
 import type { LoadedResults } from './useDetectionResults';
-import type { FrameModelBox } from './useFrameModelBoxes';
 
 type Props = {
   loaded: LoadedResults;
+  scoring: DetectionScoring;
   /** 1-based position of the frame on screen. */
   frameIndex: number;
-  /** Model boxes of this frame that pass the filters / that the file has (`null` = frame not in the file). */
-  shownInFrame: number;
-  inFileForFrame: number | null;
-  minScore: number;
-  /** The selected model box, when the selection is one. */
-  selected: FrameModelBox | null;
-  /** The selected LABEL (a solid box), when the selection is one of those instead. */
-  selectedLabel: { class: string; distance: number } | null;
   currentScene?: string | null;
   onOpenScene?: (scene: string) => void;
+  /** A class filter is on: the scores say they are not narrowed by it. */
+  classFilterOn?: boolean;
 };
 
 const number = (n: number) => n.toLocaleString('en-US');
+/** A score between 0 and 1 the way the benchmark prints it: three decimals. */
+const score3 = (value: number | null) => (value === null || Number.isNaN(value) ? '—' : value.toFixed(3));
 
 /**
- * (F10) The details panel while uploaded 3D results are on screen: what is
- * selected, and WHAT THE FILE IS — how much of it was used, skipped and left
- * out. The numbers are counts of the file's contents. None of them says how
- * good the boxes are: they are drawn next to the labels, not compared with
- * them here.
+ * (F10 step B) The details panel while uploaded 3D results are on screen: the
+ * selected result and why it is what it is, then the numbers — this scene,
+ * this frame, per class, per scene — and what the file holds.
+ *
+ * Pure presentation: every number arrives computed (`useDetectionScoring` →
+ * `lib/detection3d`). Next to the numbers there is always WHAT was compared
+ * with what, by which rule (Immutable Rule #6): the file's name, the minimum
+ * score, the match distance, how many frames. They are counts and means of one
+ * file against this app's labels — the panel never calls them a model's quality.
  */
-export function DetectionResultsPanel({
-  loaded,
-  frameIndex,
-  shownInFrame,
-  inFileForFrame,
-  minScore,
-  selected,
-  selectedLabel,
-  currentScene,
-  onOpenScene,
-}: Props) {
+export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScene, onOpenScene, classFilterOn = false }: Props) {
   const { summary } = loaded;
+  const { rules, threshold, minScore, selectedRow } = scoring;
   const inputs = describeInputs(summary.inputs);
   const leftOut = describeLeftOut(summary);
 
   let headline: ReactNode;
   let detail: string;
-  if (selected) {
-    const { box } = selected;
-    const [w, l, h] = box.size;
-    const speed = box.velocity ? Math.hypot(box.velocity[0], box.velocity[1]) : null;
+  if (selectedRow) {
     headline = (
       <>
-        <span className="font-semibold text-sky-300">Model box</span>
+        <OutcomeIcon kind={selectedRow.kind} />
+        <span className="font-semibold" style={{ color: OUTCOME_COLOR[selectedRow.kind] }}>
+          {OUTCOME_LABEL[selectedRow.kind]}
+        </span>
         <span className="text-zinc-200">
-          {box.class} · score {box.score.toFixed(2)} · {selected.distance.toFixed(1)} m
+          {selectedRow.labelId === null ? 'model box: ' : ''}
+          {classLabel(selectedRow.class)} · {Math.round(selectedRow.distance)} m
+          {selectedRow.score !== null ? ` · score ${selectedRow.score.toFixed(2)}` : ''}
         </span>
       </>
     );
-    detail = [
-      `${l.toFixed(2)} × ${w.toFixed(2)} × ${h.toFixed(2)} m (length × width × height)`,
-      speed === null ? 'no velocity in the file' : `velocity ${speed.toFixed(1)} m/s`,
-      box.attribute ?? 'no attribute',
-    ].join(' · ');
-  } else if (selectedLabel) {
-    headline = (
-      <>
-        <span className="font-semibold text-zinc-300">Label</span>
-        <span className="text-zinc-200">
-          {classLabel(selectedLabel.class)} · {selectedLabel.distance.toFixed(1)} m
-        </span>
-      </>
-    );
-    detail = 'A label of the dataset (a solid box). The model’s boxes are the dashed ones.';
+    detail = describeRow(selectedRow, rules, threshold, minScore);
   } else {
-    headline = <span className="text-zinc-500">No box selected</span>;
-    detail = 'Select a row, or a dashed box in the 3D view, to see what the file says about it.';
+    headline = <span className="text-zinc-500">No result selected</span>;
+    detail = 'Select a row, or a box in the 3D view, to see why it was scored that way.';
   }
 
   return (
     <aside className={`flex flex-col h-full ${PANEL_CLASS}`}>
-      <PanelHeader title="3D results">
+      <PanelHeader title="Evaluation">
         <span className="text-[11px] text-zinc-500 tabular-nums truncate">
-          Frame {frameIndex} ·{' '}
-          {inFileForFrame === null ? 'not in the file' : `${shownInFrame} of ${inFileForFrame} boxes`}
+          {scoring.scene ? `${scoring.scene.counts.frames} frames · 3D boxes` : 'this scene is not in the file'}
         </span>
       </PanelHeader>
 
       <div className="shrink-0 px-3 py-1.5 border-b border-zinc-800 bg-zinc-950/40">
         <div
-          data-part="selected-model-box"
+          data-part="selected-result-3d"
           className="flex items-center gap-1.5 h-4 text-xs leading-4 tabular-nums whitespace-nowrap overflow-hidden"
         >
           {headline}
         </div>
-        <p className="mt-0.5 h-8 overflow-hidden text-[11px] leading-4 text-zinc-400 tabular-nums" title={detail}>
+        <p data-part="selected-detail-3d" className="mt-0.5 h-12 overflow-hidden text-[11px] leading-4 text-zinc-400 tabular-nums" title={detail}>
           {detail}
         </p>
       </div>
 
       <p
         aria-label="Conditions"
+        title="What every number below was computed from: this file, compared with this app's labels by the nuScenes detection benchmark's rules. The counts use the minimum score and the match distance; AP, mAP, the errors and NDS use every score in the file and all four distances."
         className="shrink-0 px-3 py-1.5 border-b border-zinc-800 text-[11px] leading-4 text-zinc-400 tabular-nums"
       >
         <span className="break-all font-mono text-zinc-300">{loaded.fileName}</span>
@@ -124,20 +110,77 @@ export function DetectionResultsPanel({
           </span>
         )}{' '}
         · <span className="text-zinc-200">3D boxes</span> ·{' '}
-        <span className="whitespace-nowrap">score ≥ {minScore.toFixed(2)}</span>
+        <span className="whitespace-nowrap">score ≥ {minScore.toFixed(2)}</span> ·{' '}
+        <span className="whitespace-nowrap">centre &lt; {threshold} m</span>
       </p>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <section className="px-3 py-2">
-          {/* Step A of F10 draws the boxes; scoring them against the labels is
-              the next step. Until then the panel says so in plain words. */}
-          <p data-part="not-scored" className="text-[11px] leading-4 text-zinc-400">
-            Dashed boxes are drawn where the file puts them, next to the labels (solid). They are{' '}
-            <span className="text-zinc-200">not compared with the labels</span> here: this screen shows no score.
-            {summary.synthetic && (
-              <span className="text-amber-300"> This file is synthetic — made from the labels, not a model’s output.</span>
-            )}
+        {summary.synthetic && (
+          <p data-part="synthetic-note" className="px-3 pt-2 text-[11px] leading-4 text-amber-300">
+            This file is synthetic — made from the labels, not a model’s output. Its numbers say nothing about any detector.
           </p>
+        )}
+        {scoring.scene ? (
+          <SceneScores name={currentScene ?? 'this scene'} counts={scoring.scene.counts} scores={scoring.scene.scores} classFilterOn={classFilterOn} threshold={threshold} />
+        ) : (
+          <p className="px-3 py-2 text-xs text-zinc-500">
+            The file has no entry for any frame of this scene: nothing was compared here.
+          </p>
+        )}
+        <FrameLine scoring={scoring} frameIndex={frameIndex} />
+        {scoring.scene && <ClassTable scores={scoring.scene.scores} threshold={rules.errorThreshold} />}
+
+        <section className="px-3 py-2 border-t border-zinc-800">
+          <div className="flex items-baseline justify-between gap-2 mb-1">
+            <h3 className={SECTION_TITLE_CLASS}>Scenes in this file</h3>
+            <span className="text-[11px] text-zinc-600 tabular-nums">recall · labels found</span>
+          </div>
+          <p className="text-xs tabular-nums text-zinc-300" data-part="file-scores">
+            Precision <span className="font-semibold text-zinc-100">{formatPercent(scoring.file.counts.precision)}</span>
+            <span className="mx-1.5 text-zinc-700">·</span>
+            Recall <span className="font-semibold text-zinc-100">{formatPercent(scoring.file.counts.recall)}</span>
+            <span className="mx-1.5 text-zinc-700">·</span>
+            mAP <span className="font-semibold text-zinc-100">{score3(scoring.file.scores.meanAp)}</span>
+            <span className="mx-1.5 text-zinc-700">·</span>
+            {NUSCENES_COMBINED_SCORE} <span className="font-semibold text-zinc-100">{score3(scoring.file.scores.combined)}</span>
+            <span className="ml-2 text-[11px] text-zinc-500">{number(scoring.file.counts.frames)} frames</span>
+          </p>
+          <ul className="mt-1.5 space-y-0.5" aria-label="Scenes in this file">
+            {scoring.scenes.map((scene) => {
+              const current = scene.scene === currentScene;
+              const counts = scene.counts;
+              return (
+                <li key={scene.scene}>
+                  <button
+                    type="button"
+                    disabled={!onOpenScene || current}
+                    onClick={() => onOpenScene?.(scene.scene)}
+                    title={
+                      counts
+                        ? `Open ${scene.scene}: ${number(counts.found)} of ${number(counts.labels)} scored labels found in ${counts.frames} frames, ${number(counts.falseAlarm)} false alarms`
+                        : `Open ${scene.scene}: the file has no entry for any of its frames`
+                    }
+                    className={`w-full flex items-center gap-2 rounded px-1 text-left text-[11px] leading-5 tabular-nums enabled:hover:bg-zinc-800/60 ${current ? 'bg-zinc-800/40' : ''}`}
+                  >
+                    <span className={`w-[5.2rem] shrink-0 ${counts ? 'text-zinc-200' : 'text-zinc-600'}`}>{scene.scene}</span>
+                    {counts ? (
+                      <>
+                        <span className="flex-1 h-1.5 rounded bg-zinc-800 overflow-hidden">
+                          <span className="block h-full rounded bg-sky-400" style={{ width: `${(counts.recall ?? 0) * 100}%` }} />
+                        </span>
+                        <span className="w-9 shrink-0 text-right text-zinc-100">{formatPercent(counts.recall)}</span>
+                        <span className="w-[4.6rem] shrink-0 text-right text-zinc-500">
+                          {number(counts.found)}/{number(counts.labels)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="flex-1 text-right text-zinc-600">not in the file</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         <section className="px-3 py-2 border-t border-zinc-800">
@@ -150,23 +193,10 @@ export function DetectionResultsPanel({
           <dl className="grid grid-cols-[auto_auto_1fr] gap-x-3 gap-y-0.5 text-[11px] leading-4 tabular-nums">
             <Row term="Frames in the file" value={number(summary.framesInFile)} />
             <Row term="Used" value={number(summary.framesUsed)} note="frames of this app" tone="strong" />
-            <Row
-              term="Skipped"
-              value={number(summary.framesSkipped)}
-              note="frames of scenes this app does not hold"
-            />
-            <Row
-              term="Not covered"
-              value={number(summary.framesNotCovered)}
-              note="frames of this app the file has no entry for"
-            />
+            <Row term="Skipped" value={number(summary.framesSkipped)} note="frames of scenes this app does not hold" />
+            <Row term="Not covered" value={number(summary.framesNotCovered)} note="frames of this app the file has no entry for" />
             {summary.framesUnreadable > 0 && (
-              <Row
-                term="Unreadable"
-                value={number(summary.framesUnreadable)}
-                note="frames of this app whose entry is not a list of boxes"
-                tone="warn"
-              />
+              <Row term="Unreadable" value={number(summary.framesUnreadable)} note="frames of this app whose entry is not a list of boxes" tone="warn" />
             )}
             <Row
               term="Boxes read"
@@ -182,64 +212,159 @@ export function DetectionResultsPanel({
             server.
           </p>
         </section>
-
-        <section className="px-3 py-2 border-t border-zinc-800">
-          <div className="flex items-baseline justify-between gap-2 mb-1">
-            <h3 className={SECTION_TITLE_CLASS}>Scenes in this file</h3>
-            <span className="text-[11px] text-zinc-600 tabular-nums">frames · boxes</span>
-          </div>
-          <ul className="space-y-0.5" aria-label="Scenes in this file">
-            {summary.scenes.map((scene) => {
-              const covered = scene.framesUsed > 0;
-              const current = scene.scene === currentScene;
-              return (
-                <li key={scene.scene}>
-                  <button
-                    type="button"
-                    disabled={!onOpenScene || current}
-                    onClick={() => onOpenScene?.(scene.scene)}
-                    title={
-                      covered
-                        ? `Open ${scene.scene}: the file covers ${scene.framesUsed} of its ${scene.frames} frames`
-                        : `Open ${scene.scene}: the file has no entry for any of its frames`
-                    }
-                    className={`w-full flex items-center gap-2 rounded px-1 text-left text-[11px] leading-5 tabular-nums enabled:hover:bg-zinc-800/60 ${current ? 'bg-zinc-800/40' : ''}`}
-                  >
-                    <span className={`w-[5.2rem] shrink-0 ${covered ? 'text-zinc-200' : 'text-zinc-600'}`}>
-                      {scene.scene}
-                    </span>
-                    {covered ? (
-                      <>
-                        <span className="w-12 shrink-0 text-right text-zinc-300">
-                          {scene.framesUsed}/{scene.frames}
-                        </span>
-                        <span className="flex-1 text-right text-zinc-500">{number(scene.boxes)}</span>
-                      </>
-                    ) : (
-                      <span className="flex-1 text-right text-zinc-600">not in the file</span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
       </div>
     </aside>
   );
 }
 
-function Row({
-  term,
-  value,
-  note,
-  tone,
+/** Precision, recall, mAP and the combined score of the scene on screen. */
+function SceneScores({
+  name,
+  counts,
+  scores,
+  classFilterOn,
+  threshold,
 }: {
-  term: string;
-  value: string;
-  note?: string;
-  tone?: 'strong' | 'warn';
+  name: string;
+  counts: CountSummary;
+  scores: Scores;
+  classFilterOn: boolean;
+  threshold: number;
 }) {
+  const unlabelled = scores.classes.filter((c) => c.labels === 0).map((c) => c.class);
+  return (
+    <section className="px-3 pt-2 pb-1.5" data-part="scene-scores">
+      <p className="mb-0.5 text-[11px] text-zinc-500">
+        This scene <span className="text-zinc-300 tabular-nums">{name}</span>
+        <span data-part="score-scope" className={classFilterOn ? 'text-amber-300' : undefined}>
+          {' '}
+          · all classes{classFilterOn ? ' — not filtered' : ''}
+        </span>
+      </p>
+      <dl className="grid grid-cols-[auto_auto_1fr] items-baseline gap-x-3 gap-y-0.5">
+        <dt className={SECTION_TITLE_CLASS} title="Precision = found ÷ (found + false alarms): of the model boxes at or above the minimum score, how many matched a label">
+          Precision
+        </dt>
+        <dd className="text-base font-semibold text-zinc-100 tabular-nums text-right">{formatPercent(counts.precision)}</dd>
+        <dd className="min-w-0 text-[11px] leading-4 text-zinc-500 tabular-nums">
+          {counts.boxes > 0 ? `${number(counts.found)} of ${number(counts.boxes)} model boxes matched a label` : 'no model box at this score'}
+        </dd>
+        <dt className={SECTION_TITLE_CLASS} title="Recall = found ÷ (found + missed): of the scored labels, how many a model box matched">
+          Recall
+        </dt>
+        <dd className="text-base font-semibold text-zinc-100 tabular-nums text-right">{formatPercent(counts.recall)}</dd>
+        <dd className="min-w-0 text-[11px] leading-4 text-zinc-500 tabular-nums">
+          {number(counts.found)} of {number(counts.labels)} labels in {counts.frames} frames were found
+        </dd>
+        <dt
+          className={SECTION_TITLE_CLASS}
+          title={`mAP by the benchmark's rule: AP averaged over the four match distances, then over all ${scores.classes.length} classes. A class with no scored label here counts as 0. It uses every score in the file — the minimum score and the ${threshold} m choice do not move it.`}
+        >
+          mAP
+        </dt>
+        <dd className="text-base font-semibold text-zinc-100 tabular-nums text-right">{score3(scores.meanAp)}</dd>
+        <dd className="min-w-0 text-[11px] leading-4 text-zinc-500 tabular-nums" title={unlabelled.length > 0 ? `No scored label here: ${unlabelled.join(', ')} — each counts as 0 in mAP.` : undefined}>
+          {scores.labelledClasses < scores.classes.length
+            ? `${score3(scores.meanApLabelled)} over the ${scores.labelledClasses} classes labelled here`
+            : `all ${scores.classes.length} classes are labelled here`}
+        </dd>
+        <dt
+          className={SECTION_TITLE_CLASS}
+          title={`${NUSCENES_COMBINED_SCORE} = (5 × mAP + the five error scores) ÷ 10, where an error score is 1 − error, not below 0. The benchmark's combined score.`}
+        >
+          {NUSCENES_COMBINED_SCORE}
+        </dt>
+        <dd className="text-base font-semibold text-zinc-100 tabular-nums text-right">{score3(scores.combined)}</dd>
+        <dd className="min-w-0 text-[11px] leading-4 text-zinc-500 tabular-nums" data-part="error-means">
+          {scores.classes.length > 0 &&
+            (Object.keys(NUSCENES_ERROR_NAMES) as ErrorName[])
+              .map((name) => `${NUSCENES_ERROR_NAMES[name].short} ${score3(scores.errors[name])}`)
+              .join(' · ')}
+        </dd>
+      </dl>
+    </section>
+  );
+}
+
+/** The frame on screen: its four counts. */
+function FrameLine({ scoring, frameIndex }: { scoring: DetectionScoring; frameIndex: number }) {
+  const frame = scoring.frame;
+  return (
+    <section className="px-3 py-1.5 border-t border-zinc-800" data-part="frame-counts">
+      {frame ? (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-400 tabular-nums">
+          <span className="text-zinc-300">Frame {frameIndex}</span>
+          {(
+            [
+              ['missed', frame.counts.missed],
+              ['false-alarm', frame.counts.falseAlarm],
+              ['found', frame.counts.found],
+              ['not-scored', frame.labelsNotScored + frame.boxesNotScored],
+            ] as const
+          ).map(([kind, count]) => (
+            <span key={kind} className="inline-flex items-center gap-1" title={OUTCOME_LABEL[kind]}>
+              <OutcomeIcon kind={kind} size={12} />
+              <span className="text-zinc-200">{count}</span>
+            </span>
+          ))}
+        </p>
+      ) : (
+        <p className="text-xs text-zinc-500">Frame {frameIndex} · not in the file</p>
+      )}
+    </section>
+  );
+}
+
+/** AP and the errors per class, with the label count next to every number. */
+function ClassTable({ scores, threshold }: { scores: Scores; threshold: number }) {
+  const error = (value: number, digits = 2) => (Number.isNaN(value) ? '—' : value.toFixed(digits));
+  const unlabelled = scores.classes.filter((c) => c.labels === 0);
+  return (
+    <section className="px-3 py-2 border-t border-zinc-800" data-part="class-table">
+      <div className="flex items-baseline justify-between gap-2 mb-1">
+        <h3 className={SECTION_TITLE_CLASS}>AP by class</h3>
+        <span className="text-[11px] text-zinc-600" title={`AP: mean over the four match distances. Centre error (ATE), size error (ASE) and heading error (AOE) are measured on the pairs matched within ${threshold} m. Labels: scored labels of the class in this scene.`}>
+          AP · centre · size · heading · labels
+        </span>
+      </div>
+      <ul className="space-y-0.5">
+        {scores.classes
+          .filter((c) => c.labels > 0)
+          .map((c) => (
+            <li key={c.class} data-class={c.class} className="flex items-center gap-2 text-xs tabular-nums">
+              <span title={c.class} className="w-[5.2rem] shrink-0 truncate text-zinc-300">
+                {c.class}
+              </span>
+              <span className="flex-1 h-1.5 rounded bg-zinc-800 overflow-hidden">
+                <span className="block h-full rounded" style={{ width: `${c.meanAp * 100}%`, backgroundColor: getClassColor(c.class) }} />
+              </span>
+              <span className="w-9 shrink-0 text-right text-zinc-100">{c.meanAp.toFixed(3)}</span>
+              <span className="w-10 shrink-0 text-right text-[11px] text-zinc-400" title="Centre error (ATE), metres">
+                {error(c.errors.trans)} m
+              </span>
+              <span className="w-7 shrink-0 text-right text-[11px] text-zinc-500" title="Size error (ASE), 1 − IoU">
+                {error(c.errors.scale)}
+              </span>
+              <span className="w-7 shrink-0 text-right text-[11px] text-zinc-500" title="Heading error (AOE), radians">
+                {error(c.errors.orient)}
+              </span>
+              <span className="w-9 shrink-0 text-right text-[11px] text-zinc-500" title="Scored labels of this class in this scene">
+                {number(c.labels)}
+              </span>
+            </li>
+          ))}
+      </ul>
+      {unlabelled.length > 0 && (
+        <p className="mt-1 text-[11px] leading-4 text-zinc-500" data-part="unlabelled-classes">
+          No scored label in this scene: {unlabelled.map((c) => c.class).join(', ')}. The benchmark counts each as AP 0, which is
+          why mAP is below every bar above.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Row({ term, value, note, tone }: { term: string; value: string; note?: string; tone?: 'strong' | 'warn' }) {
   return (
     <>
       <dt className="text-zinc-400 whitespace-nowrap">{term}</dt>

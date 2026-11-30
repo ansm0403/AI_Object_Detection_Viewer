@@ -1,4 +1,4 @@
-import type { DetectionResults, ModelBox3D } from '@/lib/detection3d';
+import type { DetectionResults, ModelBox3D } from '@/lib/detection3d/types';
 import { DETECTION_CLASS_SET } from './classes';
 import { BOX_PROBLEMS, readResultBox, type BoxProblem } from './read-box';
 import { createResultScanner, type ScanOutput } from './scanner';

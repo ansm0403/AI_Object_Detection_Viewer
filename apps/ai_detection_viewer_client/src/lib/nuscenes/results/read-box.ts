@@ -1,4 +1,7 @@
-import { modelBoxId, type ModelBox3D } from '@/lib/detection3d';
+// By file, not through the folder's index: this module is in the Worker's chunk,
+// and the index also exports the whole scorer.
+import { modelBoxId } from '@/lib/detection3d/ids';
+import type { ModelBox3D } from '@/lib/detection3d/types';
 
 /**
  * (F10) One box of a nuScenes result file → the app's `ModelBox3D`, or the

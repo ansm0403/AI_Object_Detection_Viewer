@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ModelBox3D } from '@/lib/detection3d';
 import type { Frame } from '@/lib/types';
 import { parseNuScenes } from '../parser';
+import { frameWithModelBox } from './photo';
 import { placeModelBoxes } from './place';
 
 // A car pose that is neither at the origin nor axis-aligned: 30° of yaw.
@@ -91,5 +92,39 @@ describe('placeModelBoxes', () => {
     const { egoPose: _dropped, ...withoutPose } = frame();
     expect(placeModelBoxes([modelBox()], withoutPose as Frame)).toEqual([]);
     expect(placeModelBoxes([], frame())).toEqual([]);
+  });
+});
+
+describe('frameWithModelBox', () => {
+  it('adds the box to the photo under its own id, where the label it equals is', () => {
+    const f = frame();
+    const withBox = frameWithModelBox(f, modelBox());
+    const label2D = f.detections2D[0];
+    const added = withBox.detections2D.find((d) => d.id === 'det3d:frame-1:0');
+    expect(added?.bbox.x).toBeCloseTo(label2D.bbox.x, 9);
+    expect(added?.bbox.width).toBeCloseTo(label2D.bbox.width, 9);
+    expect(added?.corners).toHaveLength(8);
+    expect(added?.confidence).toBe(0.8);
+    // the top-level fields stay the default camera's view
+    expect(withBox.detections2D).toBe(withBox.cameras?.[0].detections2D);
+  });
+
+  it('does not touch the frame it was given, nor the labels in it', () => {
+    const f = frame();
+    const before = f.detections2D.length;
+    const withBox = frameWithModelBox(f, modelBox());
+    expect(f.detections2D).toHaveLength(before);
+    expect(withBox.detections2D).toHaveLength(before + 1);
+    expect(withBox.detections3D).toBe(f.detections3D);
+  });
+
+  it('adds nothing to a photo that does not see the box (behind the camera)', () => {
+    const behind: [number, number, number] = [
+      EGO.translation[0] - 20 * Math.cos(Math.PI / 6),
+      EGO.translation[1] - 20 * Math.sin(Math.PI / 6),
+      1,
+    ];
+    const f = frame();
+    expect(frameWithModelBox(f, modelBox({ center: behind })).detections2D).toHaveLength(f.detections2D.length);
   });
 });

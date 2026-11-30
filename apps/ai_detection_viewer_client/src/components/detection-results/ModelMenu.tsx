@@ -212,7 +212,7 @@ export function ModelMenu({
           )}
 
           <p className="px-2.5 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-            Model
+            Model to score
           </p>
           {uploaded && (
             <button

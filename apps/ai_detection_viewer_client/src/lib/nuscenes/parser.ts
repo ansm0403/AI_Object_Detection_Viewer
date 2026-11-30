@@ -170,6 +170,8 @@ function buildFrame(pf: unknown): Frame | null {
     // (F8) The frame the boxes above are expressed in, in global terms.
     egoPose: poseOf(egoPose),
     ...(isPose(lidarPose) ? { lidarEgoPose: poseOf(lidarPose as Pose) } : {}),
+    // (F10) A wrong-typed timestamp drops only this field (no label velocity then).
+    ...(Number.isFinite(pf.timestamp) ? { timestamp: pf.timestamp } : {}),
     ...(lidarRef ?{ pointCloudSource: { url: lidarRef.path, count: lidarRef.pointCount } } : {}),
     ...(typeof thumb === 'string' && thumb !== '' ? { thumbnailUrl: thumb } : {}),
   };

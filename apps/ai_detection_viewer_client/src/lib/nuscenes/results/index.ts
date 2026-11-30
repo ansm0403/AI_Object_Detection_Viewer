@@ -38,3 +38,6 @@ export {
 } from './describe';
 export { selectLabelIdsOfClasses } from './label-classes';
 export { knownFramesOf } from './known-frames';
+export { NUSCENES_COMBINED_SCORE, NUSCENES_DETECTION_RULES, NUSCENES_ERROR_NAMES } from './rules';
+export { labelVelocity, scoringFramesOf } from './scoring-input';
+export { frameWithModelBox } from './photo';

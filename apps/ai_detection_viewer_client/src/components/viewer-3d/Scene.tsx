@@ -46,6 +46,10 @@ type Props = {
   // (F10) A model's 3D boxes for this frame, drawn dashed over the labels as one
   // object. Absent or empty → nothing is added to the scene.
   modelBoxes?: readonly ModelBoxView[];
+  // (F10) The model box to draw as selected. A found label and the model box
+  // that found it are ONE result: selecting either highlights both, so the two
+  // ids are passed apart. Omitted → `selectedId`.
+  selectedModelBoxId?: string | null;
 };
 
 // Roughly the midpoint of MIN_Z..MAX_Z in bbox-estimator.ts. Both the camera
@@ -72,6 +76,7 @@ export function Scene({
   viewResetKey = 0,
   path,
   modelBoxes,
+  selectedModelBoxId,
 }: Props) {
   const visibleDetections3D = visibleIds
     ? frame.detections3D.filter((d) => visibleIds.has(d.id))
@@ -163,7 +168,7 @@ export function Scene({
       {modelBoxes && modelBoxes.length > 0 && (
         <ModelBoxes
           boxes={modelBoxes}
-          selectedId={selectedId}
+          selectedId={selectedModelBoxId === undefined ? selectedId : selectedModelBoxId}
           onSelect={(id) => onSelect?.(id)}
         />
       )}

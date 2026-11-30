@@ -45,6 +45,11 @@ export type Frame = {
   // and on sample files prepped before format 1.4 — callers fall back to
   // `egoPose` and say so.
   lidarEgoPose?: RigidPose;
+  // (F10) When the frame was captured, in microseconds (the dataset's own clock).
+  // Needed to turn "where a labelled object is in the frame before and after"
+  // into a speed — the benchmark's velocity error compares a model's velocity
+  // with exactly that. Absent on COCO frames; then no label has a velocity.
+  timestamp?: number;
 };
 
 // (F8) A position + orientation as the dataset writes it: translation in
