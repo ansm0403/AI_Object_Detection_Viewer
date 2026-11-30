@@ -1,6 +1,6 @@
 # Edge Case Log — F10: 3D detection results (upload, draw, score)
 
-> F10 is in progress. This file is written step by step; cases of a later step are added below.
+> F10 is done (steps 0, A, B, C; 2026-11-30). This file was written step by step: A, then B, then C.
 > See `post-mvp-checklist.md` → F10, `architecture.md` → "3D detection results (F10)", the design
 > doc `docs/plan-feature/F10_3d_detection_results.md` and `docs/plan-feature/assets/F10/`
 > (`compare.html`, `checks/`).
@@ -197,11 +197,99 @@ validation scenes, production build on :3100.
 - **A label's velocity at the first or last frame of a scene** uses the one neighbour it has; with
   none (an object seen once) it is unknown and its pair is left out of AVE — the devkit's rule.
 - Still open from step A: no confirm dialog, scores outside 0 … 1, more than 500 boxes in a frame.
+  (All three were closed in step C — below.)
+
+## Context (step C — the way in and its edges, 2026-11-30)
+
+Step C puts a question between reading a file and using it, turns the refusal into a dialog, marks
+the dataset split of the scenes, hands out the practice file, and settles the two limits step A
+left open (the user's decisions: a frame over 500 boxes is accepted and warned; scores outside
+0 … 1 are accepted, warned, and the slider follows the file).
+
+- Step check: `assets/F10/checks/c.js`, 84 items, production build on :3100. It makes its own
+  files in the system's temp folder: nine that must be refused (one per reason), a partly right
+  one, one over the box limit, one with scores outside 0 … 1, one that covers all ten scenes
+  (`make_all_scenes_file.py`: the repository's own practice-file maker run over every scene), one
+  with everything odd at once, and a 1.07 GB file (`make_big.js`).
+- Its first run: 72 passed, 3 failed — one a wrong expectation of the script, two an app problem
+  (Case 15). Three more problems were found by looking (Cases 16, 17) and two by probing (18, 19).
+  The script now checks each of them.
+
+## Case 15 — The slider followed the file; the threshold did not (found by the script)
+
+- **Found:** with a file scoring −0.10 … 3.46 the MIN SCORE slider ran −0.1 … 3.46, as decided.
+  Dragged to its low end it read `0.00`; to its high end, `1.00`. Boxes below 0 never came in.
+- **Cause:** the slider's range was widened in the component, but the value lives in the viewer
+  store, whose `setConfidenceThreshold` clamps to 0 … 1 (a store rule since the MVP).
+- **Fix:** the action takes optional `bounds`. Without them it clamps to 0 … 1 exactly as before;
+  the page passes the range of the file on screen. Bounds that are not a range (non-finite, low
+  above high) are not trusted — 0 … 1 is used. A value outside 0 … 1 cannot leak into another
+  screen: every change of mode or of model resets the threshold (it did already).
+- **Checked:** at the low end all 33 boxes of the frame are listed, 3 of them below 0; at 0.00
+  exactly those 3 are gone; at 3.46 the one box scoring that much is left (C-49 … C-51).
+
+## Case 16 — A name parted from its number, then a line that could not break (found by eye, then by measuring)
+
+- **First:** at 1024 px the totals line wrapped between "mAP" and "0.591". The check for cut text
+  was green — nothing was cut, it was only unreadable. Seen in the capture.
+- **The fix made it worse:** each name-and-number became one unbreakable piece — and with no
+  space between the pieces the whole line became unbreakable. It ran 30 px out of the 334 px
+  panel. The capture did not show it clearly (the last words were simply gone); reading the
+  pieces' rectangles did (`scrollWidth` 364 > `clientWidth` 334).
+- **Fix:** a real space between the pieces. `c.js` now checks both: no piece sits at two heights,
+  and nothing in the panel reaches past its right edge.
+- **A trap in the check itself:** "a piece that wraps has more than one client rectangle" is
+  wrong — an inline element has one rectangle per text run, so `NDS 0.644` had three on ONE line.
+  The test is whether the rectangles sit at more than one height.
+
+## Case 17 — An address broken in the middle of a word (found by eye)
+
+- The menu's line about public result files showed `nus` / `cenes.org/data/…` (`break-all`).
+  The address is now on a line of its own and never breaks. Also by eye: "1 of the 13,110 boxes
+  … were left out" → "was".
+
+## Case 18 — Tab walked out of the dialog (found with a probe)
+
+- **Found:** with the question open, Tab moved the focus to the page behind the backdrop —
+  `Explore`, `Review`, `Evaluate`, `Report`, the model chip. Enter would then have pressed one of
+  them under the open dialog (the dialog stops KEYDOWN from reaching the window's shortcuts, not a
+  button's own activation).
+- **Fix:** Tab and Shift+Tab move between the dialog's buttons only. (`ImportDialog`, which this
+  dialog was modelled on, has the same gap; not touched here — recorded below.)
+
+## Case 19 — The model menu off the left edge at 390 px (there since step A)
+
+- **Found with a probe:** in a phone-sized window the chip sits at the left, and the menu,
+  right-aligned to it, started at x = −249. Step A checked 1024 px as the narrowest width.
+- **Fix:** the menu's left edge is measured when it opens and kept inside the window; it closes on
+  a resize (as the scene list does).
+
+## Not fixed, recorded (step C)
+
+- **The real training result file (1.1 GB) was not downloaded.** Large files were checked with a
+  1.07 GB file made of five copies of the validation file; scenes of the training split with a
+  ten-scene file made from the labels.
+- **Only Chromium.** No other browser was tried (a Worker reading `File.stream()` is standard, but
+  it was not seen running elsewhere).
+- **The upload is gone after a reload** — step D (IndexedDB) was decided against. The dialog, the
+  menu and the panel say so.
+- **`ImportDialog` (Review's and the sample check's import) lets Tab leave it too.** Same gap as
+  Case 18, not part of this feature.
+- **A file whose scores are all outside 0 … 1** (raw network outputs, say 5 … 12) opens with MIN
+  SCORE at 0.30 in the store while the slider shows its low end: every box is counted, which is
+  what "0.30 or more" means for such a file. The resting value is not adapted to the file.
+  (Read from the code; such a file was not uploaded.)
+- **The warning about scores outside 0 … 1 names the MIN SCORE slider**, which only exists while
+  the file is on screen; in the dialog the sentence describes what will happen.
+- **Scores per split are computed only when a training scene is covered**; a file that covers
+  scenes whose split the data does not say gets the one total and a sentence saying so.
+- From step B, unchanged: the name tag at the view's edge, the photo's class colours, the panel
+  scrolling at 1536×700.
 
 <!-- KO (move to a localized file)
 # 엣지 케이스 기록 — F10: 3D 탐지 결과 (올리기, 그리기, 채점)
 
-> F10은 진행 중이다. 이 파일은 단계마다 쓴다. 뒤 단계의 사례는 아래에 더한다.
+> F10은 끝났다(단계 0, A, B, C. 2026-11-30). 이 파일은 단계마다 썼다: A, B, C의 순서다.
 
 ## 배경 (단계 A — 읽기와 보기, 2026-11-30)
 - 화면은 전부 **배포용 빌드**(3100번), 창 없는 Chromium(Playwright, 소프트웨어 렌더링), 스크립트 자신의 브라우저 저장소에서 확인했다.
@@ -321,5 +409,65 @@ NaN 위치는 그 박스 하나만 잃는다. 단위 테스트가 있다. Megvii
 - **MATCH WITHIN은 수만 바꾼다.** 오차는 늘 2m에서, AP는 네 거리 전부로 잰다(벤치마크가 그렇다). 조건 줄의 툴팁이 그렇게 말한다.
 - **장면의 첫 프레임이나 끝 프레임에서 라벨의 속도**는 있는 이웃 하나로 계산한다. 이웃이 없으면(한 번만 보인 물체) 모름이고 그 짝은 AVE에서
   빠진다. devkit의 규칙이다.
-- 단계 A에서 그대로 열려 있는 것: 확인 창 없음, 0 … 1 밖의 점수, 한 프레임에 박스 500개 초과.
+- 단계 A에서 그대로 열려 있는 것: 확인 창 없음, 0 … 1 밖의 점수, 한 프레임에 박스 500개 초과. (셋 다 단계 C에서 닫았다: 아래.)
+
+## 배경 (단계 C — 입구와 경계, 2026-11-30)
+
+단계 C는 파일을 읽는 것과 쓰는 것 사이에 질문을 두고, 거절을 창으로 바꾸고, 장면의 묶음을 표시하고, 연습용 파일을 건네고, 단계 A가 열어 둔
+경계 둘을 정한다(사용자의 결정: 500개를 넘는 프레임은 받고 경고한다 / 0 ~ 1 밖의 점수는 받고 경고하고 슬라이더가 파일을 따른다).
+
+- 단계 확인: `assets/F10/checks/c.js` 84항목, 배포용 빌드(3100번). 파일을 임시 폴더에 직접 만든다: 거절돼야 하는 것 아홉(이유마다 하나),
+  일부만 맞는 것, 박스 한도를 넘는 것, 점수가 0 ~ 1 밖인 것, 열 장면을 다 다루는 것(`make_all_scenes_file.py`: 저장소의 연습용 파일 만들기를
+  모든 장면에 돌린다), 이상한 것이 전부 든 것, 1.07GB 파일(`make_big.js`).
+- 첫 실행: 72 통과 / 3 실패. 하나는 스크립트의 틀린 기대, 둘은 앱 문제(Case 15). 눈으로 봐서 셋을 더 찾았고(Case 16, 17) 조사 스크립트로 둘을
+  더 찾았다(18, 19). 지금 스크립트는 그 하나하나를 본다.
+
+## Case 15 — 슬라이더는 파일을 따랐는데 기준값은 따르지 않았다 (스크립트가 찾음)
+
+- **찾은 것:** 점수가 −0.10 ~ 3.46인 파일에서 MIN SCORE 슬라이더는 정한 대로 −0.1 ~ 3.46으로 움직였다. 아래 끝으로 끌면 `0.00`, 위 끝으로
+  끌면 `1.00`이 찍혔다. 0 아래의 박스는 끝내 들어오지 않았다.
+- **원인:** 슬라이더의 범위는 컴포넌트에서 넓혔지만 값은 viewer store에 있고, 그 `setConfidenceThreshold`가 0 ~ 1로 자른다(MVP 때부터의 규칙).
+- **고침:** 그 함수가 선택 인자 `bounds`를 받는다. 주지 않으면 전과 똑같이 0 ~ 1로 자르고, 페이지가 화면의 파일의 범위를 건넨다. 범위가 아닌
+  값(유한하지 않음, 아래가 위보다 큼)은 믿지 않고 0 ~ 1을 쓴다. 0 ~ 1 밖의 값이 다른 화면으로 새지는 않는다: 모드나 모델이 바뀔 때마다 기준값을
+  다시 놓는다(전부터 그랬다).
+- **확인:** 아래 끝에서 그 프레임의 33개가 전부 나오고 3개가 0 아래다. 0.00에서는 딱 그 3개가 빠진다. 3.46에서는 그 점수의 박스 하나가 남는다.
+
+## Case 16 — 이름과 숫자가 갈라졌고, 고치자 줄이 끊기지 않게 됐다 (눈으로, 그다음 재서 찾음)
+
+- **먼저:** 1024px에서 합계 줄이 "mAP"와 "0.591" 사이에서 꺾였다. 잘린 글자 검사는 통과였다: 잘린 것은 없고 읽기 나쁠 뿐이었다. 캡처에서 봤다.
+- **고친 것이 더 나빴다:** 이름과 숫자를 끊기지 않는 한 조각으로 만들었는데, 조각 사이에 띄어쓰기가 없어 줄 전체가 끊기지 않게 됐다. 334px
+  패널 밖으로 30px 나갔다. 캡처로는 잘 보이지 않았고(마지막 낱말이 그냥 없었다) 조각들의 사각형을 읽어서 알았다(`scrollWidth` 364 > 334).
+- **고침:** 조각 사이에 진짜 띄어쓰기. `c.js`가 둘 다 본다: 두 높이에 걸친 조각이 없는가, 패널의 오른쪽 끝을 넘는 것이 없는가.
+- **검사 자체의 함정:** "꺾인 조각은 사각형이 둘 이상이다"는 틀렸다. 인라인 요소는 글자 토막마다 사각형이 하나라서 `NDS 0.644`는 **한 줄에서**
+  셋이었다. 사각형들의 높이가 둘 이상인지를 봐야 한다.
+
+## Case 17 — 낱말 중간에서 끊긴 주소 (눈으로 찾음)
+
+- 메뉴의 공개 결과 파일 안내가 `nus` / `cenes.org/data/…`로 끊겼다(`break-all`). 주소를 따로 한 줄에 두고 끊기지 않게 했다. 함께 눈으로 찾은
+  것: "1 of the 13,110 boxes … were left out" → "was".
+
+## Case 18 — Tab이 창 밖으로 걸어 나갔다 (조사 스크립트로 찾음)
+
+- **찾은 것:** 질문 창이 열린 채 Tab을 누르면 포커스가 창 뒤의 페이지로 갔다: `Explore`, `Review`, `Evaluate`, `Report`, 모델 칩. 그 상태의
+  Enter는 열린 창 아래에서 그 버튼을 눌렀을 것이다(창이 막는 것은 창문 단축키로 가는 keydown이지, 버튼 자신의 눌림이 아니다).
+- **고침:** Tab과 Shift+Tab이 창의 버튼 사이만 오간다. (본보기로 삼은 `ImportDialog`에도 같은 빈틈이 있다. 여기서는 건드리지 않았다: 아래.)
+
+## Case 19 — 390px에서 모델 메뉴가 왼쪽 밖으로 (단계 A부터 있던 것)
+
+- **조사 스크립트로 찾음:** 전화기 크기의 창에서는 칩이 왼쪽에 있는데 메뉴가 칩의 오른쪽에 맞춰 열려 x = −249에서 시작했다. 단계 A는 1024px를
+  가장 좁은 폭으로 확인했다.
+- **고침:** 메뉴의 왼쪽 끝을 열 때 재서 창 안에 둔다. 창 크기가 바뀌면 닫는다(장면 목록처럼).
+
+## 고치지 않고 적어 둔 것 (단계 C)
+
+- **실제 학습용 결과 파일(1.1GB)은 받지 않았다.** 큰 파일은 검증용 파일을 다섯 번 이어 붙인 1.07GB로, 학습용 묶음의 장면은 라벨에서 만든
+  열 장면짜리 파일로 확인했다.
+- **Chromium만.** 다른 브라우저는 보지 않았다(Worker에서 `File.stream()`을 읽는 것은 표준이지만 다른 곳에서 도는 것을 보지 않았다).
+- **올린 것은 새로 고치면 사라진다.** 단계 D(IndexedDB)는 하지 않기로 했다. 창, 메뉴, 패널이 그렇게 말한다.
+- **`ImportDialog`(Review와 표본 검수의 불러오기)도 Tab이 밖으로 나간다.** Case 18과 같은 빈틈이고 이 기능의 일이 아니다.
+- **점수가 전부 0 ~ 1 밖인 파일**(가공하지 않은 출력, 예: 5 ~ 12)은 store의 MIN SCORE가 0.30인 채로 열리고 슬라이더는 아래 끝을 보인다. 모든
+  박스가 세어진다(그런 파일에서 "0.30 이상"의 뜻 그대로다). 쉬는 값을 파일에 맞추지는 않는다. (코드에서 읽은 것이다. 그런 파일을 올려 보지는 않았다.)
+- **0 ~ 1 밖 점수의 경고가 MIN SCORE 슬라이더를 말한다.** 슬라이더는 그 파일이 화면에 있을 때만 있다. 창에서는 그 문장이 "이렇게 된다"는 뜻이다.
+- **묶음별 점수는 학습용 장면이 들어 있을 때만 계산한다.** 데이터가 묶음을 말하지 않는 장면을 다루는 파일은 합계 한 줄과 그렇다는 문장을 받는다.
+- 단계 B에서 그대로: 화면 가장자리의 이름표, 사진의 클래스 색, 1536×700에서 패널 스크롤.
 -->

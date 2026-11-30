@@ -1359,6 +1359,63 @@ worker the `File` (a handle — not the 214 MB), the worker posts back the 13,27
 13,279개를 돌려준다.
 -->
 
+## 3D Detection-Result Terms — the way in (2026-11-30 — F10 step C)
+
+**Box limit per frame (`max_boxes_per_sample`, 500)** — The most boxes the nuScenes detection
+benchmark lets one frame of a result file hold (the value is in the devkit's configuration; its
+loader refuses a file with even one frame over it — both read in the code). WHY 500 was not looked
+up; my understanding, not confirmed from the benchmark's own text: it bounds how many guesses a
+submission can pour into one frame, since average precision rewards ranking the right answers
+high and ten thousand low-score guesses cost a model little. This app reads such a file anyway and says so next to every number:
+`2 frames of the file hold more than 500 boxes (the most: 733)`. Like a marker who takes an answer
+sheet with too many answers written in one box, marks it, and notes on the cover that the exam
+board would have sent it back.
+
+**Score range (0 … 1) and a score outside it** — A detector's score says how sure it is. The
+result format documents it as a number from 0 to 1, but nothing forces a detector to write it that
+way: some write the raw number that comes out of the network (a *logit*, which can be −5 or 12)
+and never squeeze it into 0 … 1. Scoring only needs the ORDER of the scores (which box the model
+is surer about), so such a file can still be matched and scored. What breaks is a control that
+assumes 0 … 1: this app's MIN SCORE slider then runs over the file's own range.
+
+**Dataset split, as a property of a result (val / train totals)** — See "Train / validation / test
+split". When a result file covers scenes of the TRAINING split, a model trained on that split has
+already seen those scenes with their answers — like being examined on the practice questions. Its
+numbers there say little about new data, so this app never adds them to the numbers of the
+validation scenes: it gives one set of totals per split. The app only knows the scene's split (it
+is in the data); what a model was trained on is not in a result file, so the screen says "a model
+trained on that split has seen those scenes" and never "this model has".
+
+**Candidate (a file that was read and not yet used)** — What an upload is between "the reader
+accepted it" and "the user said use it". The reader's summary of it — frames in the file, used,
+skipped, not covered, boxes read and left out — is what the dialog shows. Nothing on screen
+changes while a file is only a candidate.
+
+<!-- KO (move to a localized file)
+## 3D 탐지 결과 용어 — 입구 (2026-11-30 — F10 단계 C)
+
+**Box limit per frame (프레임당 박스 한도, `max_boxes_per_sample`, 500)** — nuScenes 탐지 벤치마크가 결과 파일의 한 프레임에 허락하는
+박스의 최대 수(값은 devkit의 설정에 있고, 읽는 코드가 한도를 넘는 프레임이 하나라도 있으면 파일을 거절한다. 둘 다 코드에서 읽었다).
+**왜 500인지는 찾아보지 않았다.** 벤치마크의 글로 확인하지 않은 내 이해로는, 한 프레임에 쏟아 넣을 수 있는 추측의 수를 묶어 두는 것이다(평균
+정밀도는 맞는 답을 높은 순위에 둔 모델에게 점수를 주고, 점수 낮은 추측 만 개는 거의 손해가 되지 않는다). 이 앱은 그런 파일도
+읽고, 숫자 옆에 그렇다고 적는다: `2 frames of the file hold more than 500 boxes (the most: 733)`. 답 칸 하나에 답을 너무 많이 쓴 답안지를
+받아 채점은 하되, 표지에 "시험 본부라면 돌려보냈을 답안지"라고 적어 두는 채점자와 같다.
+
+**Score range (점수의 범위, 0 … 1)와 그 밖의 점수** — 탐지 모델의 점수는 "얼마나 자신하는가"다. 결과 형식의 문서는 0에서 1 사이의 수라고
+하지만, 그렇게 쓰라고 강제하는 것은 없다. 어떤 모델은 신경망에서 나온 값 그대로(*로짓*. −5일 수도 12일 수도 있다)를 쓰고 0 ~ 1로 눌러 담지
+않는다. 채점에 필요한 것은 점수의 **순서**뿐이라(모델이 어느 박스를 더 자신하는가) 그런 파일도 짝짓고 채점할 수 있다. 깨지는 것은 0 ~ 1을
+가정한 조작기다: 그래서 이 앱의 MIN SCORE 슬라이더는 그때 파일의 범위로 움직인다.
+
+**Dataset split, as a property of a result (결과의 묶음별 합계, val / train)** — "Train / validation / test split"을 볼 것. 결과 파일이
+**학습용** 묶음의 장면을 다루면, 그 묶음으로 학습한 모델은 그 장면을 정답과 함께 이미 봤다. 연습 문제로 시험을 보는 것과 같다. 거기서의 숫자는
+새 데이터에 대해 말해 주는 것이 적으므로, 이 앱은 그것을 검증용 장면의 숫자와 더하지 않는다: 묶음마다 합계를 한 벌씩 낸다. 앱이 아는 것은
+장면의 묶음뿐이다(데이터에 있다). 모델이 무엇으로 학습했는지는 결과 파일에 없으므로, 화면은 "그 묶음으로 학습한 모델은 그 장면을 봤다"고
+하고 "이 모델이 봤다"고는 하지 않는다.
+
+**Candidate (후보: 읽었지만 아직 쓰지 않는 파일)** — "읽는 함수가 받아들였다"와 "사용자가 쓰라고 했다" 사이의 파일. 읽는 함수가 낸 요약(파일의
+프레임, 쓴 것, 건너뛴 것, 파일에 없는 것, 읽은 박스와 빠진 박스)이 창에 나온다. 파일이 후보인 동안 화면은 아무것도 바뀌지 않는다.
+-->
+
 ## 3D Detection-Scoring Terms (2026-11-30 — F10 step B, scoring)
 
 Numbers below were measured on 2026-11-30 with the public Megvii result file on this app's four

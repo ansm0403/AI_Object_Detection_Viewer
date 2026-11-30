@@ -64,7 +64,8 @@ const frameCounts = (scene, frameNumber, threshold, minScore) => {
     await s.mode('Evaluate'); await s.frame(19); await s.wait(2500); await s.parkMouse();
     const evalCalls = await s.drawCalls();
     const up = await s.upload(BIG); await s.wait(600); await s.parkMouse();
-    note('uploading megvii_val.json and scoring it: ms until the scores are on screen / longest gap between two frames (ms)', [up.ms, up.worst]);
+    // (step C) `ms` is the time until the dialog asks; the gap is watched until the file is on screen AND scored
+    note('uploading megvii_val.json and scoring it: ms until the file was read and the dialog asks / longest gap between two frames from the hand-over until the scores are on screen (ms)', [up.ms, up.worst]);
     check('B-01 the page keeps drawing while the file is read AND scored: no gap of 100 ms or more', up.worst < 100, `${up.worst} ms`);
     let ui = await s.ui();
 
@@ -88,8 +89,9 @@ const frameCounts = (scene, frameNumber, threshold, minScore) => {
     const filePrecision = a.at03.found / (a.at03.found + a.at03.falseAlarm); const fileRecall = a.at03.found / (a.at03.found + a.at03.missed);
     check(`B-10 "Scenes in this file": Precision ${pct(filePrecision)} · Recall ${pct(fileRecall)} · mAP ${a.mAP.toFixed(3)} · NDS ${a.NDS.toFixed(3)} · 162 frames`, new RegExp(`^Precision ${pct(filePrecision)}\\s*·\\s*Recall ${pct(fileRecall)}\\s*·\\s*mAP ${a.mAP.toFixed(3)}\\s*·\\s*NDS ${a.NDS.toFixed(3)}\\s*162 frames$`).test(ui.fileScores), ui.fileScores);
     const perScene = {}; for (const name of ['scene-0103', 'scene-0553', 'scene-0796', SCENE]) perScene[name] = name === SCENE ? ref0916 : name === 'scene-0103' ? ref0103 : reference(name);
-    const sceneRows = Object.entries(perScene).map(([name, x]) => `${name} ${pct(x.at03.found / (x.at03.found + x.at03.missed))} ${num(x.at03.found)}/${num(x.gt.kept)}`);
-    check('B-11 one row per scene: recall and labels found, the reference\'s for each of the four; the other six "not in the file"', JSON.stringify(ui.scenes.filter((x) => !/not in the file/.test(x))) === JSON.stringify(sceneRows) && ui.scenes.filter((x) => /not in the file/.test(x)).length === 6, ui.scenes);
+    // (step C) each row carries the scene's split after its name: the four validation scenes "val", the other six "train"
+    const sceneRows = Object.entries(perScene).map(([name, x]) => `${name} val ${pct(x.at03.found / (x.at03.found + x.at03.missed))} ${num(x.at03.found)}/${num(x.gt.kept)}`);
+    check('B-11 one row per scene: its split, recall and labels found, the reference\'s for each of the four; the other six "train … not in the file"', JSON.stringify(ui.scenes.filter((x) => !/not in the file/.test(x))) === JSON.stringify(sceneRows) && ui.scenes.filter((x) => /^scene-\d+ train not in the file$/.test(x)).length === 6, ui.scenes);
     check('B-12 no text on the screen calls any of this "performance" or "accuracy of the model"', !/performance|accuracy of the model/i.test(await s.text('body', 30000)));
 
     // ---- the frame on screen, counted independently

@@ -119,7 +119,7 @@ const READ_UI = () => {
     } : null,
     count: clean(q('[data-part="model-box-count"]')),
     bar: bar ? { text: clean(bar), height: Math.round(bar.getBoundingClientRect().height), chips: [...bar.querySelectorAll('button[aria-pressed]')].filter((b) => !b.closest('[aria-label="Match within (metres)"]')).map((b) => `${b.getAttribute('aria-pressed') === 'true' ? '+' : '-'}${b.getAttribute('aria-label')}`) } : null,
-    slider: slider ? { min: slider.min, value: slider.value, shown: clean(slider.nextElementSibling) } : null,
+    slider: slider ? { min: slider.min, max: slider.max, value: slider.value, shown: clean(slider.nextElementSibling) } : null,
     listTitle: list ? clean(list.querySelector('h2')) : null,
     listHeadHeight: list && list.querySelector('h2') ? Math.round(list.querySelector('h2').parentElement.getBoundingClientRect().height) : null,
     rows: rows.map((li) => ({ text: clean(li), kind: li.getAttribute('data-kind'), id: li.querySelector('span.font-mono') ? li.querySelector('span.font-mono').getAttribute('title') : null, selected: li.getAttribute('data-selected') === 'true' })),
@@ -147,6 +147,35 @@ const READ_UI = () => {
     pill: view ? [...view.querySelectorAll('div.pointer-events-none.whitespace-nowrap')].map(clean) : [],
     pathNote: view ? clean(view.querySelector('[data-part="path-note"]')) : null,
     photoLegend: clean(q('section[aria-label="Camera image"] .absolute.bottom-2')),
+    // (step C) the dialog of the upload: the question before a file is used, or the reason it cannot be
+    dialog: (() => {
+      const d = q('[role="dialog"][data-part="result-dialog"]');
+      if (!d) return null;
+      const r = d.getBoundingClientRect();
+      const part = (name) => clean(d.querySelector(`[data-part="${name}"]`));
+      const body = d.querySelector('.overflow-y-auto');
+      return {
+        title: d.getAttribute('aria-label'),
+        heading: clean(d.querySelector('h2')),
+        file: part('file-line'),
+        kind: part('file-kind'),
+        rows: Object.fromEntries([...d.querySelectorAll('dd[data-row]')].map((dd) => [dd.getAttribute('data-row'), [clean(dd), clean(dd.nextElementSibling), /amber/.test(dd.className) ? 'warn' : 'plain']])),
+        notices: [...d.querySelectorAll('[data-part^="notice-"]')].map((p) => ({ part: p.getAttribute('data-part').slice(7), tone: p.getAttribute('data-tone'), text: clean(p) })),
+        replaces: part('replaces'),
+        kept: part('kept'),
+        alert: clean(d.querySelector('[role="alert"]')),
+        accepts: part('accepts'),
+        buttons: [...d.querySelectorAll('button')].map((b) => clean(b)),
+        focused: document.activeElement && d.contains(document.activeElement) ? clean(document.activeElement) : null,
+        inViewport: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        scrolls: body ? body.scrollHeight > body.clientHeight + 1 : false,
+        // text that is cut sideways anywhere in the dialog (nothing in it is meant to be)
+        cut: [...d.querySelectorAll('p, dt, dd, span, h2, button')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => clean(e).slice(0, 30)),
+      };
+    })(),
+    shield: !!q('[data-part="click-shield"]'),
     cut: { header: cut(header), bar: cut(bar), list: cut(list), details: cut(details) },
     sideScroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     pageScroll: document.documentElement.scrollHeight > document.documentElement.clientHeight,
@@ -163,14 +192,32 @@ const bind = (session) => {
   const chip = () => s.page.locator('[data-part="model-menu"]');
   const openMenu = async () => { if ((await chip().getAttribute('aria-expanded')) !== 'true') { await chip().click(); await s.wait(250); } };
   const menuItem = (text) => s.page.locator('[role="menu"][aria-label="Model"] button', { hasText: text }).first();
-  /** Hand a file to the hidden upload input and wait until it is accepted or rejected. Returns ms and the worst frame gap. */
-  const upload = async (file, { expect = 'accepted' } = {}) => {
+  const CONFIRM = '[role="dialog"][aria-label="Use these 3D results?"]';
+  const REJECTED = '[role="dialog"][aria-label="This file cannot be used"]';
+  /** A button of the upload's dialog, by its exact text. */
+  const dialogButton = (text) => s.page.locator('[role="dialog"][data-part="result-dialog"] button', { hasText: new RegExp(`^${text}$`) });
+  /**
+   * Hand a file to the hidden upload input and wait until the app has answered. Since step C the answer is
+   * a DIALOG: "Use these 3D results?" for a file that can be used, "This file cannot be used" for one that
+   * cannot. `ms` is the time until that dialog is on screen (reading the file).
+   *   expect: 'accepted' (default) → the question appears; with `confirm` (default) "Use these results" is
+   *           clicked and the call returns once the file is the model on screen AND scored.
+   *           { confirm: false } leaves the question open for the script to look at.
+   *   expect: 'rejected' → the refusal appears and is left open.
+   * `worst` is the longest gap between two frames of the page from the hand-over to the end (ms).
+   */
+  const upload = async (file, { expect = 'accepted', confirm = true } = {}) => {
     await s.page.evaluate(WATCH_FRAMES);
     const started = Date.now();
     await s.page.setInputFiles('input[aria-label="Upload 3D detection results"]', file);
-    if (expect === 'accepted') await s.page.waitForFunction((name) => { const c = document.querySelector('[data-part="model-menu"]'); return c && c.innerText.includes(name) && !/reading/.test(c.innerText); }, path.basename(file), { timeout: 120000 });
-    else await s.page.waitForSelector('[role="menu"][aria-label="Model"] [role="alert"]', { timeout: 120000 });
+    await s.page.waitForSelector(expect === 'accepted' ? CONFIRM : REJECTED, { timeout: 180000 });
     const ms = Date.now() - started;
+    if (expect === 'accepted' && confirm) {
+      await dialogButton('Use these results').click();
+      await s.page.waitForFunction((name) => { const c = document.querySelector('[data-part="model-menu"]'); return c && c.innerText.includes(name) && !/reading/.test(c.innerText); }, path.basename(file), { timeout: 120000 });
+      // … and until the comparison with the labels is done (the bar says "scoring…" meanwhile)
+      await s.page.waitForFunction(() => { const h = document.querySelector('[data-part="headline-3d"]'); return !h || !/scoring/.test(h.innerText); }, null, { timeout: 120000 });
+    }
     const gaps = await s.page.evaluate(STOP_FRAMES);
     await s.wait(900);
     return { ms, ...gaps };
@@ -218,7 +265,7 @@ const bind = (session) => {
     return { ok: at === vertices && worstCorner < 2e-3 && worstOff < 2e-3, boxes, vertices, used: at, worstCorner: Number(worstCorner.toExponential(2)), worstOff: Number(worstOff.toExponential(2)), byColor, colors };
   };
   const storageKeys = () => s.page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage).sort() }));
-  return { ...s, ui, model, labels, project, chip, openMenu, menuItem, upload, setScore, classChip, compareWires, storageKeys };
+  return { ...s, ui, model, labels, project, chip, openMenu, menuItem, upload, dialogButton, setScore, classChip, compareWires, storageKeys };
 };
 
 module.exports = { ...base, bind, expectedBoxes, readResults, cornersThree, EDGES, distance, REPO };

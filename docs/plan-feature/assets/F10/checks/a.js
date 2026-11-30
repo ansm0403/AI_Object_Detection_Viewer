@@ -41,7 +41,8 @@ const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'f10-a-'));
     await s.rows().nth(1).click(); await s.wait(500);
     const selectedBefore = one(await s.text('section[aria-label="Details"] .bg-zinc-950\\/40', 120));
     await s.openMenu(); ui = await s.ui();
-    check('A-05 menu: one model (yolov8n, checked) and "Upload 3D results…"; nothing to remove yet', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) yolov8n 2D SHIPPED', 'Upload 3D results…']), ui.menu.items);
+    // (step C) the menu also hands out the shipped practice file
+    check('A-05 menu: one model (yolov8n, checked), "Upload 3D results…" and "Download sample results"; nothing to remove yet', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) yolov8n 2D SHIPPED', 'Upload 3D results…', 'Download sample results SYNTHETIC']), ui.menu.items);
     check('A-06 the menu says what the shipped model is and that an upload stays in the browser', /camera detector · boxes on the 6 photos · 404 frames/.test(ui.menu.text) && /read in this browser, not sent anywhere/.test(ui.menu.text), ui.menu.text.slice(0, 200));
     check('A-07 the menu is inside the window', ui.menu.inViewport, ui.menu);
     await s.shot('a_01_menu_before_upload_1536');
@@ -57,14 +58,17 @@ const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'f10-a-'));
     // ---- the real file, unchanged: 214 MB, 6,019 frames
     const size = fs.statSync(BIG).size;
     const up = await s.upload(BIG);
-    note(`uploading ${path.basename(BIG)} (${(size / 1e6).toFixed(0)} MB): ms until it is on screen / longest gap between two frames of the page (ms) / frames drawn meanwhile`, [up.ms, up.worst, up.frames]);
+    // (step C) `ms` is now the time until the dialog asks "Use these 3D results?" (the file has been read);
+    // the gap is watched from the hand-over until the file is on screen and scored.
+    note(`uploading ${path.basename(BIG)} (${(size / 1e6).toFixed(0)} MB): ms until the file was read and the dialog asks / longest gap between two frames of the page (ms) / frames drawn meanwhile`, [up.ms, up.worst, up.frames]);
     check('A-11 the page keeps drawing while the file is read: no gap between two frames of 100 ms or more', up.worst < 100, `${up.worst} ms`);
     await s.parkMouse(); ui = await s.ui();
     check('A-12 the chip now reads "3D megvii_val.json"; the bar gives this scene\'s precision and recall (the numbers themselves: b.js)', ui.chip.text === '3D megvii_val.json' && /megvii_val\.json This scene Precision \d+% Recall \d+%$/.test(ui.header), ui.header.slice(-70));
     check('A-13 "Report" (the 2D model\'s) is not offered while 3D results are on screen', !/Report/.test(ui.header) && !/Sample/.test(ui.bar.text) && !/IOU|IoU/.test(ui.bar.text), ui.bar.text);
     check('A-14 the panel: 6,019 frames in the file, 162 used, 5,857 skipped, 242 not covered', /^6,019 \|/.test(ui.file['Frames in the file']) && /^162 \| frames of this app/.test(ui.file.Used) && /^5,857 \|/.test(ui.file.Skipped) && /^242 \|/.test(ui.file['Not covered']), ui.file);
     check('A-15 13,279 boxes read, score 0.10 – 0.99, 10 classes; nothing left out', /^13,279 \| score 0\.10 – 0\.99 · 10 classes$/.test(ui.file['Boxes read']) && !('Left out' in ui.file) && !('Unreadable' in ui.file), ui.file['Boxes read']);
-    check('A-16 the four validation scenes each have a row (recall · labels found), the other six are "not in the file"', JSON.stringify(ui.scenes.filter((x) => !/not in the file/.test(x)).map((x) => x.replace(/ \d+% [\d,]+\/[\d,]+$/, ''))) === JSON.stringify(['scene-0103', 'scene-0553', 'scene-0796', 'scene-0916']) && ui.scenes.filter((x) => /not in the file/.test(x)).length === 6, ui.scenes);
+    // (step C) each row also carries the scene's split: the four are "val", the other six "train"
+    check('A-16 the four validation scenes each have a row (val · recall · labels found), the other six are "train … not in the file"', JSON.stringify(ui.scenes.filter((x) => !/not in the file/.test(x)).map((x) => x.replace(/ \d+% [\d,]+\/[\d,]+$/, ''))) === JSON.stringify(['scene-0103 val', 'scene-0553 val', 'scene-0796 val', 'scene-0916 val']) && ui.scenes.filter((x) => /^scene-\d+ train not in the file$/.test(x)).length === 6, ui.scenes);
     check('A-17 the page names no "performance": every number stands next to the file, the score and the distance it came from', !/performance/i.test(await s.text('body', 30000)) && /megvii_val\.json/.test(ui.conditions), ui.conditions);
     check('A-18 conditions line: file name · 3D boxes · score ≥ 0.30 · centre < 2 m; the file says LiDAR only and names no model', ui.conditions === 'megvii_val.json · 3D boxes · score ≥ 0.30 · centre < 2 m' && /The file says: LiDAR only\. It names no model\./.test(await s.text(SEL.details, 3000)), ui.conditions);
     check('A-19 3D view: the name tag adds "+ model boxes", the legend tells label (solid) from model box (dashed)', /MEASURED 3D \+ MODEL BOXES/i.test(ui.tag3d) && /^label /.test(one(ui.legend3d)) && /model: matched false alarm$/.test(one(ui.legend3d)), `${ui.tag3d} | ${ui.legend3d}`);
@@ -198,7 +202,7 @@ const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'f10-a-'));
 
     // ---- back to the shipped model, and removing the upload
     await s.openMenu(); ui = await s.ui();
-    check('A-55 menu with an upload: the file (checked, 3D UPLOADED, coverage, "kept until this tab is reloaded"), yolov8n, upload, remove', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) megvii_val.json 3D UPLOADED', '( ) yolov8n 2D SHIPPED', 'Upload 3D results…', 'Remove uploaded results']) && /162 of 404 frames · 4 of 10 scenes · kept until this tab is reloaded/.test(ui.menu.text) && ui.menu.inViewport, ui.menu);
+    check('A-55 menu with an upload: the file (checked, 3D UPLOADED, coverage, "kept until this tab is reloaded"), yolov8n, upload, remove', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) megvii_val.json 3D UPLOADED', '( ) yolov8n 2D SHIPPED', 'Upload 3D results…', 'Download sample results SYNTHETIC', 'Remove uploaded results']) && /162 of 404 frames · 4 of 10 scenes · kept until this tab is reloaded/.test(ui.menu.text) && ui.menu.inViewport, ui.menu);
     await s.shot('a_07_menu_with_upload_1536');
     await s.menuItem('yolov8n').click(); await s.wait(2000); await s.parkMouse(); ui = await s.ui(); m = await s.model();
     check('A-56 choosing yolov8n: the 2D evaluation is back exactly — "Report yolov8n This scene Precision 77% Recall 68%", score 0.25, IoU choice, Sample check', /Report yolov8n This scene Precision 77% Recall 68%$/.test(ui.header) && ui.slider.value === '0.25' && /IOU/i.test(ui.bar.text) && /Sample check/.test(ui.bar.text) && ui.bar.chips.includes('+person'), `${ui.header.slice(-60)} | ${ui.bar.text.slice(0, 60)}`);
@@ -208,7 +212,7 @@ const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'f10-a-'));
     await s.openMenu(); await s.menuItem('Remove uploaded results').click(); await s.wait(1500); await s.parkMouse(); ui = await s.ui();
     check('A-59 "Remove uploaded results": back to yolov8n, and the menu no longer lists the file', /Report yolov8n This scene Precision 77% Recall 68%$/.test(ui.header) && (await s.model()).objects === 0, ui.header.slice(-60));
     await s.openMenu(); ui = await s.ui();
-    check('A-60 … one model, nothing to remove', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) yolov8n 2D SHIPPED', 'Upload 3D results…']), ui.menu.items);
+    check('A-60 … one model, nothing to remove', JSON.stringify(ui.menu.items) === JSON.stringify(['(•) yolov8n 2D SHIPPED', 'Upload 3D results…', 'Download sample results SYNTHETIC']), ui.menu.items);
     await s.page.keyboard.press('Escape'); await s.wait(200);
     await s.mode('Review'); await s.frame(1); await s.wait(1500); await s.parkMouse();
     check('A-61 Review, frame 1: 42 draw calls again, the same canvas', (await s.drawCalls()) === 42 && (await s.sameCanvas()), await s.drawCalls());
@@ -219,17 +223,18 @@ const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'f10-a-'));
     await s.mode('Evaluate');
     const wrong = path.join(TMP, 'not_a_result.json');
     fs.writeFileSync(wrong, JSON.stringify({ format: 'ai-detection-viewer/review@3', scope: 'nuscenes', scenes: [] }));
+    // (step C) the reason is a DIALOG now ("This file cannot be used"), no longer a message inside the menu.
+    // Every kind of refusal and the dialog itself: c.js. Here: it is refused, and nothing on screen changes.
     await s.upload(wrong, { expect: 'rejected' }); ui = await s.ui();
-    check('A-63 one of this app\'s own exports: the menu opens on the reason; the model on screen does not change', ui.menu && /^not_a_result\.json · \d+ B × This file cannot be used\. This is a file of this app \(ai-detection-viewer\/review@3\), not a detection result\./.test(ui.menu.alert) && /yolov8n This scene Precision 77%/.test(ui.header.replace(ui.menu.text, '').replace(/\s+/g, ' ')), ui.menu && ui.menu.alert);
+    check('A-63 one of this app\'s own exports: a dialog gives the reason; the model on screen does not change', ui.dialog && ui.dialog.title === 'This file cannot be used' && /^not_a_result\.json · \d+ B$/.test(ui.dialog.file) && /^This is a file of this app \(ai-detection-viewer\/review@3\), not a detection result\./.test(ui.dialog.alert) && /yolov8n This scene Precision 77%/.test(ui.header) && ui.menu === null, ui.dialog && ui.dialog.alert);
     await s.shot('a_08_rejected_file_1536');
-    await s.page.locator('[role="menu"] button[aria-label="Dismiss"]').click(); await s.wait(300);
-    check('A-64 "×" takes the message away', (await s.ui()).menu.alert === null);
-    await s.page.keyboard.press('Escape'); await s.wait(200);
+    await s.dialogButton('Close').click(); await s.wait(700);
+    check('A-64 "Close" takes the dialog away', (await s.ui()).dialog === null);
     const foreign = path.join(TMP, 'other_frames.json');
     fs.writeFileSync(foreign, JSON.stringify({ meta: { use_lidar: true }, results: { aaaa: [], bbbb: [], cccc: [] } }));
     await s.upload(foreign, { expect: 'rejected' }); ui = await s.ui();
-    check('A-65 a result for other frames: "None of the file\'s 3 frames is a frame of this app. The app holds 404 frames …"', /None of the file’s 3 frames is a frame of this app\. The app holds 404 frames of nuScenes/.test(ui.menu.alert), ui.menu.alert);
-    await s.page.keyboard.press('Escape'); await s.wait(200);
+    check('A-65 a result for other frames: "None of the file\'s 3 frames is a frame of this app. The app holds 404 frames …"', /None of the file’s 3 frames is a frame of this app\. The app holds 404 frames of nuScenes/.test(ui.dialog.alert), ui.dialog.alert);
+    await s.page.keyboard.press('Escape'); await s.wait(700);
 
     // ---- the shipped practice file: accepted, and marked for what it is
     const up2 = await s.upload(SAMPLE); await s.parkMouse(); ui = await s.ui();
