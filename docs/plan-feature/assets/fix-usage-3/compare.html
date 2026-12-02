@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>찾은 것 고치기 3 — 패널이 좁다(16, 29)와 5, 38, 42: 만들기 전의 시안</title>
+<style>
+  body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+  .top { padding: 14px 20px 8px; background: #0b0b0d; }
+  .pin { padding: 6px 20px 8px; border-bottom: 1px solid #27272a; position: sticky; top: 0; background: #0b0b0d; z-index: 1; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .hint { color: #a1a1aa; font-size: 12px; max-width: 1500px; }
+  .group { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .group span.name { color: #a1a1aa; font-size: 12px; width: 250px; }
+  button { background: #18181b; color: #a1a1aa; border: 1px solid #3f3f46; border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0c4a6e; color: #e0f2fe; border-color: #38bdf8; }
+  button.mock { border-style: dashed; }
+  button.pick::after { content: " ★"; color: #fde68a; }
+  button.done { border-color: #047857; color: #a7f3d0; }
+  .say { margin-top: 6px; min-height: 92px; max-width: 1500px; font-size: 13px; line-height: 1.55; }
+  .say b { color: #fde68a; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 4px; margin-right: 6px; }
+  .tag.now { background: #27272a; color: #d4d4d8; }
+  .tag.mock { background: #713f12; color: #fde68a; }
+  .tag.pick { background: #064e3b; color: #a7f3d0; }
+  .tag.done { background: #065f46; color: #d1fae5; }
+  .stage { padding: 16px 20px 40px; overflow-x: auto; }
+  .stage img { display: block; cursor: pointer; border: 1px solid #27272a; max-width: none; }
+  code { background: #18181b; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>찾은 것 고치기 3 — 패널이 좁다(16, 29)와 5, 38, 42: 만들기 전의 시안 (2026-11-30 20:40 ~ 21:05 KST)</h1>
+  <div class="hint">브랜치 <code>fix/usage-panel-layout</code>(main <code>5dc4bb9</code>), 배포용 빌드(3100번), 스크립트가 띄운 새 브라우저. 그림은 실제 크기다.
+    <b>점선 버튼이 시안</b>이다. 소스는 한 줄도 바뀌지 않았다: 앱이 뜬 뒤에 스크립트가 화면의 칸을 숨기거나 옮기거나 다시 써서 찍었다(<code>checks/mock.js</code>). 3D 화면의 차 표시는 실행 중인 three.js 장면에 끼워 넣은 진짜 선이다.
+    <b>★ = 내 추천.</b> 그림을 누르면 같은 묶음 안에서 다음 그림으로 같은 자리에서 바뀐다. <code>←</code> <code>→</code>로도 넘긴다. 숫자는 전부 이 화면에서 잰 값이다(<code>2026-11-30_repro/repro.txt</code>, <code>2026-11-30_mockup/mock.txt</code>). 정하는 것은 사용자다.</div>
+  <div id="groups"></div>
+</div>
+<div class="pin">
+  <div class="say" id="say"></div>
+</div>
+<div class="stage"><img id="img" alt=""></div>
+<script>
+  const D = '2026-11-30_mockup/';
+  const SCREENS = [];
+  const add = (g, kind, label, file, say, pick) => SCREENS.push({ g, kind, label, img: `${D}${file}.jpg`, say, pick: !!pick });
+  const SIZE = { 1536: '1536×700', 1280: '1280×720', 1024: '1024×768' };
+
+  // ---- ① Review (#16) ----
+  const R = { 1536: { panel: '400×232', now: 97, rej: 0, crej: 97, hide: 330, hidePanel: '400×465' }, 1280: { panel: '360×278', now: 143, rej: 32, crej: 130, hide: 354, hidePanel: '360×489' }, 1024: { panel: '360×326', now: 191, rej: 80, crej: 178, hide: 402, hidePanel: '360×537' } };
+  for (const w of [1536, 1280, 1024]) {
+    const G = `① Review 패널 (16번) · ${SIZE[w]}`; const r = R[w];
+    add(G, 'now', '지금 · 박스를 고름', `R0_now_selected_${w}`,
+      `<b>지금 · ${SIZE[w]}.</b> 박스를 하나 고른 Review. 오른쪽 아래 패널은 ${r.panel}이고, 그 안에서 굴러가는 부분은 <b>${r.now}px</b>다(내용은 542px). <code>SELECTED</code> 칸(229px)의 ${w === 1536 ? '세 줄쯤만' : '일부만'} 보인다. 그 아래의 <code>CONFIDENCE</code> 칸은 nuScenes에서는 "점수가 없다"는 한 줄뿐인데 66px를 쓴다.`);
+    add(G, 'mock', '가. 칸을 조밀하게', `R1_compact_selected_${w}`,
+      `<b>시안 가 (추천) · ${SIZE[w]}.</b> 패널의 크기는 그대로 두고 <b>안의 글을 줄 수가 적게</b> 다시 놓았다. 클래스는 제목 줄로 올리고, 3D 박스의 가운데(Centre)와 크기(Size)를 한 줄씩, 그다음 사진 속 박스(2D box). 긴 번호(Frame, Id)는 그 아래로 내렸다. nuScenes에는 없는 "Confidence —" 줄과 <code>CONFIDENCE</code> 칸은 뺐다. 볼 것: 굴리지 않고 <b>클래스, 가운데, 크기, 2D 박스가 다 보인다</b>(같은 ${r.now}px 안에서). 내용 542 → 375px.`, true);
+    add(G, 'now', '지금 · 반려한 뒤', `R0_now_rejected_${w}`,
+      `<b>지금 · 반려(Reject)한 뒤 · ${SIZE[w]}.</b> 반려하면 사유 칩 여섯 개와 메모 칸이 판정 버튼 아래에 생긴다. 이 둘은 "굴러가지 않는 부분"이라, 굴러가는 부분이 <b>${r.rej}px</b>로 줄어든다. ${w === 1536 ? '<b>0px다: 반려한 박스의 SELECTED 칸은 굴려도 볼 수 없다.</b> 다시 재며 새로 찾은 것이다(10장의 글에는 없다).' : '반려한 박스의 SELECTED 칸은 거의 보이지 않는다.'}`);
+    add(G, 'mock', '가. 반려한 뒤', `R1_compact_rejected_${w}`,
+      `<b>시안 가 · 반려한 뒤 · ${SIZE[w]}.</b> 사유 칩과 메모 칸을 <b>굴러가는 부분의 맨 위로</b> 옮겼다(판정 버튼, 상태 줄, <code>Edit box</code>, <code>prev / next / clear</code>는 그대로 고정). 볼 것: 반려하자마자 보이는 것은 지금과 같고(사유 두 줄과 메모 칸), <b>아래로 굴리면 SELECTED 칸이 나온다</b>. 굴러가는 부분 ${r.rej} → <b>${r.crej}px</b>. ${w === 1536 ? '이 크기에서는 메모 칸의 아래 3px가 걸린다: 만들 때 여백을 재서 맞춘다.' : ''} 숫자 키 <code>1</code> ~ <code>6</code>은 칩이 화면 밖에 있어도 그대로 동작한다.`, true);
+    add(G, 'mock', '나. 사진 접기', `R2_hide_photo_selected_${w}`,
+      `<b>시안 나 · 사진 접기 · ${SIZE[w]}.</b> 패널 제목 줄의 버튼(<code>Hide photo</code> ↔ <code>Show photo</code>)으로 큰 사진을 접는다. 썸네일 줄은 남는다. 패널이 ${r.panel} → <b>${r.hidePanel}</b>, 굴러가는 부분 ${r.now} → <b>${r.hide}px</b>. 볼 것: 지금의 글 그대로도 SELECTED와 CONFIDENCE가 다 보인다. 다만 <b>Review에서는 사진을 보고 판정하므로</b> 이 버튼만으로는 16번이 풀리지 않는다. 그래서 Review는 "가"가 본체이고, 이 버튼은 ②(Evaluate)에서 쓰려는 것을 모든 모드에 같이 두는 것이다. 버튼 77px, 제목 줄 한 줄 그대로.`);
+  }
+
+  // ---- ② Evaluate (#29) ----
+  const E = { 1536: { now: 111, content: 1347, hide: 344, sheet: '1112×508, 세 칸. 표 다섯 개가 굴리지 않고 다 보이고, 셋째 칸의 주의 글만 85px 넘친다', tabsScene: '85px에 107px: <b>맨 앞 탭(점수)부터 굴려야 한다</b>', tabsDist: '85px에 196px' }, 1280: { now: 157, content: 1383, hide: 367, sheet: '896×528, 두 칸. 첫 칸(이 장면 점수 + All scenes)은 다 보이고, 둘째 칸(거리 · 카메라 · 클래스 · 주의 글 807px)은 490px 안에서 굴린다', tabsScene: '131px에 131px: 딱 맞는다', tabsDist: '131px에 196px' }, 1024: { now: 205, content: 1383, hide: 415, sheet: '640×576, 두 칸. 3D 화면(392px)이 전부 가려지고, 둘째 칸 913px를 538px 안에서 굴린다', tabsScene: '179px에 179px', tabsDist: '179px에 196px' } };
+  for (const w of [1536, 1280, 1024]) {
+    const G = `② Evaluate 패널 (29번) · ${SIZE[w]}`; const e = E[w];
+    // the five blocks under the scene's two scores (measured; the notes are taller in the 360 px panel)
+    const BLOCKS = [['All scenes', 381], ['거리', 196], ['카메라', 183], ['클래스', 144], ['주의 글', w === 1536 ? 337 : 373]];
+    const whole = (room) => BLOCKS.filter(([, h]) => h <= room);
+    const names = (list) => list.map(([name, h]) => `${name}(${h})`).join(', ');
+    add(G, 'now', '지금', `E0_now_${w}`,
+      `<b>지금 · ${SIZE[w]}.</b> 결과 하나를 고른 Evaluate. 굴러가는 부분은 <b>${e.now}px</b>, 내용은 ${e.content.toLocaleString()}px다(화면 ${(e.content / e.now).toFixed(1)}개 분량). 이 장면의 Precision / Recall과 프레임 줄까지만 보인다.`);
+    add(G, 'now', '지금 · 표까지 굴림', `E0_now_tables_${w}`,
+      `<b>지금 · <code>RECALL BY DISTANCE</code>까지 굴린 모습 · ${SIZE[w]}.</b> 이 표는 196px다. ${e.now}px 안에서는 ${e.now >= 196 ? '겨우 들어온다' : '위쪽 줄들만 보인다'}. 다섯 개의 칸(${names(BLOCKS)}px) 가운데 ${e.now}px 안에 통째로 들어오는 것은 ${whole(e.now).length === 0 ? '<b>하나도 없다</b>' : `<b>${whole(e.now).length}개</b>다(${names(whole(e.now))})`}.`);
+    add(G, 'mock', '가. 사진 접기', `E1_hide_photo_${w}`,
+      `<b>시안 가 (추천) · 사진 접기 · ${SIZE[w]}.</b> 패널 제목 줄의 <code>Hide photo</code>를 누르면 큰 사진이 접히고 패널이 그 자리까지 올라온다. 썸네일 줄(카메라별 놓친 수)은 남아서 "어느 사진의 결과인가"를 그대로 고를 수 있다. 굴러가는 부분 ${e.now} → <b>${e.hide}px</b>. 목록과 3D 화면은 그대로다. 다시 누르면(<code>Show photo</code>) 사진이 돌아온다.`, true);
+    add(G, 'mock', '가. 표까지 굴림', `E1_hide_photo_tables_${w}`,
+      `<b>시안 가 · <code>RECALL BY DISTANCE</code>까지 굴린 모습 · ${SIZE[w]}.</b> 볼 것: <b>거리 표가 통째로 보이고 카메라 표${w === 1024 ? '도 통째로' : '가 이어서'} 보인다.</b> ${e.hide}px 안에 통째로 들어오는 칸이 ${whole(e.now).length} → <b>${whole(e.hide).length}개</b>가 된다(${names(whole(e.hide))}). ${e.hide >= 381 ? '' : `All scenes(381)는 ${381 - e.hide}px 넘친다(그 칸의 맨 아래는 설명 글이고, 장면 10줄은 다 보인다). `}여전히 칸 사이는 굴려야 한다(화면 ${(e.content / e.hide).toFixed(1)}개 분량). 잃는 것: 접어 둔 동안 사진이 안 보인다.`, true);
+    add(G, 'mock', '나. 넓은 창으로 펼치기', `E2_sheet_${w}`,
+      `<b>시안 나 · 넓은 창 · ${SIZE[w]}.</b> 패널의 칸들을 목록과 3D 화면 위에 <b>보고서처럼</b> 펼친다(${e.sheet}). 사진과 패널은 그대로 보인다. 볼 것: ${w === 1536 ? '<b>표를 하나도 굴리지 않고 한눈에 읽는다.</b> 가장 읽기 좋다.' : '칸 수가 줄어 한눈에 다 보이지는 않는다.'} 잃는 것: 펼친 동안 목록과 3D 화면이 가려진다. 드는 것: 새 창 하나(<code>Esc</code>와 <code>Tab</code> 가두기, 보고서 · 편집 화면 · 표본 검수와의 순서), 3D 결과 패널용의 판 하나 더, 확인 스크립트. "가"의 두세 배쯤의 일이라 "찾은 것 고치기"보다 작은 기능에 가깝다.`);
+    add(G, 'mock', '다. 탭 · Scene', `E3_tabs_scene_${w}`,
+      `<b>시안 다 · 탭 · ${SIZE[w]}.</b> 패널 안에 탭 줄(<code>Scene · All scenes · Distance · Camera · Class · Notes</code>)을 두고 칸을 하나씩만 보인다. 탭 줄이 26px를 써서 굴러가는 부분이 더 줄어든다(${e.tabsScene}).`);
+    add(G, 'mock', '다. 탭 · Distance', `E3_tabs_distance_${w}`,
+      `<b>시안 다 · <code>Distance</code> 탭 · ${SIZE[w]}.</b> ${e.tabsDist}. 볼 것: 원하는 표로 바로 가는 것은 좋지만 <b>표 하나가 여전히 잘린다.</b> 높이가 모자란 것이 문제의 뿌리라, 높이를 늘리지 않는 방법은 풀지 못한다. 권하지 않는다.`);
+  }
+
+  // ---- ③ 3D results panel ----
+  const F = { 1536: [89, 837, 322], 1280: [135, 915, 346], 1024: [183, 915, 394] };
+  for (const w of [1536, 1280, 1024]) {
+    const G = '③ 3D 결과 패널 (F10. 같은 창에서 함께 봄)'; const [now, content, hide] = F[w];
+    add(G, 'now', `지금 · ${w}`, `F0_now_${w}`,
+      `<b>지금 · ${SIZE[w]}.</b> 3D 결과 파일(Megvii, 네 장면)을 올리고 결과 하나를 고른 화면. 굴러가는 부분 <b>${now}px</b>, 내용 ${content}px. ${w === 1536 ? 'Precision / Recall 두 줄이 보이고 그 아래의 mAP, NDS, 클래스별 AP는 굴려야 한다(F10 단계 B에서 적어 둔 그대로다).' : ''}`);
+    add(G, 'mock', `사진 접기 · ${w}`, `F1_hide_photo_${w}`,
+      `<b>시안 · 사진 접기 · ${SIZE[w]}.</b> ②의 "가"와 같은 버튼이다(패널이 무엇이든 같은 자리에 있다). 굴러가는 부분 ${now} → <b>${hide}px</b>. 볼 것: 이 장면의 점수 칸(Precision, Recall, mAP, NDS, 오차 다섯)과 프레임 줄이 통째로 보이고 클래스별 AP가 이어진다.`, true);
+  }
+
+  // ---- ④ order (#42) ----
+  const G4 = '④ Largest value first (42번)';
+  add(G4, 'now', '지금 · Crowded', 'X0_now_crowded',
+    '<b>지금.</b> <code>Crowded</code>(20m 안의 사람 5명 이상)를 <code>Largest value first</code>로 놓은 목록. 177줄이다. 잰 값: 위의 20줄이 <b>장면 3개</b>에서만 나오고, 그 가운데 <b>17줄이 "더 위에 있는 줄의 앞뒤 2초 안"</b>이다. 바로 윗줄의 이웃 프레임(0.5초 차이)인 줄이 176줄 가운데 112줄, 가장 긴 줄서기는 31줄이다. 같은 순간을 스무 번 넘겨야 다른 순간이 나온다.');
+  add(G4, 'mock', '가. 순간마다 한 줄 · Crowded', 'X1_moments_crowded',
+    '<b>시안 가 (추천).</b> 값이 큰 줄부터 차례로 보면서 <b>같은 장면의 앞뒤 2초(4프레임) 안에 있는 줄은 그 줄에 접는다.</b> 접힌 줄에는 <code>+8 · #3–11</code>처럼 "몇 프레임을 접었고 어디부터 어디까지인가"가 붙는다. 177줄 → <b>36줄</b>, 위의 12줄이 장면 5개에서 나온다. 맨 위에 <code>36 moments · frames within 2 s are one row</code> 한 줄. 접힌 프레임은 사라지지 않는다: 타임라인의 노란 막대와 맨 위 줄의 <code>177 of 404 frames match</code>는 그대로이고, <code>Scene order</code>로 바꾸면 177줄이 다 나온다. <code>J</code> / <code>K</code>는 보이는 줄(순간)을 넘긴다. 이 방법은 탐지 모델이 겹친 박스를 하나로 줄일 때 쓰는 것(NMS: 점수가 가장 높은 것을 남기고 가까운 것을 지운다)과 같은 생각이다.', true);
+  add(G4, 'now', '지금 · Model missed', 'X0_now_missed',
+    '<b>지금 · <code>Model missed ≥ 15</code>.</b> 10장의 글이 든 예가 이 화면이다: scene-1094의 #14, #15, #16, #17이 줄지어 나온다(47, 46, 45, 43). 135줄, 위의 20줄이 장면 2개.');
+  add(G4, 'mock', '가. 순간마다 한 줄 · Model missed', 'X1_moments_missed',
+    '<b>시안 가 · <code>Model missed ≥ 15</code>.</b> 135줄 → <b>30줄</b>. scene-1094의 #14가 <code>+8</code>을 접고, 다음 줄은 같은 장면의 #20(3초 뒤)이다. <b>다른 길 둘:</b> (나) 정렬 고르기에 셋째 항목으로 넣고 지금 것은 그대로 둔다(고를 것이 하나 는다) / (다) 그대로 둔다.', true);
+
+  // ---- ⑤ ego (#5) ----
+  const G5 = '⑤ 3D 화면의 우리 차 (5번)';
+  add(G5, 'now', '지금 · 1536', 'G0_now_1536',
+    '<b>지금.</b> 20번 프레임. 우리 차는 화면 가운데의 점이 비어 있는 곳에 있지만 아무 표시가 없다. 차가 어느 쪽을 보는지도 알 수 없다.');
+  add(G5, 'mock', '가. 차 표시', 'G1_marker_1536',
+    '<b>시안 가.</b> 차의 자리에 바닥에 누운 화살표(뾰족한 쪽이 앞). 위에서 본 편집 화면의 회색 화살표와 같은 뜻이다. <b>차의 실제 크기가 아니라 자리와 방향의 표시다</b>(규칙 6). 잰 값: 그리기 호출 71 → <b>72</b>(이 프레임, +1). 늘 그리므로 "가만히 있을 때의 호출 수"가 41 → 42(1440×900), 42 → 43(1536×700)이 된다: 그 숫자를 기대값으로 적은 줄이 확인 스크립트 다섯 개(F7.5 <code>perf</code>, F9 <code>b</code> <code>d</code>, F10 <code>step0</code> <code>a</code>)에 열 줄 남짓 있고(글자로 찾아 센 것이다) 함께 고친다. README의 "119 → 41"은 그때 잰 기록이라 그대로 맞다.');
+  add(G5, 'mock', '나. 차 표시 + 이름', 'G2_marker_and_chip_1536',
+    '<b>시안 나 (추천).</b> 가 + 왼쪽 아래의 작은 글 <code>△ ego vehicle · a marker, not its size</code>. 화살표가 무엇인지 화면이 말한다. 글 182px, 오른쪽 아래의 키 안내와 553px 떨어져 있다.', true);
+  add(G5, 'now', '지금 · 1024', 'G0_now_1024', '<b>지금 · 1024×768.</b> 3D 화면이 392px로 가장 좁은 경우.');
+  add(G5, 'mock', '나 · 1024', 'G2_marker_and_chip_1024',
+    '<b>시안 나 · 1024×768.</b> 왼쪽 아래 글과 키 안내 사이가 113px다: 겹치지 않는다. 그리기 호출 69 → 70.', true);
+
+  // ---- ⑥ report (#38) ----
+  const G6 = '⑥ 보고서와 두 기준 (38번)';
+  add(G6, 'now', '지금 · 1536', 'P0_now_1536',
+    '<b>지금. 10장의 글과 다르다: 이미 된다.</b> 보고서가 열려 있어도 그 위의 필터 줄(<code>MIN SCORE</code>, <code>MIN OVERLAP (IOU)</code>)은 가려지지 않고 동작한다. 재 보니: 보고서를 연 채 점수를 0.25 → 0.50으로 옮기면 Total이 65.7% / 56.0% → <b>83.5% / 42.7%</b>, 이어서 IoU 0.5를 누르면 <b>69.5% / 36.2%</b>가 되고 보고서는 열린 그대로다. "닫고 바꾼 뒤 다시 열어야 한다"는 사용법 세션에서 내가 잘못 적은 것이다. 남는 것은 "보고서 창 <b>안</b>에는 조절하는 것이 없고, 위의 줄에서 바꾸면 된다는 말도 없다"뿐이다.');
+  add(G6, 'mock', '가. 한 줄 안내 · 1536', 'P1_hint_1536',
+    '<b>시안 가 (추천).</b> 보고서의 조건 줄 오른쪽 끝에 <code>↑ score and IoU: set in the bar above</code> 한 줄. 동작은 바꾸지 않는다. <b>다른 길:</b> (나) 그대로 둔다(이미 되므로 "찾은 것"에서 뺀다) / (다) 보고서 안에 슬라이더와 버튼을 하나 더 둔다(같은 조절이 두 군데가 된다. 권하지 않는다).', true);
+  add(G6, 'now', '지금 · 1024', 'P0_now_1024', '<b>지금 · 1024×768.</b> 보고서 640px. 조건 칩이 두 줄이다.');
+  add(G6, 'mock', '가 · 1024', 'P1_hint_1024', '<b>시안 가 · 1024×768.</b> 안내가 둘째 줄의 오른쪽 끝에 들어간다. 조건 줄의 높이는 그대로 60px다(줄이 늘지 않는다).', true);
+
+  // ---- results: the real app after the change (2026-11-30, build of 22:00 KST; nothing is drawn in) ----
+  const done = (g, label, file, say) => SCREENS.push({ g, kind: 'done', label, img: file, say, pick: false });
+  const RA = '결과 A — 패널 (16, 29, F10)';
+  done(RA, 'Review · 고름', '2026-11-30_a/A1_review_selected_1536.jpg',
+    '<b>실제 앱 · Review에서 박스를 고름 · 1536×700.</b> 굴리지 않고 클래스, 가운데(Centre), 크기(Size), 2D 박스가 보인다(굴러가는 부분은 97px 그대로, 내용 542 → 374px). 확인한 것: Centre가 장면 파일에서 따로 계산한 박스 가운데와 0.006m 안에서 같고, Size가 파일의 [폭, 길이, 높이]를 길이, 폭, 높이로 놓은 값이다. 패널 제목 줄에 <code>Hide photo</code>.');
+  done(RA, 'Review · 반려', '2026-11-30_a/A2_review_rejected_1536.jpg',
+    '<b>반려한 뒤 · 1536×700.</b> 사유 칩 두 줄과 메모 칸이 굴러가는 부분의 맨 위에 다 보인다(굴러가는 부분 0 → 97px). 아래로 굴리면 SELECTED 칸이 나온다. 숫자 키 <code>2</code>는 칩이 화면 밖에 있어도 "Wrong size"를 켠다. 굴려 내려간 채 다른 박스를 반려하면 패널이 맨 위로 돌아온다.');
+  done(RA, 'Review · 반려 1280', '2026-11-30_a/A7_review_rejected_1280.jpg', '<b>반려한 뒤 · 1280×720.</b> 굴러가는 부분 32 → 130px.');
+  done(RA, 'Review · 반려 1024', '2026-11-30_a/A7_review_rejected_1024.jpg', '<b>반려한 뒤 · 1024×768.</b> 굴러가는 부분 80 → 178px.');
+  done(RA, 'Review · 사진 접음', '2026-11-30_a/A3_review_photo_hidden_1536.jpg',
+    '<b><code>Hide photo</code>를 누른 Review · 1536×700.</b> 패널 400×232 → 400×465, 굴러가는 부분 97 → 330px. 3D 화면, 목록, 썸네일의 크기는 그대로이고 3D 캔버스도 같은 것이다. 버튼은 <code>Show photo</code>가 됐다. 새로 고치면 사진이 펴진 채로 돌아온다(저장하지 않는다).');
+  done(RA, 'Evaluate · 사진 접음', '2026-11-30_a/A4_evaluate_photo_hidden_1536.jpg',
+    '<b>Evaluate에서 사진을 접음 · 1536×700.</b> 굴러가는 부분 111 → <b>344px</b>. 이 장면의 점수와 프레임 줄 아래로 <code>ALL SCENES</code>의 장면 열 줄이 다 보인다. 썸네일로 카메라를 바꾸면 목록이 그 사진의 결과로 바뀐다.');
+  done(RA, 'Evaluate · 표', '2026-11-30_a/A5_evaluate_tables_1536.jpg',
+    '<b>같은 화면에서 표까지 굴림.</b> 거리, 카메라, 클래스 표가 각각 통째로 화면에 들어온다(전에는 다섯 칸 가운데 하나도 들어오지 않았다).');
+  done(RA, 'Evaluate · 1280', '2026-11-30_a/A8_evaluate_photo_hidden_1280.jpg', '<b>Evaluate에서 사진을 접음 · 1280×720.</b> 굴러가는 부분 157 → 367px.');
+  done(RA, 'Evaluate · 1024', '2026-11-30_a/A8_evaluate_photo_hidden_1024.jpg', '<b>Evaluate에서 사진을 접음 · 1024×768.</b> 굴러가는 부분 205 → 415px. 3D 화면에 차 표시와 그 이름이 보인다.');
+  done(RA, '3D 결과 · 사진 접음', '2026-11-30_a/A9_3d_results_photo_hidden_1536.jpg',
+    '<b>3D 결과 파일을 올린 화면에서 사진을 접음 · 1536×700.</b> 굴러가는 부분 89 → 322px. 이 장면의 점수 칸(Precision, Recall, mAP, NDS, 오차 다섯)과 프레임 줄이 통째로 보인다.');
+  done(RA, '표본 검수', '2026-11-30_a/A6_sample_check_1536.jpg',
+    '<b>표본 검수.</b> <b>시안에 없던 것:</b> 사진을 접은 채 표본 검수에 들어가면 "이 물체가 정말 있는가?"를 사진 없이 묻게 됐다(캡처에서 찾았다). 버튼을 그대로 두고 사진만 펴 보니 이번에는 제목 줄의 글자(<code>box 1 of 100 · scene-0757 · frame 31 · F</code>)가 버튼 옆에서 43px 잘렸다(전체 회귀에서 옛 스크립트가 찾았다). 그래서 <b>표본 검수에는 버튼이 없고 사진이 늘 보인다.</b> 나오면 고른 대로(접은 채로) 돌아온다.');
+  done(RA, '연습 모드 · 반려', '2026-11-30_c/C2_practice_rejected_1536.jpg', '<b>연습 모드에서 반려 · 1536×700.</b> 굴러가는 부분의 순서: 사유와 메모 → 연습 점수 → SELECTED.');
+  done(RA, '고친 박스 + 반려', '2026-11-30_c/C1b_edited_and_rejected_1536.jpg',
+    '<b>고치고 반려한 박스 · 1536×700 (남은 한계).</b> 상태 줄의 <code>Rejected · add a reason</code>이 <code>Edited · edit</code> 버튼 옆에서 두 줄로 접혀(전부터 그랬다) 고정 부분이 13px 커지고, 메모 칸의 아래 4px가 걸린다. 사유를 하나 고르면 상태 줄이 짧아져 사라진다. 고치지 않고 적어 둔다.');
+  const RB = '결과 B — 정렬(42), 우리 차(5), 보고서(38)';
+  done(RB, '42 · Crowded', '2026-11-30_b/B1_moments_crowded_1536.jpg',
+    '<b>실제 앱 · <code>Largest value first</code> · Crowded.</b> 177줄 → 36줄. 맨 위에 <code>36 moments · ±4 frames (~2 s) each</code>. 줄마다 <code>+8 · #3–11</code>. 확인한 것: 36줄 전부(어느 프레임이 남고, 몇 개를 접고, 어디부터 어디까지인지)가 스크립트가 장면 순서 목록에서 따로 계산한 것과 같다. <code>J</code> / <code>K</code>는 줄을 넘긴다. 접힌 프레임(예: #9)을 타임라인에서 열면 그 순간의 줄(#7)이 밝아지고, 거기서 <code>J</code>는 다음 줄로 간다. 제목의 177과 맨 위 줄의 <code>177 of 404 frames match</code>는 그대로다.');
+  done(RB, '42 · Model missed', '2026-11-30_b/B2_moments_missed_1536.jpg', '<b><code>Model missed ≥ 15</code>.</b> 135줄 → 30줄. 10장의 글이 든 예(scene-1094의 #14, #15, #16, #17)가 <code>#14 · +8 · #10–18</code> 한 줄이 됐다.');
+  done(RB, '42 · 1024', '2026-11-30_b/B3_moments_crowded_1024.jpg', '<b>1024×768(목록 240px).</b> 안내 한 줄, 잘린 글자 없음.');
+  done(RB, '5 · 우리 차', '2026-11-30_b/B4_ego_marker_1536.jpg',
+    '<b>실제 앱 · 우리 차의 표시.</b> 화면 가운데의 화살표(뾰족한 쪽이 앞)와 왼쪽 아래의 <code>ego vehicle · a marker, not its size</code>. 잰 값: 그리기 호출 41 → <b>42</b>(1440×900), 42 → <b>43</b>(1536×700). 표시는 클릭을 받지 않는다(그 자리를 누르면 빈 곳처럼 선택이 풀린다). 프레임과 장면이 바뀌어도 같은 물체 하나다. 궤적(<code>Path</code>)을 켜면 전처럼 +2.');
+  done(RB, '5 · 궤적과 함께', '2026-11-30_b/B5_ego_marker_and_path_1536.jpg', '<b>궤적을 켠 화면.</b> 그리기 호출 43 → 45.');
+  done(RB, '5 · 편집 중 1024', '2026-11-30_b/B6_ego_marker_editing_1024.jpg', '<b>3D 화면이 가장 좁은 경우(316px): 1024px에서 편집 화면 옆에 3D 화면을 둔 모습.</b> 이름(182px)과 키 안내 사이 39px.');
+  done(RB, '38 · 1536', '2026-11-30_b/B7_report_hint_1536.jpg',
+    '<b>실제 앱 · 보고서. 시안과 자리가 다르다.</b> 안내가 조건 줄이 아니라 <b>제목 줄의 <code>Close</code> 옆</b>에 있다. 이유: 시안은 1536과 1024에서만 봤는데, 만들고 재 보니 1280px 근처에서는 조건 줄의 남는 자리가 93px뿐이라 안내(192px)가 줄을 하나 늘렸다(36 → 58px). 제목 줄에는 어느 폭에서나 자리가 있다.');
+  done(RB, '38 · 1280', '2026-11-30_b/B7_report_hint_1280.jpg', '<b>1280×720.</b> 제목 줄과 조건 줄의 높이가 안내가 있을 때와 없을 때 같다(36, 36).');
+  done(RB, '38 · 1200', '2026-11-30_b/B7_report_hint_1200.jpg', '<b>1200×720.</b> 1280px보다 좁으면 짧은 글 <code>↑ set above</code>(전체 문장은 툴팁).');
+  done(RB, '38 · 1024', '2026-11-30_b/B7_report_hint_1024.jpg', '<b>1024×768.</b> <code>↑ set above</code>. 줄이 늘지 않는다.');
+
+  // ---- the page ----
+  const groups = [...new Set(SCREENS.map((s) => s.g))];
+  const host = document.getElementById('groups');
+  let at = 0;
+  const show = (i) => {
+    at = (i + SCREENS.length) % SCREENS.length;
+    const s = SCREENS[at];
+    document.getElementById('img').src = s.img;
+    const tag = s.kind === 'now' ? '<span class="tag now">지금</span>' : s.kind === 'done' ? '<span class="tag done">만든 뒤</span>' : `<span class="tag ${s.pick ? 'pick' : 'mock'}">시안${s.pick ? ' · 추천' : ''}</span>`;
+    document.getElementById('say').innerHTML = `${tag}${s.say}`;
+    document.querySelectorAll('#groups button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === at)));
+  };
+  groups.forEach((g) => {
+    const row = document.createElement('div'); row.className = 'group';
+    row.innerHTML = `<span class="name">${g}</span>`;
+    SCREENS.forEach((s, i) => { if (s.g !== g) return; const b = document.createElement('button'); b.textContent = s.label; b.dataset.i = i; b.className = `${s.kind === 'mock' ? 'mock' : s.kind === 'done' ? 'done' : ''} ${s.pick ? 'pick' : ''}`; b.onclick = () => show(i); row.appendChild(b); });
+    host.appendChild(row);
+  });
+  document.getElementById('img').onclick = () => { const g = SCREENS[at].g; const inGroup = SCREENS.map((s, i) => (s.g === g ? i : -1)).filter((i) => i >= 0); show(inGroup[(inGroup.indexOf(at) + 1) % inGroup.length]); };
+  window.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+  show(0);
+</script>
+</body>
+</html>

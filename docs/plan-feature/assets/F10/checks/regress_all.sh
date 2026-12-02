@@ -36,6 +36,7 @@ F7.5/checks/b.js F7.5/checks/c.js F7.5/checks/d.js F7.5/checks/edge.js F7.5/chec
 hide-coco/checks/hide.js
 F9/checks/b.js F9/checks/c.js F9/checks/d.js
 F10/checks/step0.js F10/checks/a.js F10/checks/b.js F10/checks/c.js
+fix-usage-3/checks/a.js fix-usage-3/checks/b.js fix-usage-3/checks/c.js
 "
 TOTAL_PASS=0; TOTAL_FAIL=0; COUNT=0; UNFINISHED=0
 for s in $SCRIPTS; do
@@ -45,6 +46,7 @@ for s in $SCRIPTS; do
   case "$s" in
     F10/checks/a.js) extra=("$BIG" "$MINI") ;;
     F10/checks/b.js|F10/checks/c.js) extra=("$BIG" "$MINI" "$NUSC") ;;
+    fix-usage-3/checks/a.js) extra=("$MINI") ;;
   esac
   start=$(date +%s)
   node "$A/$s" "$REPO" "$dir" "${extra[@]}" > "$dir/stdout.txt" 2>&1

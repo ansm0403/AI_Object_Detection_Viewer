@@ -3,12 +3,22 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import type { Frame } from '@/lib/types';
-import { frameBoxesForCamera, selectFollowTarget } from '@/lib/geometry';
+import {
+  EGO_MARKER_LEGEND,
+  egoMarkerOutline,
+  frameBoxesForCamera,
+  selectFollowTarget,
+} from '@/lib/geometry';
 import type { Path } from '@/lib/tracks';
 import { Scene } from './Scene';
 import type { ModelBoxView } from './ModelBoxes';
+import { EGO_MARKER_COLOR } from './EgoMarker';
 import { HintBox } from './HintBox';
 import { ViewerLabel } from '@/components/workspace';
+
+// The marker's outline, for its sample in the legend (x right, z backwards:
+// seen from above, the tip points up).
+const EGO_SAMPLE = egoMarkerOutline();
 
 type Viewer3DProps = {
   frame: Frame;
@@ -188,6 +198,8 @@ export function Viewer3D({
           path={path}
           modelBoxes={modelBoxes}
           selectedModelBoxId={selectedModelBoxId}
+          // (usage finding #5) Measured frames are relative to our own car.
+          egoMarker={isMeasured}
         />
       </Canvas>
       {label && <ViewerLabel>{label}</ViewerLabel>}
@@ -232,6 +244,26 @@ export function Viewer3D({
               assistive tech. */}
           <span className="hidden xl:inline">Reset view</span>
         </button>
+      )}
+      {/* (usage finding #5) What the arrow on the ground is. Bottom-left: the
+          one corner nothing else uses (name tag and legends top-left, "Reset
+          view" top-right, key hints bottom-right). The sample is the marker's
+          own outline, seen from above. */}
+      {isMeasured && (
+        <span
+          data-part="ego-legend"
+          className="absolute bottom-2 left-2 z-10 pointer-events-none select-none inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] leading-[15px] text-zinc-300 bg-zinc-950/70 ring-1 ring-zinc-700 whitespace-nowrap"
+        >
+          <svg width="9" height="11" viewBox="-1.3 -2.8 2.6 4.4" aria-hidden="true" className="shrink-0 overflow-visible">
+            <path
+              d={`M${EGO_SAMPLE.map(([x, , z]) => `${x} ${z}`).join(' L')} Z`}
+              fill="none"
+              stroke={EGO_MARKER_COLOR}
+              strokeWidth={0.35}
+            />
+          </svg>
+          {EGO_MARKER_LEGEND}
+        </span>
       )}
       <HintBox escHint={escHint} />
       <span className="sr-only">

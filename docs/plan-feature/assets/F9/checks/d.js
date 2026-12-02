@@ -297,7 +297,7 @@ const HIDDEN = 'the selected box is hidden by the filters — no path';
     await s.pathSwitch().click(); await s.pathSwitch().click(); await s.page.keyboard.press('Escape'); await s.wait(700);
     await s.pathSwitch().click(); await s.wait(900);
     const calls = await s.drawCalls(); const scene = await s.readPath();
-    check('D-70 · on, select, off, on, deselect, off: 41 draw calls on the 40-box frame and no path object left behind', calls === 41 && scene.objects === 0, `${calls} calls, ${scene.objects} objects`);
+    check('D-70 · on, select, off, on, deselect, off: 42 draw calls on the 40-box frame (41 + the marker of our car) and no path object left behind', calls === 42 && scene.objects === 0, `${calls} calls, ${scene.objects} objects`);
     const geometries = await s.page.evaluate(async () => {
       const renderer = window.__renderers[window.__renderers.length - 1];
       const sw = document.querySelector('[data-part="path-switch"]');

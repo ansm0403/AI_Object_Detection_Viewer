@@ -1,0 +1,47 @@
+full regression · production build on :3100 · started 2026-11-30 22:11:44 (clock of the shell)
+source: branch fix/usage-panel-layout, HEAD 5dc4bb9, working tree: 32 changed files
+
+fix-usage-2/checks/a.js: 32 passed, 0 failed, exit 0, 106 s
+fix-usage-2/checks/b.js: 32 passed, 0 failed, exit 0, 53 s
+fix-usage-2/checks/c.js: 32 passed, 0 failed, exit 0, 68 s
+fix-usage-2/checks/d.js: 32 passed, 0 failed, exit 0, 111 s
+fix-usage-2/checks/e.js: 37 passed, 0 failed, exit 0, 162 s
+fix-usage-2/checks/f.js: 14 passed, 0 failed, exit 0, 126 s
+fix-usage/checks/a.js: 41 passed, 0 failed, exit 0, 100 s
+fix-usage/checks/b.js: 26 passed, 0 failed, exit 0, 65 s
+fix-usage/checks/c.js: 50 passed, 0 failed, exit 0, 88 s
+fix-usage/checks/d.js: 39 passed, 0 failed, exit 0, 78 s
+fix-usage/checks/e.js: 13 passed, 0 failed, exit 0, 52 s
+F8/checks/b.js: 142 passed, 0 failed, exit 0, 108 s
+F8/checks/c.js: 77 passed, 0 failed, exit 0, 111 s
+F8/checks/d.js: 85 passed, 0 failed, exit 0, 137 s
+F8/checks/e.js: 68 passed, 0 failed, exit 0, 235 s
+F8/checks/f.js: 52 passed, 0 failed, exit 0, 228 s
+F8/checks/f2.js: 14 passed, 0 failed, exit 0, 66 s
+F8/checks/g.js: 73 passed, 0 failed, exit 0, 484 s
+F8/checks/h.js: 34 passed, 0 failed, exit 0, 51 s
+F7.5/checks/b.js: 150 passed, 4 failed, exit 1, 58 s
+    FAIL  1536×700: no text in the panel is cut or sticks out  — text cut: "box 1 of 100 · scene-0757 · frame 31 · F" (201 > 198)
+    FAIL  1440×900: no text in the panel is cut or sticks out  — text cut: "box 1 of 100 · scene-0757 · frame 31 · F" (201 > 198)
+    FAIL  1280×720: no text in the panel is cut or sticks out  — text cut: "box 1 of 100 · scene-0757 · frame 31 · F" (201 > 158)
+    FAIL  1024×768: no text in the panel is cut or sticks out  — text cut: "box 1 of 100 · scene-0757 · frame 31 · F" (201 > 158)
+F7.5/checks/c.js: 72 passed, 0 failed, exit 0, 42 s
+F7.5/checks/d.js: 51 passed, 0 failed, exit 0, 35 s
+F7.5/checks/edge.js: 48 passed, 0 failed, exit 0, 137 s
+F7.5/checks/reg.js: 30 passed, 0 failed, exit 0, 35 s
+F7.5/checks/perf.js: 5 passed, 0 failed, exit 0, 28 s
+hide-coco/checks/hide.js: 67 passed, 0 failed, exit 0, 125 s
+F9/checks/b.js: 49 passed, 1 failed, exit 1, 121 s
+    FAIL  B-35 · scene-0061 frame 20 (156 boxes): 158 calls off, 160 with a path  — 159 → 161
+F9/checks/c.js: 26 passed, 0 failed, exit 0, 75 s
+F9/checks/d.js: 39 passed, 0 failed, exit 0, 162 s
+F10/checks/step0.js: 12 passed, 0 failed, exit 0, 24 s
+F10/checks/a.js: 82 passed, 0 failed, exit 0, 111 s
+F10/checks/b.js: 54 passed, 0 failed, exit 0, 74 s
+F10/checks/c.js: 84 passed, 0 failed, exit 0, 199 s
+fix-usage-3/checks/a.js: 51 passed, 0 failed, exit 0, 126 s
+fix-usage-3/checks/b.js: 52 passed, 0 failed, exit 0, 172 s
+fix-usage-3/checks/c.js: 22 passed, 0 failed, exit 0, 92 s
+
+finished 2026-11-30 23:19:26
+TOTAL: 1787 passed, 5 failed (36 scripts, one at a time; 0 did not finish)

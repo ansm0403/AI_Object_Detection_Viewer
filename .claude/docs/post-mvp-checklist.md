@@ -3178,6 +3178,144 @@ nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평�
 - **엣지:** `docs/edgecases/Edge_F#10.md`의 Case 15 ~ 19와 "고치지 않고 적어 둔 것 (단계 C)".
 -->
 
+## Usage findings fixed — third round: the short panel, the car's marker, moments, the report's pointer (not a feature) ✅ Done (2026-11-30)
+- **What this is:** not a feature and it has no F number. Of the usage session's 49 findings, 14 were
+  untouched after the second round: the 10 that need layout or design and the 4 recommended against
+  (the user: those four are not fixed — not asked again). This round took five of the ten: **#16 and
+  #29** (the details panel is too short on the user's 1536×700 window) and **#5, #38, #42**. No
+  design doc. The order of work, as in the two rounds before: reproduce on the real app and measure
+  again → a table with a recommendation → mock-ups drawn onto the real app at 1536×700, 1280×720 and
+  1024×768 (`assets/fix-usage-3/compare.html`) → the user chose ("전부 추천대로 진행하자") → built →
+  the new checks and their captures shown → one full regression at the end.
+- **Reproduction changed the list (measured before anything was changed):**
+  - #16 is worse than written: with a box selected the scrolling part of the Review panel is 97 px
+    for 542 px of content — and **once the box is rejected it is 0 px**: the reject reasons and the
+    note were pinned and took the whole 232 px panel, so a rejected box's "Selected" facts could not
+    be reached at all (32 px at 1280×720, 80 px at 1024×768).
+  - #29 as written: 111 px for 1,347 px; none of the five blocks under the scene's two scores fits.
+    The 3D results panel of F10: 89 px for 837 px.
+  - **#38 is not what the finding says.** The filter bar is outside the report and stays live while
+    it is open; the report follows it (score 0.25 → 0.50: 65.7 % / 56.0 % → 83.5 % / 42.7 %; then IoU
+    0.5: 69.5 % / 36.2 %). "Close, change, reopen" was never necessary — the usage session wrote it
+    without trying. What is left: the report did not say where its thresholds are set.
+  - #42: "person within 20 m ≥ 5" by value — 177 rows; the 20 on top come from 3 scenes, 17 of them
+    within 2 s of a row above; the longest run of neighbouring frames is 31 rows.
+  - #5: nothing in the 3D scene marks the car.
+- **What was built**
+  - **#16 — the Review panel.** The "Selected" facts in short rows: the class on the title line, then
+    Centre, Size, 2D box, then the long tokens (Frame, Id); no "Confidence" row and no "Confidence"
+    block on measured data (it only said there are no scores). The reject reasons and the note are
+    the first thing in the SCROLLING part (`ReviewReasons`), and the panel goes to its top when they
+    appear. At 1536×700: class, centre, size and 2D box are visible without scrolling (content 542 →
+    374 px); a rejected box 0 → 97 px (32 → 130 at 1280×720, 80 → 178 at 1024×768).
+  - **#29 (and the 3D results panel) — "Hide photo".** A switch at the right end of the details
+    panel's title row, the same in every mode. The photo cell is not displayed (still mounted), the
+    thumbnails stay, the panel takes the height: 232 → 465 px. Scrolling part at 1536×700: Evaluate
+    111 → 344 px (the tables by distance, by camera and by class each fit when scrolled to; before,
+    none of the five blocks did), 3D results 89 → 322, Review 97 → 330. Not stored.
+  - **#42 — one row per moment.** In "Largest value first" a frame within 4 frames (about 2 s) of a
+    better frame of the same scene is folded into that frame's row, which says `+8 · #3–11`; a line
+    above says `36 moments · ±4 frames (~2 s) each`. 177 rows → 36 (the 12 on top from 5 scenes);
+    "model missed ≥ 15": 135 → 30. J / K walk the rows; a folded frame counts as being on its row.
+    The counts of frames, the timeline and scene order are unchanged. `lib/search/moments.ts`.
+  - **#5 — the car's marker.** A flat arrow on the ground at the origin, tip forward, and the legend
+    "ego vehicle · a marker, not its size" in the 3D view's bottom-left corner. One line loop, one
+    draw call, measured frames only. `lib/geometry/ego-marker.ts`, `components/viewer-3d/EgoMarker`.
+  - **#38 — a pointer.** "↑ score and IoU: set in the bar above" in the report's title row ("↑ set
+    above" below 1280 px; the sentence is the tooltip). No behaviour changed.
+- **Decisions (the user, 2026-11-30: "전부 추천대로 진행하자"):** all five in scope / Review: compact
+  rows, and the "Confidence" row and block removed on nuScenes / Evaluate and 3D results: "Hide
+  photo" only — the wide sheet (every table at once, over the list and the 3D view) and the tabs
+  were drawn and not built / #42 as the behaviour of "Largest value first", not a third option / the
+  marker and its legend always drawn, the draw-call floor one higher accepted / #38 a one-line
+  pointer.
+- **Deviations from the mock-ups, and why:**
+  - #38's pointer is in the report's TITLE row, not at the end of the conditions row: there it added
+    a line at 1280 px (36 → 58 px) — the mock-up had been looked at at 1536 and 1024 px only.
+  - The sample check has no switch and always shows the photo (not in the plan): its question is
+    about the photo, and its title row ("box 1 of 100 · scene … · frame … · F") was cut by 43 px
+    with a switch next to it — found by an old check (F7.5 `b`) in the full regression.
+  - A click shield for 0.4 s after a mouse press on "Hide photo" (not in the plan): the press moves
+    the switch, and the second click of a double click landed in the panel.
+  - The moments line reads "±4 frames (~2 s) each", not "frames within 2 s are one row": the
+    keyframes are 0.40 – 0.60 s apart, and the list is 240 px wide on a small window.
+- **Numbers that moved:** the 3D view's draw calls at rest are **42 at 1440×900 and 43 at 1536×700**
+  (were 41 and 42 since F6.5): the marker is one call. The path (+2) and the model boxes (+1, +2)
+  are unchanged. The 2D evaluation, the locked numbers and F10's scores were not touched; no storage
+  format and no export format changed; no new key in the browser's storage.
+- **Done when — all met on the production build (:3100), final build:**
+  - New checks **126 / 126**: `a` 52 (the panel), `b` 52 (#42, #5, #38), `c` 22 (edge conditions).
+  - Full regression: 36 scripts, one at a time (22:11 – 23:19, 67 min): **1,787 passed, 5 failed**. One failure was a stale expectation (F9 `b`, B-35: the 156-box frame draws 159 calls, not 158 — the marker). Four were ONE real problem that an OLD check found (F7.5 `b`: the sample panel's title text cut by the new switch; the new checks skipped truncated text and missed it) — fixed by taking the switch out of the sample check. On the rebuilt app those two scripts and every other script that mentions the sample check were run again: **20 scripts, 943 / 943** (F10 `a` only on its second run, alone: its first failed one frame-gap timing item while this session was re-encoding captures alongside). The 16 scripts not run again do not go near the sample check. `assets/fix-usage-3/2026-11-30_result/`
+  - Tests **1,628** (were 1,598; +30: moments 21, the marker 7, the pointer 2), `tsc --noEmit` 0
+    errors, lint 0 errors (21 warnings, all in four files this round did not touch), production
+    build passes.
+- **Check scripts that had to change** (listed in `assets/fix-usage-3/README.md`): the draw-call
+  floor in F7.5 `perf`, F9 `b` `d`, F10 `step0` `a` (twelve expectations); the regular expression
+  that reads the box centre from the panel in fix-usage-2 `b`. The marker is a line LOOP, so the
+  scripts that count box wires by `isLineSegments` needed nothing.
+- **Found while building (Edge_usage-fixes-3.md):** the rejected box's 0 px (in the reproduction);
+  a double click on "Hide photo" clicked into the panel; the report's pointer added a line at
+  1280 px; the sample check asked about a folded photo, and its title was cut by the switch.
+- **Not checked:** the user's own browser; a real GPU; a touch device; the Vercel deployment;
+  tooltips as they look on hover; whether the user's window really leaves 508 px for the right
+  column (a 1536×700 viewport was measured).
+- **Known limits:** a box that is rejected AND edited, before a reason is chosen, cuts the note
+  field by 4 px at 1536×700 (the status line wraps, as before); "Hide photo" is not stored; with the
+  photo folded the Evaluate panel still scrolls (344 px for 1,347); J / K in value order skip the
+  folded frames; the marker's place is the rear axle and its size is not the car's.
+- **Not done, by decision or because it is another session:** the five other findings that need
+  design — #11 (a reload resets everything) and the four of box editing (#24, #25, #26, #28); the 4
+  recommended against (#6, #13, #14, #49); the 4 left alone in round two (#23, #36, #18, #48). The
+  usage page (`docs/learning/usage/`) was not touched and is out of date where it shows the details
+  panel, the 3D view or the value-ordered list — listed in the handoff under "순서 ㉡".
+- **Captures:** `docs/plan-feature/assets/fix-usage-3/` (`compare.html`: now ↔ mock-up at three
+  window sizes, then the results).
+- **Edge refs:** `docs/edgecases/Edge_usage-fixes-3.md`.
+
+<!-- KO (move to a localized file)
+## 사용법 세션에서 찾은 것 고치기 — 세 번째: 좁은 패널, 차 표시, 순간, 보고서 안내 (기능이 아님) ✅ 완료 (2026-11-30)
+- **무엇인가:** 기능이 아니고 F 번호가 없다. 두 번째 뒤에 손대지 않은 것이 14가지였다(설계가 필요한 10가지 + 고치지 않기를
+  권한 4가지. 4가지는 고치지 않기로 사용자가 정했다). 이번에 10가지 가운데 다섯을 했다: **16, 29번**(사용자의 1536×700 창에서
+  패널이 좁다)과 **5, 38, 42번**. 설계 문서 없이: 실제 앱에서 다시 재현해 다시 잼 → 표와 추천 → 실제 앱 위의 시안(세 가지 창
+  크기) → 사용자가 고름("전부 추천대로 진행하자") → 만듦 → 새 확인과 캡처를 보임 → 맨 끝에 전체 회귀 한 번.
+- **재현해 보니 달라진 것:** 16번은 적힌 것보다 나빴다(박스를 고르면 97px, **반려하면 0px**: 사유와 메모가 고정된 부분에서 패널을
+  다 차지했다) / 29번은 그대로(111px에 1,347px. 다섯 칸 가운데 통째로 들어오는 것이 없다. F10의 3D 결과 패널은 89px에 837px) /
+  **38번은 적힌 것과 다르다**(필터 줄은 보고서 밖에 있고 보고서를 연 채로 동작한다. 0.25 → 0.50에서 65.7% / 56.0% → 83.5% /
+  42.7%. "닫고 바꾼 뒤 다시 열기"는 필요한 적이 없었다) / 42번은 그대로(177줄, 위 20줄이 장면 3개, 17줄이 더 위에 있는 줄의 2초
+  안, 이웃 프레임이 가장 길게 31줄) / 5번은 그대로.
+- **만든 것:** ① 16번: `SELECTED` 칸을 줄 수가 적게(클래스는 제목 줄, 가운데 · 크기 · 2D 박스, 긴 번호는 아래), 실측 데이터에서
+  `Confidence` 줄과 칸을 뺌, 사유와 메모는 굴러가는 부분의 맨 앞(`ReviewReasons`)으로, 나타나면 패널을 맨 위로. 1536×700에서
+  내용 542 → 374px, 반려한 박스 0 → 97px(1280×720에서 32 → 130, 1024×768에서 80 → 178) ② 29번과 3D 결과 패널: 패널 제목 줄의
+  `Hide photo`(모든 모드 같은 자리). 사진은 숨길 뿐 그대로 있고 썸네일은 남는다. 패널 232 → 465px, 굴러가는 부분 Evaluate
+  111 → 344px(거리 · 카메라 · 클래스 표가 각각 통째로 들어온다), 3D 결과 89 → 322, Review 97 → 330. 저장하지 않는다 ③ 42번:
+  `Largest value first`에서 같은 장면의 더 좋은 프레임에서 4프레임(약 2초) 안의 프레임을 그 줄에 접는다(`+8 · #3–11`,
+  `36 moments · ±4 frames (~2 s) each`). 177 → 36줄, 135 → 30줄. `J` / `K`는 줄을 넘긴다 ④ 5번: 원점 바닥의 화살표와 왼쪽 아래의
+  `ego vehicle · a marker, not its size`. 닫힌 선 하나, 그리기 호출 한 번 ⑤ 38번: 보고서 제목 줄의 `↑ score and IoU: set in the
+  bar above`(1280px 미만에서는 `↑ set above`).
+- **정한 것(사용자: "전부 추천대로 진행하자"):** 다섯 가지 모두 / Review는 조밀하게, nuScenes에서 `Confidence`를 뺌 / Evaluate와 3D
+  결과는 사진 접기만(넓은 창과 탭은 그리기만 함) / 42번은 `Largest value first`의 동작으로 / 차 표시와 이름은 늘 그리고 바닥
+  호출 수 +1을 받아들임 / 38번은 한 줄 안내.
+- **시안과 달라진 점과 이유:** 38번의 안내는 조건 줄 끝이 아니라 제목 줄에(1280px에서 줄이 하나 늘었다. 시안은 1536과 1024에서만
+  봤다) / 표본 검수에는 버튼이 없고 사진이 늘 보인다(계획에 없던 것. 제목 줄의 글자가 버튼 옆에서 43px 잘렸다: 전체 회귀에서 옛 스크립트가 찾았다) / `Hide photo`를 마우스로 누른 뒤 0.4초 동안 클릭을 받는 막(계획에 없던
+  것. 누르면 버튼이 움직여 더블 클릭의 두 번째 클릭이 패널 안에 떨어졌다) / 순간 안내의 글은 프레임 수로(프레임 간격이 0.40 ~
+  0.60초다).
+- **움직인 숫자:** 가만히 있을 때의 그리기 호출이 **1440×900에서 42, 1536×700에서 43**이 됐다(F6.5부터 41 / 42였다. 차 표시가
+  한 번). 궤적(+2)과 모델 박스(+1, +2)는 그대로. 2D 평가, 잠긴 숫자, F10의 채점 숫자, 저장 형식, 내보내기 형식은 건드리지 않았다.
+- **완료 기준(마지막 빌드, 3100번):** 새 확인 126 / 126(`a` 52, `b` 52, `c` 22) / 전체 회귀: 스크립트 36개를 하나씩(22:11 ~ 23:19, 67분) 1,787 통과 / 5 실패. 1건은 낡은 기대값(F9 `b`의 B-35: 박스 156개 프레임의 그리기 호출 158 → 159), 4건은 옛 스크립트가 찾은 진짜 문제 하나였다(F7.5 `b`: 표본 검수 패널의 제목 줄 글자가 새 버튼 옆에서 잘림. 새 스크립트는 말줄임 칸을 빼고 검사해서 놓쳤다). 표본 검수에서 버튼을 빼고 다시 빌드한 뒤, 그 둘과 표본 검수를 언급하는 스크립트 전부를 다시 돌렸다: 스크립트 20개 943 / 943(F10 `a`는 혼자 돌린 두 번째 실행의 값이다. 첫 실행은 내가 그림을 다시 저장하는 일을 같이 돌려서 시간을 재는 한 항목이 흔들렸다). 다시 돌리지 않은 16개는 표본 검수를 지나지 않는다. `assets/fix-usage-3/2026-11-30_result/` / 테스트 1,628개
+  (1,598 + 30), 타입 오류 0, 린트 오류 0(경고 21개는 전부 건드리지 않은 파일 넷의 것).
+- **함께 고친 확인 스크립트:** 그리기 호출의 바닥 — F7.5 `perf`, F9 `b` `d`, F10 `step0` `a`(기대값 열두 곳) / 패널에서 박스
+  가운데를 읽는 정규식 — fix-usage-2 `b`. 차 표시는 닫힌 선이라 박스의 선을 세는 스크립트는 고칠 것이 없었다.
+- **만들다 찾은 것(Edge_usage-fixes-3.md):** 반려한 박스의 0px(재현에서) / `Hide photo` 더블 클릭이 패널 안을 누름 / 보고서
+  안내가 1280px에서 줄을 늘림 / 사진을 접은 채의 표본 검수, 그리고 버튼 옆에서 잘린 그 제목 줄.
+- **확인하지 않은 것:** 사용자의 실제 브라우저, 실제 GPU, 터치 기기, Vercel 배포, 툴팁이 뜨는 모습, 사용자의 창에서 오른쪽 칸이
+  정말 508px인지.
+- **알려진 한계:** 고치고 반려했는데 사유를 아직 고르지 않은 박스에서 메모 칸의 아래 4px가 걸린다 / 사진 접기는 저장하지 않는다 /
+  사진을 접어도 Evaluate 패널은 굴려야 한다 / 값 순서의 `J` / `K`는 접힌 프레임을 건너뛴다 / 차 표시의 자리는 뒷바퀴 축이고
+  크기는 차의 크기가 아니다.
+- **하지 않은 것:** 설계가 필요한 나머지 다섯(11번, 박스 수정의 24, 25, 26, 28번) / 고치지 않기를 권한 4가지 / 두 번째에서 그대로
+  둔 4가지. 사용법 페이지는 건드리지 않았고 패널, 3D 화면, 값 순서 목록이 나오는 곳이 낡았다(인수인계 "순서 ㉡").
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

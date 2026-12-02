@@ -106,6 +106,7 @@ apps/ai_detection_viewer_client/
 │   │   │   ├── useFrameResults.ts     # memoises the per-frame derivations (order, queue, selected result, overlay, 3D colours)
 │   │   │   └── index.ts               # barrel
 │   │   ├── review/         # ✅ F4 — 3D box review UI (see "Review (F4)" below). Presentation only; all logic is in lib/review
+│   │   │   │                          # (2026-11-30) the reject reasons + note are now `ReviewReasons` in the same file, placed INSIDE the scroll area (see "The short panel, the car's marker, moments")
 │   │   │   ├── ReviewControls.tsx     # verdict buttons (Approve/Reject/Unsure) + reject reasons + note + queue-done banner; sits ABOVE the details scroll area
 │   │   │   ├── EvidenceStrip.tsx      # one line above the buttons: LiDAR point count, visibility, in camera
 │   │   │   ├── ReviewProgress.tsx     # top bar: reviewed / total + bar; "Not saved" when storage fails
@@ -304,6 +305,7 @@ apps/ai_detection_viewer_client/
 │   │   │   ├── conditions.ts     # SearchCondition (objects | no-lidar | model | time), conditionValue, conditionBoxIds, matchesCondition,
 │   │   │   │                     #   highlightedBoxIds, needsEvaluation, normalizeCondition, describeCondition / describeValue, sameCondition, resultsForConditions
 │   │   │   ├── search.ts         # searchScenes → SearchResult {hits, frames, byScene, scenesWithMatches}, sortHits, stepHit, SEARCH_PRESETS (5)
+│   │   │   ├── moments.ts        # ✅ 2026-11-30 — foldMoments (value order: one row per moment), momentOfFrame, stepMoment, the three sentences; 21 tests (incl. the shipped data: 177 → 36, 135 → 30)
 │   │   │   ├── *.test.ts         # 49 tests — conditions 29, search 20 (incl. the shipped data: 177 frames / 7 scenes, 135 frames)
 │   │   │   └── index.ts          # barrel
 │   │   ├── sequence/       # ✅ F2-C — keyframe-sequence playback logic (pure; no React/Three.js)
@@ -761,6 +763,8 @@ Wide (lg, ≥1024px): full viewport, the page never scrolls (lg:h-screen, min-h 
   Review | Evaluate mode in which each zone changes ROLE while the frame stays the same — see
   "Evaluation (F5)" below. F6 added the thumbnail row between the camera cell and the details panel —
   see "Six Cameras (F6)" below; the details panel is 43 px shorter than in the table above.)**
+- **(2026-11-30) The photo can be folded away** on the wide layout: the details panel then takes
+  its height (232 → 465 px at 1536×700). See "The short panel, the car's marker, moments" below.
 - **Reserved spots for later features** (F3 design doc §12): F4 review buttons at the top of the
   details panel and progress in the top bar, review status at the right of each list row; F5 summary
   in the details panel and a confidence slider in the filter bar; F6 cameras in the camera cell.
@@ -1455,6 +1459,9 @@ the box count, tone from the mode (`boxes` · review progress `good` · evaluati
   label condition, 198 ms the first time a model condition scores all ten scenes).
 - **Model conditions use fixed rules** (`DEFAULT_EVALUATION_RULES`: score ≥ 0.25, IoU ≥ 0.3), not the
   evaluate mode's slider — a search result must not change because a slider elsewhere moved.
+- **(2026-11-30) In value order the list is MOMENTS, not hits** — `foldMoments` (`lib/search/moments`)
+  folds a hit within 4 frames of a better hit of the same scene into that hit's row; J / K then walk
+  the rows (`stepMoment`). See "The short panel, the car's marker, moments" below.
 - A hit is `{scene, frameId, frameIndex, values}`. `sortHits` orders by scene or by value; `stepHit`
   is what J / K walk — across scenes (opening a hit in another scene requests that scene and lands on
   the frame once it is ready). `SEARCH_PRESETS` are five ready-made condition sets.
@@ -1702,6 +1709,10 @@ mounted — the canvas is not re-created — and the review shortcuts are off wh
   open-ended row. The sentence under the table subtracts the percentages AS PRINTED.
 - Columns: three from 1536 px, two from 1280 px, one below; the tables keep a minimum width and
   scroll sideways inside their block on a phone.
+- **(2026-11-30) The report has no control for its two thresholds — the filter bar above it has.**
+  The bar is outside the overlay and stays live while the report is open; the report follows it
+  (`stale` dims it while it catches up). The title row says so: "↑ score and IoU: set in the bar
+  above" (`REPORT_RULES_HINT`; "↑ set above" below 1280 px, not shown below 640 px).
 
 ### Numbers (shipped data, default rules unless said; locked by tests)
 
@@ -2741,6 +2752,145 @@ say so.
   `setConfidenceThreshold`에 선택 인자가 하나 늘었다(저장되지 않는 store다).
 - **하지 않은 것.** 단계 D(새로 고친 뒤에도 올린 결과를 기억하기, IndexedDB)는 하지 않기로 했다(2026-11-30). 올린 것은 탭의 메모리에 있고 창,
   메뉴, 패널이 그렇게 말한다.
+-->
+
+## The short panel, the car's marker, moments (2026-11-30) — current
+
+The third round of usage-finding fixes (#16, #29, #5, #38, #42; `post-mvp-checklist.md` → "Usage
+findings fixed — third round"). No new store, no stored value, no export field. What it added:
+
+### The details panel on a short window
+
+At 1536×700 the right column is 508 px: photo 225, thumbnails 35, two 8 px gaps, **details panel
+232**. A panel is a 32 px title row, a PINNED part and a SCROLLING part (`flex-1 min-h-0
+overflow-y-auto`). Three things now keep the scrolling part usable:
+
+| What | Where | Effect at 1536×700 |
+|---|---|---|
+| The photo can be folded away | `WorkspaceShell` (`photoHidden`, `onTogglePhoto`), page state `photoHidden` | panel 232 → 465 px; scrolling part: Review 97 → 330, Evaluate 111 → 344, 3D results 89 → 322 |
+| Reject reasons and note scroll | `ReviewReasons` (in `ReviewControls.tsx`) passed as `AnalyticsPanel`'s `bodyFirst` | a rejected box: scrolling part 0 → 97 px |
+| The "Selected" facts in short rows; no "Confidence" row or block on measured data | `SelectedObjectInfo`, `AnalyticsPanel` | class, centre, size, 2D box visible without scrolling; content 542 → 374 px |
+
+- **The switch belongs to the workspace, not to a panel.** `WorkspaceShell` puts a `PhotoToggle`
+  into `PanelHeaderActionContext` around the details zone only; `PanelHeader` renders whatever the
+  context holds at its right end. So the panels that can be in that zone (review, evaluation, 3D results,
+  search, box edit — not the sample check, see below) get the same control in the same place
+  without a prop, and a panel elsewhere (the lists) gets nothing — its markup is exactly what it was. With an
+  action in the row the title keeps its width (`mr-auto shrink-0`) and the panel's own right-hand
+  text gives way (those texts carry `truncate`).
+- **Folded = not displayed, still mounted** (`lg:hidden` on the camera cell): the photo is not
+  loaded again, `Viewer2D` keeps its state, the 3D canvas is only resized by nothing — its cell does
+  not change. Wide layout only; when the zones are stacked the switch is not shown and the photo is.
+- **`photoHidden` is a view flag of the page** (`useState`, above the early return), like
+  `reportOpen`: one value for every mode, not stored (a reload shows the photo).
+  **Not in the sample check:** the page passes `photoHidden && !sampleCheckOn` and no `onTogglePhoto`
+  there — that screen asks about the photo, so the photo is always shown and the title row keeps
+  its full width for "box 1 of 100 · scene … · frame … · F" (cut by 43 px with a switch next to
+  it). The flag itself is untouched, so the choice is back on leaving.
+- **The switch moves when pressed** (its row jumps by the photo's height), so the second click of a
+  double click would land on whatever came under the pointer. For 0.4 s after a mouse press a
+  transparent `click-shield` over the window takes it (`PhotoToggle`; Edge_usage-fixes-3 Case 2).
+- **`AnalyticsPanel` slots**, top to bottom: `controls` (pinned) → `bodyFirst` → `bodyTop` (the
+  practice score) → `SelectedObjectInfo` → histogram (estimated frames only) → class bars.
+  `bodyFirstKey` (a string or `null`): when it becomes a new non-null value the scrolling part goes
+  to its top — the page passes `<objectId>:<verdict>` for a rejected or unsure box, so the reasons
+  are on screen the moment they exist.
+- **`SelectedObjectInfo` rows** carry `data-row="<label>"` (Class, Edited, Centre, Size, 2D box,
+  Frame, Id; Confidence on estimated frames only). "Centre" is `bbox3D.center` (render axes),
+  "Size" is `bbox3D.size` — length, width, height on measured frames. The earlier single row
+  "3D bbox c […] · s […]" is gone.
+
+### The car's marker (#5)
+
+`lib/geometry/ego-marker.ts` → `egoMarkerOutline()`: four points of a flat arrow at the origin of
+the render frame, tip at −z (forward), 0.02 m above the ground. `components/viewer-3d/EgoMarker`
+draws them as ONE `lineLoop` named `ego-marker` (`depthTest` off, `renderOrder` 9 — under the path's
+10 / 11), with a geometry built once: the car is the origin of every measured frame, so nothing is
+updated per frame. No pointer handler (clicks pass through; a click on it still deselects). Mounted
+by `Scene` when `egoMarker` is set, which `Viewer3D` does for `frame.source === 'nuscenes-measured'`
+only — an estimated (COCO) scene has no car at its origin. `Viewer3D` writes `EGO_MARKER_LEGEND`
+("ego vehicle · a marker, not its size", Rule #6) in its bottom-left corner.
+
+- **The draw-call floor is one higher: 42 at 1440×900, 43 at 1536×700** (the 40-box frame; were 41 /
+  42 since F6.5). Every "+N" recorded for the path (+2) and the model boxes (+1, +2) is unchanged.
+- A line LOOP, not line segments: code that walks the scene for box wires by `isLineSegments` (the
+  check scripts do) does not count it.
+
+### Moments (#42)
+
+`lib/search/moments.ts`, pure:
+
+| Function | Does |
+|---|---|
+| `foldMoments(sortedHits, gap = 4)` | takes hits in list order; a hit within `gap` frames of the SHOWN frame of an earlier moment of the same scene is folded into it, otherwise it opens a moment. Returns `HitMoment[]` = `{ hit, folded, firstFrame, lastFrame }`. No hit is lost |
+| `momentOfFrame(moments, frameId)` | the moment a frame is in, as its shown frame or a folded one |
+| `stepMoment(moments, frameId, delta)` | the shown frame of the row `delta` away; a folded frame counts as being on its row; `null` past either end |
+| `describeMoments`, `momentsTitle`, `describeFolded` | "36 moments · ±4 frames (~2 s) each", its tooltip, "+8 · #3–11" |
+
+- The page computes `hitMoments` only when the order is by value AND there is a value to order by
+  (a first condition that is not day / night); otherwise `null` and the list is one row per hit.
+- `ExploreResults` takes `moments`; a row is current when the frame on screen is its shown frame or
+  one folded into it. The title ("MATCHES 177"), the top bar and the timeline still count frames.
+- The distance is to the moment's shown frame, not to its edge: a moment never reaches further than
+  `gap` frames on either side. A hit close to two shown frames goes to the earlier (better) one.
+- Locked by tests on the shipped data: "person within 20 m ≥ 5" → 177 frames, 36 moments; "model
+  missed ≥ 15" → 135 frames, 30 moments.
+
+### Rules this round adds
+
+- **Pin only what must be reachable at every moment.** Controls needed now and then go first in the
+  scrolling part (`bodyFirst`) with a key that scrolls the panel to its top.
+- **A control that moves when pressed needs a click shield** (or must not move).
+- **A width-dependent layout is measured at the widths BETWEEN the ones it was drawn at**: the
+  report's pointer fitted at 1536 and 1024 px and added a line at 1280 px.
+- **Measured, not chosen:** `ReviewReasons` paddings (two rows of chips + the note = 93 px, the
+  scrolling part of the 1536×700 window = 97 px); the report's pointer is the short form below
+  1280 px; the moments line is one line in the 240 px list.
+
+<!-- KO (move to a localized file)
+## 좁은 패널, 차 표시, 순간 (2026-11-30) — 현재
+
+찾은 것 고치기의 세 번째(16, 29, 5, 38, 42번). 새 store, 저장되는 값, 내보내기 칸은 없다.
+
+### 세로가 짧은 창의 패널
+1536×700에서 오른쪽 칸은 508px다: 사진 225, 썸네일 35, 틈 둘, **패널 232**. 패널은 제목 줄(32px), 고정된 부분, 굴러가는
+부분으로 돼 있다. 굴러가는 부분을 살린 것 셋: ① 사진을 접을 수 있다(패널 232 → 465px. Review 97 → 330, Evaluate 111 → 344,
+3D 결과 89 → 322px) ② 반려 사유와 메모가 굴러가는 부분의 맨 앞에 있다(반려한 박스 0 → 97px) ③ `SELECTED` 칸을 줄 수가 적게,
+실측 데이터에서는 `Confidence` 줄과 칸을 뺐다(내용 542 → 374px).
+- **버튼은 패널이 아니라 작업 화면의 것이다.** `WorkspaceShell`이 세부 영역 둘레에만 `PanelHeaderActionContext`로 `PhotoToggle`을
+  넣고, `PanelHeader`가 그것을 제목 줄의 오른쪽 끝에 그린다. 그 자리에 올 수 있는 패널 다섯이(표본 검수는 뺀다) prop 없이 같은 버튼을 같은 자리에
+  받는다. 다른 곳의 패널(목록)은 전과 똑같다. 표본 검수에는 버튼이 없다(아래).
+- **접힘 = 보이지 않을 뿐 그대로 있다**(`lg:hidden`). 사진을 다시 받지 않는다. 넓은 배치에서만: 세로로 쌓이면 버튼이 없고 사진이
+  보인다.
+- **`photoHidden`은 page의 화면 설정이다**(이른 return 위의 `useState`). 모든 모드에 한 값, 저장하지 않는다. **표본 검수에는 버튼이
+  없고 사진이 늘 보인다**(그 화면은 사진에 대해 묻고, 제목 줄에 버튼이 들어갈 자리도 없다: 43px이 잘렸다). 값 자체는 건드리지
+  않으므로 나오면 고른 대로 돌아온다.
+- **누르면 버튼이 움직인다**(제목 줄이 사진 높이만큼 뛴다). 마우스로 누른 뒤 0.4초 동안 투명한 막(`click-shield`)이 클릭을 받는다.
+- **`AnalyticsPanel`의 자리**: `controls`(고정) → `bodyFirst` → `bodyTop`(연습 점수) → `SelectedObjectInfo` → 히스토그램(추정
+  프레임만) → 클래스 막대. `bodyFirstKey`가 새 값이 되면 굴러가는 부분이 맨 위로 간다.
+- **`SelectedObjectInfo`의 줄**에는 `data-row`가 있다(Class, Edited, Centre, Size, 2D box, Frame, Id). 예전의 한 줄
+  `3D bbox c […] · s […]`는 없다.
+
+### 우리 차 표시 (5번)
+`lib/geometry/ego-marker.ts`의 `egoMarkerOutline()`: 원점에 놓인 납작한 화살표의 네 점(뾰족한 쪽이 −z = 앞, 바닥에서 0.02m).
+`EgoMarker`가 `ego-marker`라는 이름의 `lineLoop` **하나**로 그린다. 차가 모든 실측 프레임의 원점이라 한 번 만들고 프레임마다
+아무것도 고치지 않는다. 클릭을 받지 않는다. 실측 프레임에서만 그린다. `Viewer3D`가 왼쪽 아래에 `ego vehicle · a marker, not
+its size`를 쓴다(규칙 6).
+- **그리기 호출의 바닥이 1 올랐다: 1440×900에서 42, 1536×700에서 43**(전에는 41 / 42). 궤적(+2), 모델 박스(+1, +2)는 그대로다.
+- 선분 묶음이 아니라 닫힌 선이라, 장면에서 박스의 선을 `isLineSegments`로 찾는 코드(확인 스크립트)가 세지 않는다.
+
+### 순간 (42번)
+`lib/search/moments.ts`(순수 함수): `foldMoments`(목록 순서대로 보면서, 같은 장면의 앞선 순간이 **보이는 프레임**에서 4프레임 안에
+있으면 그 순간에 접는다. 빠지는 것은 없다), `momentOfFrame`, `stepMoment`(접힌 프레임은 그 줄 위에 있는 것으로 친다. 끝을 넘으면
+`null`), 문장 셋. page는 값으로 줄 세울 때만, 그리고 줄 세울 값이 있을 때만 `hitMoments`를 만든다. 제목(`MATCHES 177`), 맨 위 줄,
+타임라인은 여전히 프레임을 센다. 실린 데이터의 테스트: 보행자 조건 177프레임 → 36순간, 모델이 놓친 조건 135 → 30.
+
+### 이번에 더한 규칙
+- 늘 닿아야 하는 것만 고정한다. 가끔 필요한 것은 굴러가는 부분의 맨 앞에 두고, 나타나면 패널을 맨 위로.
+- 누르면 움직이는 버튼에는 클릭을 받는 막이 필요하다(아니면 움직이지 않게 한다).
+- 폭에 따라 달라지는 배치는 **그린 폭들 사이의 폭**에서도 잰다(보고서 안내는 1536과 1024에서 맞았고 1280에서 줄을 늘렸다).
+- 잰 값: 사유 칩 두 줄 + 메모 칸 = 93px(굴러가는 부분 97px) / 보고서 안내는 1280px 미만에서 짧은 글 / 순간 안내는 240px
+  목록에서 한 줄.
 -->
 
 ## Separation of Concerns

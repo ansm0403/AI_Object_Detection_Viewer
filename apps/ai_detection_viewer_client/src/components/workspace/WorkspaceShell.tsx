@@ -1,4 +1,81 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PanelHeaderActionContext } from './Panel';
+
+/** The two labels of the switch that folds the large photo away. */
+export const PHOTO_TOGGLE_LABELS = { hide: 'Hide photo', show: 'Show photo' } as const;
+
+/** How long after a mouse press on that switch a click anywhere is swallowed (see `PhotoToggle`). */
+const PHOTO_TOGGLE_SHIELD_MS = 400;
+
+/**
+ * (usage findings #16 / #29) The switch at the right end of the details
+ * panel's title row. On a short window (1536×700) the details panel is 232 px
+ * tall and its scrolling part about 100 px: a table of the evaluation panel
+ * could not be read without scrolling inside it. Folding the photo away hands
+ * its height to the panel (232 → 465 px there). The thumbnails stay, so the
+ * camera can still be chosen.
+ *
+ * Wide layout only (`lg`): when the zones are stacked the page scrolls and
+ * there is no height to win.
+ */
+function PhotoToggle({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
+  // A press moves this very button: the panel's title row jumps up by the
+  // photo's height (233 px at 1536×700) or back down. The second click of a
+  // double click therefore lands on whatever is NOW under the pointer — a row
+  // of the "All scenes" table (which opens that scene), a class bar (a filter),
+  // the photo (deselects). Found by the edge check: a double click folded the
+  // photo and clicked into the panel. For 0.4 s after a mouse press a
+  // transparent shield over the window takes that click instead. A keyboard
+  // press needs none: the focus travels with the button.
+  const [shielded, setShielded] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return (
+    <>
+      <button
+        type="button"
+        data-part="photo-toggle"
+        aria-expanded={!hidden}
+        title={
+          hidden
+            ? 'Show the large photo again.'
+            : 'Fold the large photo away: this panel gets its room. The thumbnails stay.'
+        }
+        onClick={(event) => {
+          onToggle();
+          if (event.detail > 0) {
+            // A mouse click must not leave the focus here: Space / Enter would
+            // toggle the photo again while the reviewer is judging a box.
+            event.currentTarget.blur();
+            // Set in the click itself (not in an effect), so the shield is in
+            // the same paint as the moved panel.
+            setShielded(true);
+            if (timer.current) clearTimeout(timer.current);
+            timer.current = setTimeout(() => setShielded(false), PHOTO_TOGGLE_SHIELD_MS);
+          }
+        }}
+        className="hidden lg:inline-flex shrink-0 items-center h-5 px-1.5 rounded-[5px] border border-zinc-600 bg-zinc-800/60 text-[11px] leading-none text-zinc-200 whitespace-nowrap transition-colors hover:border-zinc-400 hover:text-zinc-50"
+      >
+        {hidden ? PHOTO_TOGGLE_LABELS.show : PHOTO_TOGGLE_LABELS.hide}
+      </button>
+      {shielded && (
+        <span
+          data-part="click-shield"
+          aria-hidden="true"
+          className="fixed inset-0 z-50"
+          onClick={(event) => event.stopPropagation()}
+        />
+      )}
+    </>
+  );
+}
 
 // Height of the timeline row on wide screens. Shared by the real Timeline and
 // the loading skeleton so the panes above it do not move when data arrives.
@@ -63,6 +140,19 @@ type WorkspaceShellProps = {
    * inside only fills it. nuScenes photos are 16:9; COCO photos vary, so 4:3.
    */
   cameraAspect: number;
+  /**
+   * (usage findings #16 / #29) The large photo is folded away on the wide
+   * layout: its cell is not displayed (it stays mounted — the photo is not
+   * loaded again when it comes back) and the details panel takes its height.
+   * The thumbnail row stays. Has no effect on the stacked (narrow) layout.
+   */
+  photoHidden?: boolean;
+  /**
+   * Flips `photoHidden`. When given, the details panel's title row carries the
+   * "Hide photo" / "Show photo" switch. The shell still holds no state: the
+   * page owns the flag.
+   */
+  onTogglePhoto?: () => void;
 };
 
 /**
@@ -100,6 +190,8 @@ export function WorkspaceShell({
   evenColumns = false,
   listEmpty = false,
   cameraAspect,
+  photoHidden = false,
+  onTogglePhoto,
 }: WorkspaceShellProps) {
   // The overlay lies over the whole 3D cell (and not just over the list).
   const covered = Boolean(overlay) && overlaySpan === 'list+main';
@@ -152,7 +244,10 @@ export function WorkspaceShell({
               portrait COCO photo stretched the cell to 400×600. */}
           <section
             aria-label="Camera image"
-            className="order-2 flex-none min-h-0 overflow-hidden"
+            // (usage findings #16 / #29) Folded away: not displayed on the wide
+            // layout, still mounted. The flex column hands the freed height
+            // (and the gap) to the details panel below.
+            className={`order-2 flex-none min-h-0 overflow-hidden ${photoHidden ? 'lg:hidden' : ''}`}
             style={{ aspectRatio: String(cameraAspect) }}
           >
             {camera}
@@ -168,7 +263,11 @@ export function WorkspaceShell({
             aria-label="Details"
             className="order-5 lg:flex-1 lg:min-h-0"
           >
-            {details}
+            <PanelHeaderActionContext.Provider
+              value={onTogglePhoto ? <PhotoToggle hidden={photoHidden} onToggle={onTogglePhoto} /> : null}
+            >
+              {details}
+            </PanelHeaderActionContext.Provider>
           </section>
         </div>
 

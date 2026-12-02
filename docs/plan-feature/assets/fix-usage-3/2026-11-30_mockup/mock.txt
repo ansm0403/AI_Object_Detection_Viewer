@@ -1,0 +1,59 @@
+R 1536 now · selected  →  {"panel":"400x232","fixed":133,"visible":97,"content":542,"wholeBlocksOnScreen":[],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+R 1536 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+R 1536 photo hidden · selected  →  {"panel":"400x465","fixed":133,"visible":330,"content":542,"wholeBlocksOnScreen":["SELECTED","CONFIDENCE"],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+R 1536 compact · selected  →  {"panel":"400x232","fixed":133,"visible":97,"content":375,"wholeBlocksOnScreen":[],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+R 1536 now · rejected  →  {"panel":"400x232","fixed":231,"visible":0,"content":542,"wholeBlocksOnScreen":[],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+R 1536 compact · rejected  →  {"panel":"400x232","fixed":133,"visible":97,"content":476,"wholeBlocksOnScreen":[],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+R 1280 now · selected  →  {"panel":"360x278","fixed":133,"visible":143,"content":542,"wholeBlocksOnScreen":[],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+R 1280 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+R 1280 photo hidden · selected  →  {"panel":"360x489","fixed":133,"visible":354,"content":542,"wholeBlocksOnScreen":["SELECTED","CONFIDENCE"],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+R 1280 compact · selected  →  {"panel":"360x278","fixed":133,"visible":143,"content":375,"wholeBlocksOnScreen":["SELECTED"],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+R 1280 now · rejected  →  {"panel":"360x278","fixed":244,"visible":32,"content":542,"wholeBlocksOnScreen":[],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+R 1280 compact · rejected  →  {"panel":"360x278","fixed":146,"visible":130,"content":476,"wholeBlocksOnScreen":["1 Wrong class 2 Wr"],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+R 1024 now · selected  →  {"panel":"360x326","fixed":133,"visible":191,"content":542,"wholeBlocksOnScreen":[],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+R 1024 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+R 1024 photo hidden · selected  →  {"panel":"360x537","fixed":133,"visible":402,"content":542,"wholeBlocksOnScreen":["SELECTED","CONFIDENCE"],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+R 1024 compact · selected  →  {"panel":"360x326","fixed":133,"visible":191,"content":375,"wholeBlocksOnScreen":["SELECTED"],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+R 1024 now · rejected  →  {"panel":"360x326","fixed":244,"visible":80,"content":542,"wholeBlocksOnScreen":[],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+R 1024 compact · rejected  →  {"panel":"360x326","fixed":146,"visible":178,"content":476,"wholeBlocksOnScreen":["1 Wrong class 2 Wr"],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+E 1536 now  →  {"panel":"400x232","fixed":119,"visible":111,"content":1347,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 23 missed "],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+E 1536 now · scrolled to "Recall by distance"  →  {"panel":"400x232","fixed":119,"visible":111,"content":1347,"wholeBlocksOnScreen":[],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+E 1536 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+E 1536 photo hidden  →  {"panel":"400x465","fixed":119,"visible":344,"content":1347,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 23 missed "],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+E 1536 photo hidden · scrolled to "Recall by distance"  →  {"panel":"400x465","fixed":119,"visible":344,"content":1347,"wholeBlocksOnScreen":["RECALL BY DISTANCE"],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+E 1536 wide sheet  →  {"sheet":"1112x508","columns":3,"perColumn":[{"visible":470,"content":470,"scrolls":false},{"visible":470,"content":470,"scrolls":false},{"visible":470,"content":555,"scrolls":true}]}
+E 1536 tabs · "Scene"  →  {"stripFits":true,"stripWidth":398,"visible":85,"content":107}
+E 1536 tabs · "Distance"  →  {"stripFits":true,"stripWidth":398,"visible":85,"content":196}
+E 1280 now  →  {"panel":"360x278","fixed":119,"visible":157,"content":1383,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 23 missed "],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+E 1280 now · scrolled to "Recall by distance"  →  {"panel":"360x278","fixed":119,"visible":157,"content":1383,"wholeBlocksOnScreen":[],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+E 1280 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+E 1280 photo hidden  →  {"panel":"360x489","fixed":119,"visible":367,"content":1383,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 23 missed "],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+E 1280 photo hidden · scrolled to "Recall by distance"  →  {"panel":"360x489","fixed":119,"visible":367,"content":1383,"wholeBlocksOnScreen":["RECALL BY DISTANCE"],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+E 1280 wide sheet  →  {"sheet":"896x528","columns":2,"perColumn":[{"visible":490,"content":490,"scrolls":false},{"visible":490,"content":807,"scrolls":true}]}
+E 1280 tabs · "Scene"  →  {"stripFits":true,"stripWidth":358,"visible":131,"content":131}
+E 1280 tabs · "Distance"  →  {"stripFits":true,"stripWidth":358,"visible":131,"content":196}
+E 1024 now  →  {"panel":"360x326","fixed":119,"visible":205,"content":1383,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 23 missed "],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+E 1024 now · scrolled to "Recall by distance"  →  {"panel":"360x326","fixed":119,"visible":205,"content":1383,"wholeBlocksOnScreen":["RECALL BY DISTANCE"],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+E 1024 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+E 1024 photo hidden  →  {"panel":"360x537","fixed":119,"visible":415,"content":1383,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 23 missed "],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+E 1024 photo hidden · scrolled to "Recall by distance"  →  {"panel":"360x537","fixed":119,"visible":415,"content":1383,"wholeBlocksOnScreen":["RECALL BY DISTANCE","RECALL BY CAMERA"],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+E 1024 wide sheet  →  {"sheet":"640x576","columns":2,"perColumn":[{"visible":538,"content":540,"scrolls":true},{"visible":538,"content":913,"scrolls":true}]}
+E 1024 tabs · "Scene"  →  {"stripFits":true,"stripWidth":358,"visible":179,"content":179}
+E 1024 tabs · "Distance"  →  {"stripFits":true,"stripWidth":358,"visible":179,"content":196}
+F10 1536 now  →  {"panel":"400x232","fixed":141,"visible":89,"content":837,"wholeBlocksOnScreen":[],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+F10 1536 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+F10 1536 photo hidden  →  {"panel":"400x465","fixed":141,"visible":322,"content":837,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 25 1 14 1"],"view3d":"832x508","pageScrolls":false,"sideScroll":false}
+F10 1280 now  →  {"panel":"360x278","fixed":141,"visible":135,"content":915,"wholeBlocksOnScreen":[],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+F10 1280 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+F10 1280 photo hidden  →  {"panel":"360x489","fixed":141,"visible":346,"content":915,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 25 1 14 1"],"view3d":"648x528","pageScrolls":false,"sideScroll":false}
+F10 1024 now  →  {"panel":"360x326","fixed":141,"visible":183,"content":915,"wholeBlocksOnScreen":["This scene scene-0"],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+F10 1024 photo hidden · toggle  →  {"buttonWidth":77,"insideHeader":true,"headerTextCut":false,"headerOneLine":true}
+F10 1024 photo hidden  →  {"panel":"360x537","fixed":141,"visible":394,"content":915,"wholeBlocksOnScreen":["This scene scene-0","Frame 1 25 1 14 1"],"view3d":"392x576","pageScrolls":false,"sideScroll":false}
+#42 "Crowded" · one row per moment (2 s)  →  {"rowsBefore":177,"rowsAfter":36,"first12":"0916#7(+8) 0103#7(+8) 0916#12(+4) 0061#20(+8) 0916#17(+4) 0061#25(+4) 1094#14(+8) 0103#12(+4) 0061#30(+4) 1094#1(+4) 1094#6(+3) 1100#35(+8)","scenesInFirst12":5,"cutText":[]}
+#42 "Model missed" · one row per moment (2 s)  →  {"rowsBefore":135,"rowsAfter":30,"first12":"1094#14(+8) 1094#20(+5) 0061#7(+8) 0061#15(+7) 0061#22(+6) 1094#7(+6) 1094#27(+5) 0061#1(+1) 0916#1(+3) 0916#7(+4) 0061#27(+4) 0916#15(+6)","scenesInFirst12":3,"cutText":[]}
+#5 1536 draw calls per frame: before → with the marker  →  [71,72]
+#5 1536 marker + a legend chip  →  {"chipWidth":182,"viewWidth":832,"gapToKeyHints":553}
+#5 1024 draw calls per frame: before → with the marker  →  [69,70]
+#5 1024 marker + a legend chip  →  {"chipWidth":182,"viewWidth":392,"gapToKeyHints":113}
+#38 1536 hint in the report's conditions row  →  {"rowHeight":36,"lines":2}
+#38 1024 hint in the report's conditions row  →  {"rowHeight":60,"lines":4}

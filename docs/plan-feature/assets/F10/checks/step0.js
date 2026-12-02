@@ -17,7 +17,7 @@ const drawCalls = (page) => page.evaluate(async () => {
 });
 (async () => {
   const browser = await launch();
-  for (const [w, h, floor] of [[1440, 900, 41], [1536, 700, 42]]) {
+  for (const [w, h, floor] of [[1440, 900, 42], [1536, 700, 43]]) {
     const s = await open(browser, { width: w, height: h, init: INIT });
     await s.load(); await s.wait(2500);
     const header = await s.text('header', 300);

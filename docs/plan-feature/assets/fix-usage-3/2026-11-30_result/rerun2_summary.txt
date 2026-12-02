@@ -1,0 +1,15 @@
+second re-run on the final build: the other scripts that mention the sample check · started 2026-11-30 23:50:10
+F10/checks/a.js: 81 passed, 1 failed, exit 1, 246 s
+    FAIL  A-11 the page keeps drawing while the file is read: no gap between two frames of 100 ms or more  — 433 ms
+F7.5/checks/perf.js: 5 passed, 0 failed, exit 0, 34 s
+F7.5/checks/reg.js: 30 passed, 0 failed, exit 0, 62 s
+F9/checks/d.js: 39 passed, 0 failed, exit 0, 169 s
+fix-usage-2/checks/a.js: 32 passed, 0 failed, exit 0, 106 s
+fix-usage/checks/a.js: 41 passed, 0 failed, exit 0, 100 s
+fix-usage/checks/c.js: 50 passed, 0 failed, exit 0, 88 s
+hide-coco/checks/hide.js: 67 passed, 0 failed, exit 0, 109 s
+finished 2026-12-01 00:05:27
+TOTAL: 345 passed, 1 failed (8 scripts, one at a time)
+
+F10/checks/a.js failed one TIMING item above (A-11: the longest gap between two frames while the 225 MB file is read, 433 ms) while this session was re-encoding captures at the same time (the script took 246 s instead of about 110 s).
+Run again ALONE on the same build, 2026-12-01 00:07: 82 passed, 0 failed, 107 s; A-11: 17 ms.

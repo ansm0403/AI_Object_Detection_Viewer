@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import type { Frame } from '@/lib/types';
 import { getClassColor } from '@/lib/ui/class-colors';
 import { frameHasConfidence } from '@/lib/selectors';
@@ -14,6 +15,17 @@ type Props = {
   editNote?: string;
 };
 
+/**
+ * The facts of the selected box.
+ *
+ * (usage finding #16) Laid out in SHORT rows, the ones a reviewer compares with
+ * the screen first: on a 1536×700 window the scrolling part of the review panel
+ * is 97 px, and the earlier layout (one fact per 22 px row, the 3D box wrapping
+ * to three lines) showed the class, a "—" for the confidence and the 2D box
+ * there. Now the class sits on the title line and the box's centre and size
+ * have a line each, so class, centre, size and 2D box are visible without
+ * scrolling; the long tokens (frame, id) follow below.
+ */
 export function SelectedObjectInfo({ frame, selectedId, editNote }: Props) {
   // 2D and 3D are looked up INDEPENDENTLY by the shared id (Immutable Rule #1),
   // not 3D-gated-on-2D. On nuScenes a measured 3D box may have no 2D projection
@@ -37,90 +49,100 @@ export function SelectedObjectInfo({ frame, selectedId, editNote }: Props) {
 
   if (!primary) {
     return (
-      <section className="px-3 py-3">
-        <Heading>Selected</Heading>
+      <section className="px-3 py-2">
+        <h3 className={`${SECTION_TITLE_CLASS} mb-1`}>Selected</h3>
         <p className="text-xs text-zinc-500">Select a detection to see details.</p>
       </section>
     );
   }
 
   const color = getClassColor(primary.class);
+  // Measured (nuScenes) boxes carry no model score; the parser's 1.0 is a type
+  // placeholder, not a confidence (Rule #6). The row is left out there instead
+  // of showing "—" in the few lines that are visible.
+  const hasConfidence = frameHasConfidence(frame);
+  // What the three numbers are is only known for measured boxes: their centre
+  // is in the 3D view's axes and their size is [length, width, height].
+  const measured = frame.source === 'nuscenes-measured';
 
   return (
-    <section className="px-3 py-3 space-y-2">
-      <Heading>Selected</Heading>
+    <section data-part="selected-facts" className="px-3 py-2">
+      <div className="mb-0.5 flex items-center gap-2">
+        <h3 className={SECTION_TITLE_CLASS}>Selected</h3>
+        <span
+          className="inline-block w-2.5 h-2.5 shrink-0 rounded-full"
+          style={{ backgroundColor: color }}
+        />
+        <span data-row="Class" className="min-w-0 truncate text-sm leading-[18px] text-zinc-100" title={primary.class}>
+          {primary.class}
+        </span>
+      </div>
       {editNote && (
-        <Row label="Edited">
-          <span data-part="edit-note" className="text-amber-200 text-xs">
+        <Row label="Edited" wrap>
+          <span data-part="edit-note" className="font-sans text-amber-200">
             {editNote}
           </span>
         </Row>
       )}
-      <Row label="Class">
-        <span
-          className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle"
-          style={{ backgroundColor: color }}
-        />
-        <span className="text-zinc-100">{primary.class}</span>
+      {hasConfidence && <Row label="Confidence">{primary.confidence.toFixed(3)}</Row>}
+      <Row
+        label="Centre"
+        title={measured ? 'Centre of the 3D box in the 3D view’s axes: x right, y up, z backwards — metres from the car' : undefined}
+      >
+        {d3 ? d3.bbox3D.center.map(fmt).join(', ') : <Missing />}
       </Row>
-      <Row label="Confidence">
-        {frameHasConfidence(frame) ? (
-          <span className="text-zinc-100 tabular-nums">
-            {primary.confidence.toFixed(3)}
-          </span>
-        ) : (
-          // Measured (nuScenes) annotations carry no model score; the parser's
-          // 1.0 is a type placeholder, not a confidence (Rule #6). Show "—",
-          // the same way the missing-modality bbox rows below do.
-          <span className="text-zinc-500 text-xs">—</span>
-        )}
+      <Row label="Size" title={measured ? 'Size of the 3D box: length, width, height — metres' : undefined}>
+        {d3 ? d3.bbox3D.size.map(fmt).join(', ') : <Missing />}
       </Row>
-      <Row label="2D bbox">
+      <Row label="2D box" title="The box in the photo on screen: left, top · width × height, in the photo’s pixels">
         {d2 ? (
-          <span className="text-zinc-300 tabular-nums font-mono text-xs">
-            {Math.round(d2.bbox.x)}, {Math.round(d2.bbox.y)} ·{' '}
-            {Math.round(d2.bbox.width)}×{Math.round(d2.bbox.height)}
-          </span>
+          `${Math.round(d2.bbox.x)}, ${Math.round(d2.bbox.y)} · ${Math.round(d2.bbox.width)}×${Math.round(d2.bbox.height)}`
         ) : (
-          <span className="text-zinc-500 text-xs">—</span>
+          <Missing />
         )}
       </Row>
-      <Row label="3D bbox">
-        {d3 ? (
-          <span className="text-zinc-300 tabular-nums font-mono text-xs">
-            c [{fmt(d3.bbox3D.center[0])}, {fmt(d3.bbox3D.center[1])},{' '}
-            {fmt(d3.bbox3D.center[2])}] · s [{fmt(d3.bbox3D.size[0])},{' '}
-            {fmt(d3.bbox3D.size[1])}, {fmt(d3.bbox3D.size[2])}]
-          </span>
-        ) : (
-          <span className="text-zinc-500 text-xs">—</span>
-        )}
+      <Row label="Frame" wrap dim>
+        {frame.id}
       </Row>
-      <Row label="Frame">
-        <span className="text-zinc-400 tabular-nums font-mono text-xs">{frame.id}</span>
-      </Row>
-      <Row label="Id">
-        <span className="text-zinc-400 tabular-nums font-mono text-xs">
-          {primary.id}
-        </span>
+      <Row label="Id" wrap dim>
+        {primary.id}
       </Row>
     </section>
   );
 }
 
-function Heading({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className={`${SECTION_TITLE_CLASS} mb-1`}>
-      {children}
-    </h3>
-  );
+/** A fact the box does not have (a 3D-only box has no 2D box, and the other way round). */
+function Missing() {
+  return <span className="font-sans text-zinc-500">—</span>;
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+/** One 18 px row: a short label and a monospaced value. `wrap`: a long value may break; otherwise it stays on one line. */
+function Row({
+  label,
+  title,
+  wrap = false,
+  dim = false,
+  children,
+}: {
+  label: string;
+  title?: string;
+  wrap?: boolean;
+  dim?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-baseline gap-3 text-sm">
-      <span className="w-20 shrink-0 text-xs text-zinc-500">{label}</span>
-      <span className="min-w-0">{children}</span>
+    <div className="flex gap-2.5 text-xs leading-[18px]" title={title}>
+      <span className="w-[52px] shrink-0 text-zinc-500">{label}</span>
+      <span
+        data-row={label}
+        className={[
+          'min-w-0 font-mono text-[11.5px] tabular-nums',
+          dim ? 'text-zinc-400' : 'text-zinc-300',
+          wrap ? 'break-all' : 'whitespace-nowrap',
+        ].join(' ')}
+      >
+        {children}
+      </span>
     </div>
   );
 }
