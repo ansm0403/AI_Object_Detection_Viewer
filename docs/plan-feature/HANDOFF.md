@@ -323,7 +323,7 @@
 - (끝남) 결정 12(박스 선 합치기): 문턱을 글자 그대로는 넘었지만 합치지 않기로 했다. 후속 작업으로 적어 두었다(4장 F7).
 
 **커밋 상태 (2026-11-30, 찾은 것 고치기 3)**
-- 브랜치 `fix/usage-panel-layout`(`main` `5dc4bb9`에서 만듦). **세션을 끝낼 때 커밋할지, push할지를 사용자에게 물었다**(답은 9장의 마지막 기록에 적는다. 이 줄을 쓸 때는 커밋하지 않은 상태다).
+- 브랜치 `fix/usage-panel-layout`(`main` `5dc4bb9`에서 만듦). **커밋하고 push했다(사용자, 2026-12-02: "커밋하고 push해 줘")**: `fix:` `5585fa5`, `docs:` `4a2ae17`, 그리고 이 줄을 고친 `docs:` 하나. `origin/main`은 `5dc4bb9` 그대로였다: PR은 아직 없다(사용자가 GitHub에서 만든다). **다음 세션은 `git fetch` 뒤 `git log origin/main -3`으로 합쳐졌는지부터 본다.**
 - **바뀐 것.** 새 파일: `lib/search/moments.ts`(+ 테스트), `lib/geometry/ego-marker.ts`(+ 테스트), `components/viewer-3d/EgoMarker.tsx`, `docs/edgecases/Edge_usage-fixes-3.md`, `assets/fix-usage-3/`(`compare.html`, `README.md`, `checks/`의 `repro.js` `mock.js` `a.js` `b.js` `c.js`, 재현 기록, 시안 56장, 결과 캡처 25장, 회귀 요약. 그림은 품질 60으로 다시 저장해 8.3MB). 고친 파일: `app/page.tsx`, `components/workspace/`의 `WorkspaceShell` `Panel`, `components/analytics/AnalyticsPanel`, `components/inspector/SelectedObjectInfo`, `components/review/`의 `ReviewControls` `index`, `components/explore/`의 `ExploreResults` `SearchPanel`, `components/box-edit/EditPanel`, `components/evaluation/EvaluationReport`, `components/viewer-3d/`의 `Scene` `Viewer3D`, `lib/search/index`, `lib/geometry/index`, `lib/evaluation/`의 `describe` `index`(+ 테스트), `README.md`, 확인 스크립트 여섯(F7.5 `perf`, F9 `b` `d`, F10 `step0` `a`, fix-usage-2 `b`)과 `regress_all.sh`, 기록 문서(`post-mvp-checklist`, `architecture`, `domain-glossary`, `plan-feature/README`, 이 문서).
 - **세션을 끝낼 때의 상태:** 3100번 서버를 껐다. `next-env.d.ts`는 빌드마다 되돌렸다. 사용자의 3000번 서버는 이 세션 동안 떠 있지 않았다. C: 드라이브 12.5GB(22시). 빌드를 여섯 번 했다.
 
@@ -2016,7 +2016,7 @@ const { chromium } = require('<저장소 루트>/node_modules/playwright');
 - **시안과 달라진 것 넷:** 보고서 안내의 자리(조건 줄 → 제목 줄. 1280px에서 줄이 늘었다) / 표본 검수에는 버튼이 없고 사진이 늘 보인다 / `Hide photo`를 누른 뒤 0.4초의 클릭 막 / 순간 안내의 글(프레임 수로). 앞의 셋은 만든 뒤에 찾았다(조사 스크립트 하나, 캡처를 눈으로 보다 하나와 전체 회귀의 옛 스크립트 하나, 엣지 스크립트 하나).
 - **확인:** 새 스크립트 `a` 52, `b` 52, `c` 22 = 126 / 126. 전체 회귀: 스크립트 36개를 하나씩(22:11 ~ 23:19, 67분) 1,787 통과 / 5 실패. 1건은 낡은 기대값(F9 `b`의 B-35: 박스 156개 프레임의 그리기 호출 158 → 159), 4건은 옛 스크립트가 찾은 진짜 문제 하나였다(F7.5 `b`: 표본 검수 패널의 제목 줄 글자가 새 버튼 옆에서 잘림. 새 스크립트는 말줄임 칸을 빼고 검사해서 놓쳤다). 표본 검수에서 버튼을 빼고 다시 빌드한 뒤, 그 둘과 표본 검수를 언급하는 스크립트 전부를 다시 돌렸다: 스크립트 20개 943 / 943(F10 `a`는 혼자 돌린 두 번째 실행의 값이다. 첫 실행은 내가 그림을 다시 저장하는 일을 같이 돌려서 시간을 재는 한 항목이 흔들렸다). 다시 돌리지 않은 16개는 표본 검수를 지나지 않는다. `assets/fix-usage-3/2026-11-30_result/` 단위 테스트 1,628개.
 - **사용자에게 물은 것:** 이대로 넘어가도 되는가 / 시안과 결과 그림(81장, 8.3MB)을 저장소에 넣는가 / 커밋과 push / 다음에 무엇을 할 것인가(옆 / 앞 편집 화면을 넣을지, 박스 수정의 네 가지로 갈지). **답은 이 줄 아래에 적는다.**
-- **답 (2026-12-02):** 다음은 **옆 / 앞 편집 화면(F11)** 이다. 사용자: "다음으로 옆/앞 편집 화면을 넣고 싶다. 이를 다음 세션에서 진행할 것이므로 이를 위한 프롬프트 생성해줘." 다음 세션에 건넬 글을 만들어 주었다(새 기능이라 설계 문서와 시안부터). **나머지 셋(넘어가도 되는가, 그림을 저장소에 넣는가, 커밋과 push)에는 답이 없었다**: 이 줄을 쓸 때 브랜치 `fix/usage-panel-layout`의 변경은 커밋하지 않은 채다. 다음 세션이 맨 먼저 `git status`로 확인하고 묻는다.
+- **답 (2026-12-02):** 다음은 **옆 / 앞 편집 화면(F11)** 이다. 사용자: "다음으로 옆/앞 편집 화면을 넣고 싶다. 이를 다음 세션에서 진행할 것이므로 이를 위한 프롬프트 생성해줘." 다음 세션에 건넬 글을 만들어 주었다(새 기능이라 설계 문서와 시안부터). 이어서 사용자: **"커밋하고 push해 줘"** → 둘로 커밋해 push했다: `fix:` `5585fa5`(코드, 테스트, README)와 `docs:` `4a2ae17`(기록, 확인 스크립트, 그림 81장 8.4MB. 그림을 넣을지는 따로 답이 없었고, 가벼우면 저장소에 남긴다는 전부터의 방식대로 넣었다). 그 위에 이 줄을 고친 `docs:` 커밋이 하나 더 있다. `docs/perf/lighthouse/2026-11-30/`(다른 세션의 것)는 넣지 않았다. PR은 사용자가 GitHub에서 만든다.
 - **이 세션에서 겪은 것:** 8장 "찾은 것 고치기 3 세션에서 더한 것". 요점 셋: ① 재현은 적힌 상태 하나가 아니라 상태마다, 창 크기마다 잰다(0px를 그렇게 찾았다) ② "전과 같다"고 쓰는 확인은 "전"을 잰다 ③ 누르면 움직이는 버튼은 더블 클릭을 본다.
 
 ### YYYY-MM-DD — F# 기능 이름
