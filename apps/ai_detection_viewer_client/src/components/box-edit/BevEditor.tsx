@@ -102,6 +102,17 @@ const RINGS = [10, 20, 30, 40, 50, 60, 70, 80];
 const HOME_METRES = 60;
 /** Below this width the legend lines on how to operate (mouse, keys) do not fit and are left out. */
 const LEGEND_HINT_MIN_WIDTH = 460;
+/**
+ * (F11) The two lines on how to operate (mouse, keys) are shown only where
+ * they fit NEXT TO the scale bar: the legend with them is 386 px wide, the
+ * scale bar up to 121 px (its length follows the zoom), plus the margins.
+ * Since the side / front views share the editor's cell the top view is fitted
+ * to a lower cell — a different zoom, a longer bar — and at 496–504 px (the 3D
+ * view next to the editor at 1440×900 and 1920×1080) the bar ran 2–10 px into
+ * the legend. Found by the F8 check "the legend and the scale bar do not
+ * overlap" in the full regression.
+ */
+const LEGEND_OPERATING_MIN_WIDTH = 540;
 
 const polygon = (points: readonly BevPoint[]) =>
   points.map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join(' ');
@@ -542,7 +553,7 @@ export function BevEditor({
             {pathNote}
           </span>
         )}
-        {size.width >= LEGEND_HINT_MIN_WIDTH && (
+        {size.width >= LEGEND_OPERATING_MIN_WIDTH && (
           <span className="block whitespace-nowrap">
             Drag the box: move · squares: resize · knob: turn · wheel: zoom · background: pan
             <span data-part="legend-keys" className="block">
