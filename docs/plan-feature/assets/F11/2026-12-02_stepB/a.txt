@@ -1,0 +1,101 @@
+a · http://localhost:3101 · 99 passed, 0 failed
+
+PASS  A-1536x700-focus-1 the editor's cell is what it was (1112x508) and holds three views: the top view and two more, in a column on the right  — {"cell":"1112x508","arrangement":"column","top":"793x508","views":["side 311x250","front 311x250"]}
+PASS  A-1536x700-focus-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1536x700-focus-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1536x700-focus-4 the views say what they are: name tags, the note "front of the box →" in the side view, and the size line with its names  — {"side":["SIDE VIEW","front of the box →","length 5.79 × height 2.98 m"],"front":["FRONT VIEW",null,"width 2.29 × height 2.98 m"]}
+PASS  A-1536x700-focus-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1536x700-focus-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1536x700-focus-7 the 3D view is covered and its canvas is the same element  — hidden
+PASS  A-1536x700-split-1 the editor's cell is what it was (552x508) and holds three views: the top view and two more, in a strip below  — {"cell":"552x508","arrangement":"strip","top":"552x317","views":["side 272x183","front 272x183"]}
+PASS  A-1536x700-split-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1536x700-split-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1536x700-split-4 the views say what they are: name tags, the note "front of the box →" in the side view, and the size line with its names  — {"side":["SIDE VIEW","front of the box →","length 5.79 × height 2.98 m"],"front":["FRONT VIEW",null,"width 2.29 × height 2.98 m"]}
+PASS  A-1536x700-split-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1536x700-split-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1536x700-split-7 the 3D view is visible next to the editor and its canvas is the same element  — visible
+PASS  A-1536x700-err no error was logged  — []
+PASS  A-1400x700-focus-1 the editor's cell is what it was (976x508) and holds three views: the top view and two more, in a column on the right  — {"cell":"976x508","arrangement":"column","top":"695x508","views":["side 273x250","front 273x250"]}
+PASS  A-1400x700-focus-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1400x700-focus-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1400x700-focus-4 the views say what they are: name tags, the note "front of the box →" in the side view, and the size line with its names  — {"side":["SIDE VIEW","front of the box →","length 5.79 × height 2.98 m"],"front":["FRONT VIEW",null,"width 2.29 × height 2.98 m"]}
+PASS  A-1400x700-focus-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1400x700-focus-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1400x700-focus-7 the 3D view is covered and its canvas is the same element  — hidden
+PASS  A-1400x700-split-1 the editor's cell is what it was (484x508) and holds three views: the top view and two more, in a strip below  — {"cell":"484x508","arrangement":"strip","top":"484x317","views":["side 238x183","front 238x183"]}
+PASS  A-1400x700-split-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1400x700-split-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1400x700-split-4 the views say what they are: name tags, the note "front of the box →" in the side view, and the size line with its names  — {"side":["SIDE VIEW","front of the box →","length 5.79 × height 2.98 m"],"front":["FRONT VIEW",null,"width 2.29 × height 2.98 m"]}
+PASS  A-1400x700-split-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1400x700-split-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1400x700-split-7 the 3D view is visible next to the editor and its canvas is the same element  — visible
+PASS  A-1400x700-dbl a double click on "3D view" leaves the arrangement and the sizes as they were  — {"before":["484x508","strip"],"after":["484x508","strip"]}
+PASS  A-1400x700-err no error was logged  — []
+PASS  A-1280x720-focus-1 the editor's cell is what it was (896x528) and holds three views: the top view and two more, in a column on the right  — {"cell":"896x528","arrangement":"column","top":"637x528","views":["side 251x260","front 251x260"]}
+PASS  A-1280x720-focus-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1280x720-focus-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1280x720-focus-4 the views say what they are: name tags, the note "front of the box →" in the side view, and the size line with its names  — {"side":["SIDE VIEW","front of the box →","length 5.79 × height 2.98 m"],"front":["FRONT VIEW",null,"width 2.29 × height 2.98 m"]}
+PASS  A-1280x720-focus-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1280x720-focus-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1280x720-focus-7 the 3D view is covered and its canvas is the same element  — hidden
+PASS  A-1280x720-split-1 the editor's cell is what it was (444x528) and holds three views: the top view and two more, in a strip below  — {"cell":"444x528","arrangement":"strip","top":"444x330","views":["side 218x190","front 218x190"]}
+PASS  A-1280x720-split-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1280x720-split-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1280x720-split-4 the views say what they are: name tags, the note "front of the box →" in the side view, and the size line with its names  — {"side":["SIDE VIEW","front of the box →","length 5.79 × height 2.98 m"],"front":["FRONT VIEW",null,"width 2.29 × height 2.98 m"]}
+PASS  A-1280x720-split-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1280x720-split-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1280x720-split-7 the 3D view is visible next to the editor and its canvas is the same element  — visible
+PASS  A-1280x720-err no error was logged  — []
+PASS  A-1152x720-focus-1 the editor's cell is what it was (768x528) and holds three views: the top view and two more, in a column on the right  — {"cell":"768x528","arrangement":"column","top":"520x528","views":["side 240x260","front 240x260"]}
+PASS  A-1152x720-focus-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1152x720-focus-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1152x720-focus-4 the views say what they are: name tags, the note "front of the box →" in the side view, and the size line with its names  — {"side":["SIDE VIEW","front of the box →","length 5.79 × height 2.98 m"],"front":["FRONT VIEW",null,"width 2.29 × height 2.98 m"]}
+PASS  A-1152x720-focus-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1152x720-focus-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1152x720-focus-7 the 3D view is covered and its canvas is the same element  — hidden
+PASS  A-1152x720-split-1 the editor's cell is what it was (380x528) and holds three views: the top view and two more, in a strip below  — {"cell":"380x528","arrangement":"strip","top":"380x330","views":["side 186x190","front 186x190"]}
+PASS  A-1152x720-split-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1152x720-split-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1152x720-split-4 the views say what they are: name tags, NO note (the view is under 200 px wide) and the short size line  — {"side":["SIDE VIEW",null,"5.79 × 2.98 m"],"front":["FRONT VIEW",null,"2.29 × 2.98 m"]}
+PASS  A-1152x720-split-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1152x720-split-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1152x720-split-7 the 3D view is visible next to the editor and its canvas is the same element  — visible
+PASS  A-1152x720-dbl a double click on "3D view" leaves the arrangement and the sizes as they were  — {"before":["380x528","strip"],"after":["380x528","strip"]}
+PASS  A-1152x720-err no error was logged  — []
+PASS  A-1024x768-focus-1 the editor's cell is what it was (640x576) and holds three views: the top view and two more, in a column on the right  — {"cell":"640x576","arrangement":"column","top":"392x576","views":["side 240x284","front 240x284"]}
+PASS  A-1024x768-focus-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1024x768-focus-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1024x768-focus-4 the views say what they are: name tags, the note "front of the box →" in the side view, and the size line with its names  — {"side":["SIDE VIEW","front of the box →","length 5.79 × height 2.98 m"],"front":["FRONT VIEW",null,"width 2.29 × height 2.98 m"]}
+PASS  A-1024x768-focus-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1024x768-focus-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1024x768-focus-7 the 3D view is covered and its canvas is the same element  — hidden
+PASS  A-1024x768-split-1 the editor's cell is what it was (316x576) and holds three views: the top view and two more, in a strip below  — {"cell":"316x576","arrangement":"strip","top":"316x361","views":["side 154x207","front 154x207"]}
+PASS  A-1024x768-split-2 the three views are inside the cell, none lies on another, and the page does not scroll  — {"topInside":true,"allInside":true,"overlap":false,"pageScroll":false,"sideScroll":false}
+PASS  A-1024x768-split-3 no text of the new views is cut, leaves its view, or lies on another text (no element left out of the test)  — [{"kind":"side","cut":[],"outside":[],"overlap":false},{"kind":"front","cut":[],"outside":[],"overlap":false}]
+PASS  A-1024x768-split-4 the views say what they are: name tags, NO note (the view is under 200 px wide) and the short size line  — {"side":["SIDE VIEW",null,"5.79 × 2.98 m"],"front":["FRONT VIEW",null,"2.29 × 2.98 m"]}
+PASS  A-1024x768-split-5 the box is whole inside each view and inside the top view; the side view marks its front, the front view does not  — {"side":true,"front":true,"top":true}
+PASS  A-1024x768-split-6 the rectangles have the box's proportions: length : height in the side view, width : height in the front view (from the file)  — {"side":"1.943","wantSide":"1.943","front":"0.769","wantFront":"0.769"}
+PASS  A-1024x768-split-7 the 3D view is visible next to the editor and its canvas is the same element  — visible
+PASS  A-1024x768-err no error was logged  — []
+PASS  A-20 with the editor closed the 3D scene is drawn in 43 calls at 1536×700 (the floor is unchanged)  — 43
+PASS  A-21 the names the F8 checks look for are still there: section "Top view" and the svg "Top view of the frame"  — ["Side view of the box","Front view of the box"]
+PASS  A-22 truck: the points inside the box are the same number in both views, in the panel ("In view") and in the file  — {"side":77,"front":77,"panel":77,"file":77}
+PASS  A-23 truck: each view draws the slab the file gives — as thick as the box plus 0.3 m — not every point of the frame  — {"side":341,"wantSide":341,"front":413,"wantFront":413}
+PASS  A-24 each view offers three things to grab: the top edge, the bottom edge and the box itself  — ["lift","top","bottom"]
+PASS  A-25 the label is not outlined while the box IS the label
+PASS  A-26 the wheel over the side view zooms the side view only (its box grows; the front view and the top view stay)  — {"side":["186","266"],"front":["92","92"]}
+PASS  A-27 dragging the background of a view moves the view (30 px right, 20 px up) and changes no number  — {"dx":"30.0","dy":"-20.0"}
+PASS  A-28 an ordinary car (4 points inside): the views are fitted to the new box, and show what little there is — the same count as the panel and the file  — {"side":4,"front":4,"panel":4,"file":4,"sizeLine":"length 4.92 × height 1.59 m"}
+PASS  A-29 a box with no point inside: the box is drawn, nothing is yellow, and the views do not pretend otherwise (0 inside, as the panel says)  — {"id":"ca3f0c","side":[92,0],"front":[295,0],"panel":0}
+PASS  A-30 Height typed as 3.38: both views draw the taller box (bottom where it was) and the label as a dashed outline of the old height  — {"box":"108.5","was":"95.7","label":"95.7","sizeLine":"length 5.79 × height 3.38 m"}
+PASS  A-31 … and the yellow points are counted for the box as it is now (panel = both views = the file with the taller box)  — {"side":77,"front":77,"panel":77,"file":77}
+PASS  A-32 Undo: the box is the label again and the dashed outline is gone
+PASS  A-33 3D view next to the editor: the same number of draw calls with the two views and with them taken away  — {"withViews":42,"without":42}
+PASS  A-34 after closing the editor the 3D scene is drawn in 43 calls again, on the same canvas  — 43
+PASS  A-35 no error was logged  — []
+PASS  A-40 with the editor closed the 3D scene is drawn in 42 calls at 1440×900  — 42
+PASS  A-41 1440×900: a column on the right, the views are taller there (the cell is 708 px high) and the box is still whole  — {"cell":"1016x708","views":["284x350","284x350"]}
+PASS  A-50 the 12 m bus, 1024×768, focus view: whole in the top view and in both new views  — {"top":true,"views":[["side",true,"length 12.09 × height 3.42 m"],["front",true,"width 2.88 × height 3.42 m"]]}
+PASS  A-51 … and with the 3D view next to it (316 px): the top view is FITTED AGAIN to its lower cell, so the bus is whole there too (it ran out of the view on the mock-up)  — {"top":"316x361","topBox":"137x180","views":[["side","154x207","12.09 × 3.42 m"],["front","154x207","2.88 × 3.42 m"]]}
+PASS  A-52 back to the focus view: fitted again, whole again
+PASS  A-60 390 px (the zones are stacked): the views lie in a strip under the top view and nothing runs out sideways  — {"cell":"374x819","top":"374x591","views":["183x220","183x220"],"sideScroll":false}

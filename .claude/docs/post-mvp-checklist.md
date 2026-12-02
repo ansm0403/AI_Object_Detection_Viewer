@@ -3316,6 +3316,144 @@ nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평�
   둔 4가지. 사용법 페이지는 건드리지 않았고 패널, 3D 화면, 값 순서 목록이 나오는 곳이 낡았다(인수인계 "순서 ㉡").
 -->
 
+## F11 — Side and front views of the box editor 🟡 Built, regression pending (2026-12-02; steps A · B · C and the edge review of D. The full regression is on hold — the user's decision)
+
+**Goal.** The top-view editor (F8) cannot show height, so a box's height and how high it sits were
+typed as numbers. F11 puts the box seen from its side and from its front next to the top view and
+lets the top edge, the bottom edge and the box itself be dragged there.
+
+**Design:** `docs/plan-feature/F11_side_front_editor.md` (approved 2026-12-02: "전부 추천대로
+진행하자" — layout "column on the right, strip below when narrow", the BOX's axes, vertical drags
+only). **Structure:** `architecture.md` → "Side and front views (F11)". **Edge cases:**
+`docs/edgecases/Edge_F#11.md`. **Screens and checks:** `docs/plan-feature/assets/F11/`
+(`compare.html`: 26 mock-ups, 6 "now" screens, 27 built screens).
+
+### Scope (as built)
+
+- Two views of the ONE box being edited, drawn along the box's own axes: side (across = length,
+  the front to the right) and front (across = width, facing the front). Box, the label as a dashed
+  outline once edited, the LiDAR points of a slab as thick as the box (inside = yellow).
+- Drags: top edge (height; the bottom stays), bottom edge (the top stays — "Height" and "Up/down"
+  both change), the box (up / down, size kept). Limits of the number fields: 0.1–50 m, ±20 m.
+- Wheel = zoom, background = pan, per view. Fitted when another box becomes the target and when
+  the arrangement flips.
+- Arrangement by the editor's width: ≥ 600 px a column on the right (28 % of the width, 240–320
+  px), below that a strip under the top view (36 % of the height, 170–220 px).
+- No new button, key, store, stored value or export field. Nothing added to the 3D scene.
+
+### Done when — and what was measured (production build)
+
+| Criterion | Result |
+|---|---|
+| Three views inside the editor, none on another, no page scroll — 5 window sizes × 2 views | `a.js` ✅ (1536×700, 1400×700, 1280×720, 1152×720, 1024×768) |
+| No text cut, overlapping or outside (no element left out of the test) | `a.js` ✅ |
+| Rectangles have the file's proportions (length : height, width : height) | `a.js` ✅ within 2 % |
+| Yellow points = panel "In view" = counted from the file | ✅ truck 77, car 4, a box with none 0, an edited box |
+| A drag changes exactly the vertical numbers; x, y, length, width, yaw untouched | `b.js` ✅ (stored record compared with the file) |
+| Photo and 3D box follow while held; stored once on release; one drag = one undo step | `b.js` ✅ |
+| Limits hold (0.10 m; 20.00 m) | `b.js` ✅ |
+| Export is `review@3` with the same four fields of an edit | `b.js` ✅ |
+| Draw calls: 43 at 1536×700, 42 at 1440×900 with the editor closed; equal with and without the views | `a.js` ✅ |
+| The 3D canvas is the same element through open / V / close / window resize | `a.js`, `edge.js` ✅ |
+| Evaluate header word for word as before an edit (Precision 77 % Recall 68 %) | `b.js` ✅ |
+| Unit tests, types, lint | **1,672 passed** (44 new: `elevation` 29, `arrange` 15), 0 type errors, 0 lint errors (19 warnings as before) |
+| **Full regression** | **NOT RUN** (held by the user). The eight F8 scripts were not run on the new layout either |
+
+New checks: **146 / 146** on the last build (`a.js` 99, `b.js` 27, `edge.js` 20).
+
+### Tests
+
+- `lib/editing/elevation.test.ts` (29): the rectangles; the label's silhouette (moved, turned a
+  quarter); `dragElevation` (each handle, back to the start, the limits, agreement with
+  `setBoxField`); `fitElevation`; `slabPoints` with a tilted car (axes, the slab, the margin,
+  the reach) and on the shipped reference scene (every box: inside count = `countInside`).
+- `lib/editing/arrange.test.ts` (15): the ten measured cells, the clamps, the size line.
+
+### Decisions made while building (differences from the plan, and why)
+
+1. **Steps A, B and C were built in one go and shown together.** Step A has no screen; the drag
+   code is part of the view component, so B and C came out of one build. Builds this session: 3
+   (measuring, B + C, the fixes of D).
+2. **The label is drawn as its silhouette**, not as "the label's rectangle": once the box has been
+   moved or turned in the top view the label is seen at an angle. Exact in height (what these
+   views edit); wider across after a turn (`elevationSilhouetteOf`).
+3. **A whole edge is grabbed, not only its square.** The square marks the edge; the band along the
+   edge takes the press (14 px, at most a third of the box).
+4. **The views are re-created when the arrangement flips** (a React key), instead of "adding the
+   arrangement to the fit key" as planned: the top view's own size arrives one render later than
+   the key, so a fit computed at the key change used the old size.
+5. **`V` is ignored while a handle is held, and a view that unmounts mid-drag cancels the drag**
+   (Edge_F#11 Case 1 — a consequence of 4, found by reading before it was shown).
+6. **"Zoom in for the edges"** on a box under 18 px high on screen (not in the design).
+7. **No line was added to the top view's legend** (decision 7 left it open): the tooltips of the
+   handles and the pointer shapes say it; the legend is already two lines.
+8. **The full regression and the F8 scripts were not run** — the user: "회귀는 우선 기다리고
+   문서까지만 진행하라". The feature is therefore not marked done.
+9. **The frame time of a drag was not measured** with and without the views (a risk named in the
+   design). Open.
+10. The edge run used port 3101: another `next start` (not started by this session) held 3100.
+
+### Known limits (state them wherever this is described)
+
+- On most boxes the views show almost no points (67 % of 18,538 boxes have fewer than 5 inside):
+  they are a handle for the height; the photos remain the evidence. Do not write "fits the height
+  to the points".
+- Vertical only. Length, width and place are still changed in the top view.
+- Usage findings #24, #25, #26, #28 are untouched (next). For #25 / #26 the rule set here:
+  "front", "Length" and "Width" are always the BOX's; only the top view is laid along the car.
+
+<!-- KO (move to a localized file)
+## F11 — 편집 화면의 옆 / 앞 화면 🟡 만듦, 회귀는 보류 (2026-12-02. 단계 A · B · C와 D의 엣지 검증. 전체 회귀는 사용자의 결정으로 미뤘다)
+
+**목표.** 위에서 본 편집 화면(F8)은 높이를 보여 줄 수 없어서 박스의 높이와 위아래 자리를 숫자로 쳤다. F11은 박스를 옆과 앞에서
+본 화면을 그 옆에 놓고 윗변, 아랫변, 박스 몸통을 끌게 한다.
+
+**설계:** `docs/plan-feature/F11_side_front_editor.md`(2026-12-02 승인: "전부 추천대로 진행하자" — 오른쪽 세로 / 좁으면 아래
+가로, 박스의 축, 세로만 끌기). **구조:** `architecture.md`의 "Side and front views (F11)". **엣지:** `docs/edgecases/Edge_F#11.md`.
+**화면과 확인:** `docs/plan-feature/assets/F11/`(`compare.html`: 시안 26, 지금 화면 6, 만든 화면 27).
+
+### 범위 (만든 대로)
+- 고치는 박스 하나를 박스 자신의 축으로 그린 화면 둘: 옆(가로 = 길이, 앞이 오른쪽)과 앞(가로 = 폭, 앞을 마주 봄). 박스, 고친 뒤의
+  라벨 점선, 박스 두께만큼의 조각에 든 점(안은 노랑).
+- 끌기: 윗변(높이, 바닥은 그 자리) / 아랫변(윗면은 그 자리. Height와 Up/down이 함께 바뀜) / 박스(위아래, 크기 그대로). 한계는
+  숫자 칸과 같다: 0.1 ~ 50m, ±20m.
+- 화면마다 휠 확대와 바탕 끌기. 다른 박스가 대상이 될 때와 배치가 뒤집힐 때 다시 맞춘다.
+- 배치는 편집 화면의 폭으로: 600px 이상이면 오른쪽 세로(폭의 28%, 240 ~ 320px), 그보다 좁으면 아래 가로(높이의 36%, 170 ~ 220px).
+- 새 버튼, 키, store, 저장값, 내보내기 필드 없음. 3D 장면에 더한 것 없음.
+
+### 끝났다는 기준과 잰 것 (배포용 빌드)
+세 화면이 칸 안에 들고 겹치지 않고 스크롤이 없다(창 크기 다섯 × 보기 둘) / 글자가 잘리거나 겹치거나 밖으로 나가지 않는다 /
+직사각형의 비율이 파일과 같다(2% 안) / 노란 점 = 패널의 In view = 파일에서 센 값(트럭 77, 차 4, 점 없는 박스 0, 고친 박스) /
+끌기는 세로의 숫자만 바꾼다(저장된 기록을 파일과 견줌) / 누르는 동안 사진과 3D 박스가 따라오고 놓을 때 한 번 저장, 끌기 하나 =
+실행 취소 한 단계 / 한계(0.10m, 20.00m) / 내보내기는 `review@3` 그대로 / 그리기 호출 43(1536×700) · 42(1440×900) 그대로,
+새 화면이 있을 때와 없을 때 같음 / 3D 캔버스가 같은 요소 / Evaluate 맨 위 줄이 글자까지 같음 / 단위 테스트 **1,672개**(새 44개:
+`elevation` 29, `arrange` 15), 타입 오류 0, 린트 오류 0. **전체 회귀: 돌리지 않았다**(사용자가 미룸). F8 스크립트 여덟 개도 새
+배치에서 돌리지 않았다. 새 확인은 마지막 빌드에서 **146 / 146**(`a.js` 99, `b.js` 27, `edge.js` 20).
+
+### 만들면서 정한 것 (계획과 달라진 점과 이유)
+1. **단계 A, B, C를 한 번에 만들고 함께 보였다.** A는 화면이 없고, 끌기 코드는 화면 컴포넌트의 일부라 B와 C가 한 빌드에서 나왔다.
+   이 세션의 빌드는 3번(측정, B + C, D의 고침).
+2. **라벨은 "라벨의 직사각형"이 아니라 윤곽으로 그린다.** 위에서 본 화면에서 박스를 옮기거나 돌리면 라벨은 비스듬히 보인다.
+   높이는 정확하고(이 화면이 고치는 것), 돌린 뒤에는 가로가 넓다.
+3. **네모만이 아니라 변 전체가 잡힌다.** 네모는 표시이고, 변을 따라 놓인 띠(14px, 박스의 3분의 1 이하)가 누름을 받는다.
+4. **배치가 뒤집히면 화면을 새로 만든다**(React의 key). 계획은 "맞춤의 열쇠에 배치를 더한다"였는데, 위에서 본 화면의 크기가
+   열쇠보다 한 번 늦게 와서 열쇠가 바뀔 때의 맞춤이 옛 크기로 계산됐다.
+5. **손잡이를 잡은 동안 `V`는 무시하고, 끄는 도중에 사라지는 화면은 끌기를 취소한다**(Edge_F#11 Case 1. 4의 결과이고, 보이기 전에
+   읽어서 찾았다).
+6. **"Zoom in for the edges"**: 화면에서 18px보다 낮은 박스에(설계에 없던 것).
+7. **위에서 본 화면의 안내 줄에는 글자를 더하지 않았다**(결정 7이 열어 둔 것): 손잡이의 툴팁과 커서 모양이 말하고, 안내는 이미 두 줄이다.
+8. **전체 회귀와 F8 스크립트를 돌리지 않았다** — 사용자: "회귀는 우선 기다리고 문서까지만 진행하라". 그래서 "완료"로 표시하지 않았다.
+9. **끄는 동안의 프레임 시간을 새 화면이 있을 때와 없을 때로 재지 않았다**(설계가 적은 위험). 남아 있다.
+10. 엣지 확인은 3101번에서 돌렸다: 이 세션이 띄우지 않은 다른 `next start`가 3100번을 쓰고 있었다.
+
+### 알려진 한계 (이 기능을 설명하는 곳마다 밝힐 것)
+- 대부분의 박스에서 이 화면에는 점이 거의 없다(18,538개 가운데 67%가 안의 점 5개 미만): 높이를 끄는 손잡이이고 근거는 사진이다.
+  "점에 맞춰 높이를 고친다"고 쓰지 않는다.
+- 세로만. 길이, 폭, 자리는 여전히 위에서 본 화면에서 고친다.
+- 사용법 세션의 24, 25, 26, 28번은 건드리지 않았다(다음). 25 / 26번에 대해 여기서 정한 원칙: "front", "Length", "Width"는 언제나
+  박스의 것이고, 위에서 본 화면만 우리 차를 따른다.
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

@@ -1606,8 +1606,8 @@ size"라고 말한다(규칙 6). 물체 하나, 그리기 호출 한 번. 차가
 
 ## Side / Front View Terms (F11 — dragging a box's height)
 
-> Added with the F11 design doc (2026-12-02), before the feature is built. What was actually built
-> is in `post-mvp-checklist.md` → F11 once it lands.
+> Added with the F11 design doc (2026-12-02), before the feature was built; brought in line with
+> what was built the same day (`post-mvp-checklist.md` → F11).
 
 **Side view / front view (옆에서 본 화면 / 앞에서 본 화면)** *(F11)*
 Two more drawings of the ONE box being edited, next to the top view — like the elevations next to
@@ -1631,6 +1631,8 @@ Without it the parked car next door and the wall behind would be drawn on top of
 The two squares of a side / front view. Dragging the top one changes the height and leaves the
 bottom of the box where it is; dragging the bottom one moves the bottom and leaves the top where
 it is (so both "Height" and "Up/down" change). Dragging the box itself moves it up or down whole.
+The whole edge is the handle, not only its square; on a box under 18 px high on screen only the
+box is offered and the view says "Zoom in for the edges".
 
 <!-- KO (move to a localized file)
 ## 옆 / 앞 화면 용어 (F11 — 박스의 높이를 끌어서 고치기)
@@ -1652,5 +1654,6 @@ it is (so both "Height" and "Up/down" change). Dragging the box itself moves it 
 
 **윗변 손잡이 / 아랫변 손잡이 (top handle / bottom handle)** — 옆 / 앞 화면의 작은 네모 둘. 윗변의 것을 끌면 높이가 바뀌고
 박스의 바닥은 그 자리에 있다. 아랫변의 것을 끌면 바닥이 움직이고 윗면은 그 자리에 있다(그래서 "Height"와 "Up/down"이 함께
-바뀐다). 박스 안쪽을 잡고 끌면 박스가 통째로 위아래로 움직인다.
+바뀐다). 박스 안쪽을 잡고 끌면 박스가 통째로 위아래로 움직인다. 네모만이 아니라 변 전체가 잡힌다. 화면에서 박스가 18px보다 낮으면
+박스만 잡히고 화면이 "Zoom in for the edges"라고 적는다.
 -->

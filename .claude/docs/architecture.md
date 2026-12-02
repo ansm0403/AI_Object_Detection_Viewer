@@ -1956,6 +1956,108 @@ F8(2026-11-27 ~ 28)로 검수자가 실측 3D 박스를 고칠 수 있다. **데
 - 화면의 말: 고친 박스는 "edited", 원본은 "nuScenes label"(연습 모드에서는 "practice label").
 -->
 
+## Side and front views (F11, 2026-12-02) — current
+
+Two more views of the box being edited, next to the top view (`post-mvp-checklist.md` → F11;
+design: `docs/plan-feature/F11_side_front_editor.md`; edge cases: `Edge_F#11.md`). No new store,
+no stored value, no export field, nothing in the 3D scene. The top view still changes x, y,
+length, width and yaw; these views change what it cannot show — the height and the z.
+
+### What a view is
+
+- **Laid along the BOX's axes, not the screen's.** Side view: seen from the box's right, across =
+  its length, the front to the right. Front view: facing the front, across = its width. Up is the
+  height in both — a nuScenes box is turned about the vertical only (`box.ts`), so its "up" is
+  gravity's. A box at any heading is an upright rectangle here. **"front", "Length" and "Width"
+  always mean the box's; only the top view is laid along the car** (the rule usage findings #25 /
+  #26 must stay consistent with).
+- **A view point is `[x, y]` in metres like a top-view point**, so `view.ts` (`BevView`,
+  `viewBoxOf`, `zoomView`, `panView`) is shared: x = metres across from the box's centre, y =
+  metres DOWN from the centre of the LABEL. The vertical origin is the label, not the box being
+  edited — a lifted box moves in the view instead of the world moving around it.
+- **Points are a slab** (`slabPoints`): only those within the box's thickness + 0.3 m
+  (`SLAB_MARGIN`) along the direction the view looks, brought into the box's axes by the same
+  per-point math as `makeInsideTest`. 0.026 ms per box (median, all 18,538 shipped boxes).
+  Its inside count equals `countInside` — locked by a test on the shipped reference scene.
+
+### Modules
+
+| Module | What it holds |
+|---|---|
+| `lib/editing/elevation.ts` | Pure. `elevationRectOf(values, kind, reference)`; `elevationSilhouetteOf(other, values, kind, reference)` — the label as seen in the edited box's view (exact in height; wider across once the box was turned); `slabPoints`; `fitElevation` (box + 0.5–1.5 m, 56 px kept for the tags); `dragElevation(start, handle, metresUp, label)` for `'top' \| 'bottom' \| 'lift'` — from the box as it was when the drag began, limits of the number fields (0.1–50 m; bottom within ±20 m of the label's) |
+| `lib/editing/arrange.ts` | Pure. `arrangeEditViews(width, height)` → `{ kind: 'column' \| 'strip', viewsExtent }`; `ELEVATION_NOTE_MIN_WIDTH` (200 px); `elevationSizeLine` |
+| `components/box-edit/ElevationView.tsx` | One view: SVG (box, label outline, the two edge bands, the box as `lift`) over one canvas (the slab). Reports `onDragStart(handle)` / `onDrag(metresUp)` / `onDragEnd` / `onDragCancel`. `data-part="elevation"`, `data-kind`, `data-points`, `data-inside`; parts `elevation-box`, `elevation-label`, `elevation-front`, `elevation-note`, `elevation-size`, `elevation-zoom-hint`; svg `aria-label` "Side view of the box" / "Front view of the box" |
+| `components/box-edit/EditViews.tsx` | The frame the page mounts in the overlay slot: measures its cell, applies `arrangeEditViews`, holds `BevEditor` (`embedded`) and the two `ElevationView`s. Carries the entrance animation (`bev-grow`) that `BevEditor` had. `data-part="edit-views"`, `data-arrangement` |
+| `components/box-edit/useBoxEditor.ts` | `beginElevationDrag` / `dragElevationTo` / `endElevationDrag`, next to the top view's three. Same draft, same `commit` (store + one undo step). One gesture at a time across all three views (`gesture` / `rise` refs) |
+
+`section[aria-label="Top view"]` and `svg[aria-label="Top view of the frame"]` are unchanged (the
+F8 checks find the editor by them).
+
+### Rules this feature adds
+
+- **The arrangement is a function of the editor's width**, measured, not chosen: ≥ 600 px →
+  column (28 % of the width, 240–320 px); below → strip (36 % of the height, 170–220 px). Focus
+  view is a column and split view a strip at every supported window size.
+- **The views are re-created when the arrangement flips** (`key={arrangement.kind}`): each fits
+  itself to the box when first sized, and their cells change shape completely. Consequences that
+  must hold: `toggleView` does nothing while a handle is held, and a view unmounting mid-drag
+  calls `onDragCancel` (Edge_F#11 Case 1). The 3D canvas is not inside this frame.
+- **A view never re-fits while its box is edited** (it would run from the pointer); it is fitted
+  when the target changes. Zoom and pan are per view.
+- **A whole edge is the handle**; under 18 px of box height on screen only `lift` is offered and
+  the view says "Zoom in for the edges".
+- **A view under 200 px wide** has no note and a short size line.
+- **Honest about points (Rule #6):** nothing is drawn that was not measured — no ground line. Most
+  boxes have few points here (67 % under 5); the views do not say otherwise and the docs must not.
+
+### Measured (production build, 2026-12-02)
+
+| Window | Editor cell (focus / split) | Top view | One new view | cm per px, side view of a 5.79 m truck |
+|---|---|---|---|---|
+| 1536×700 | 1112×508 / 552×508 | 793×508 / 552×317 | 311×250 / 272×183 | 3.1 / 4.8 |
+| 1280×720 | 896×528 / 444×528 | 637×528 / 444×330 | 251×260 / 218×190 | 3.5 / 4.5 |
+| 1024×768 | 640×576 / 316×576 | 392×576 / 316×361 | 240×284 / 154×207 | 3.7 / 5.8 |
+
+Draw calls unchanged: 43 (1536×700) / 42 (1440×900) with the editor closed; with the 3D view next
+to the editor, the same with the views and with them hidden. **Not measured: frame time while
+dragging; not run: the full regression** (see the checklist).
+
+<!-- KO (move to a localized file)
+## 옆 / 앞 화면 (F11, 2026-12-02) — 현재
+
+고치는 박스를 그린 화면 둘이 위에서 본 화면 옆에 더해졌다. 새 store, 저장값, 내보내기 필드, 3D 장면의 물체는 없다. 위에서 본
+화면은 여전히 x, y, 길이, 폭, 방향을 바꾸고, 이 화면들은 그것이 보여 줄 수 없는 높이와 z를 바꾼다.
+
+### 화면 하나가 무엇인가
+- **화면이 아니라 박스의 축을 따른다.** 옆 화면: 박스의 오른쪽에서 보고 가로가 길이, 앞이 오른쪽. 앞 화면: 앞을 마주 보고 가로가
+  폭. 세로는 둘 다 높이다(nuScenes 박스는 수직축으로만 돌아 있다). **"front", "Length", "Width"는 언제나 박스의 것이고, 위에서
+  본 화면만 우리 차를 따른다**(10장 25 / 26번이 어긋나면 안 되는 원칙).
+- **화면의 점은 위에서 본 화면처럼 미터 단위의 `[x, y]`** 라서 `view.ts`를 그대로 쓴다: x는 박스 중심에서 가로로 몇 m, y는 **라벨**
+  중심에서 아래로 몇 m. 세로의 원점이 라벨이라, 들어 올린 박스가 화면 안에서 움직인다.
+- **점은 조각이다**(`slabPoints`): 화면이 보는 방향으로 박스의 두께 + 0.3m 안의 점만, `makeInsideTest`와 같은 계산으로 박스의 축에
+  옮긴다. 박스 하나에 0.026ms(가운데 값). 안의 점의 수는 `countInside`와 같다(실린 장면으로 테스트가 잠금).
+
+### 모듈
+`lib/editing/elevation.ts`(순수: 직사각형, 라벨의 윤곽, 조각, 맞춤, `dragElevation`) / `lib/editing/arrange.ts`(순수: 배치 고르기,
+200px 문턱, 크기 글자) / `components/box-edit/ElevationView.tsx`(화면 하나: SVG + 캔버스 하나, 그리고 알린다) /
+`components/box-edit/EditViews.tsx`(page가 덮는 자리에 놓는 틀: 칸을 재고 배치를 적용, 등장 움직임을 가진다) /
+`useBoxEditor.ts`(옆 / 앞 끌기 셋. 같은 초안, 같은 `commit`. 세 화면을 통틀어 한 번에 하나).
+`section[aria-label="Top view"]`와 `svg[aria-label="Top view of the frame"]`는 그대로다.
+
+### 이 기능이 더한 규칙
+- **배치는 편집 화면의 폭이 정한다**(잰 숫자): 600px 이상 → 오른쪽 세로(폭의 28%, 240 ~ 320px), 미만 → 아래 가로(높이의 36%,
+  170 ~ 220px). 지원하는 창 크기에서는 모아 보기가 세로, 나란히 보기가 가로다.
+- **배치가 뒤집히면 화면을 새로 만든다.** 그래서 지켜야 하는 것: 손잡이를 잡은 동안 `toggleView`는 아무것도 하지 않고, 끄는 도중에
+  사라지는 화면은 `onDragCancel`을 부른다(Edge_F#11 Case 1). 3D 캔버스는 이 틀 안에 없다.
+- **박스를 고치는 동안 화면은 다시 맞추지 않는다**(포인터에서 달아난다). 대상이 바뀔 때 맞춘다. 확대와 옮기기는 화면마다 따로.
+- **변 전체가 손잡이다.** 화면에서 박스가 18px보다 낮으면 `lift`만 주고 "Zoom in for the edges"라고 적는다.
+- **200px보다 좁은 화면**은 안내가 없고 크기 글자가 짧다.
+- **점에 대해 정직하게(규칙 6):** 재지 않은 것(땅 선)을 그리지 않는다. 대부분의 박스는 여기서 점이 적다(67%가 5개 미만).
+
+### 잰 것 (배포용 빌드, 2026-12-02)
+위 영어 표와 같다. 그리기 호출은 그대로다. **재지 않은 것: 끄는 동안의 프레임 시간. 돌리지 않은 것: 전체 회귀.**
+-->
+
 ## COCO mode hidden (2026-11-29) — current
 
 The screen offers **nuScenes only**. COCO — the MVP's estimated-3D mode — is hidden, not removed

@@ -1,0 +1,22 @@
+edge · http://localhost:3101 · 20 passed, 0 failed
+
+PASS  E-01 V pressed while the top edge is held: the views are NOT switched (they would be re-created under the pointer) — the drag goes on and is stored once on release  — {"during":"column","after":"column","height":"3.60"}
+PASS  E-02 … and V after the release switches as always (strip below, 3D view visible)
+PASS  E-03 … where the next drag works: the editor is not stuck waiting for a release
+PASS  E-04 Esc pressed while the top edge is held: the editor closes and the half-made change is dropped — nothing is stored  — {"nuscenes":0,"nuscenes-practice":0}
+PASS  E-05 … reopened, a drag works again
+PASS  E-06 a double click on the top edge changes nothing and stores nothing
+PASS  E-07 a 0.10 m box: only the box can be grabbed, and both views say how to get the edges back ("Zoom in for the edges") without any text cut or overlapping  — ["Zoom in for the edges","Zoom in for the edges"]
+PASS  E-08 … zoomed in, the side view offers its edges again and the hint is gone there (the front view, not zoomed, keeps it)  — {"handles":["lift","top","bottom"],"hints":["Zoom in for the edges"]}
+PASS  E-09 Play pressed with the editor open: both views are locked while it plays (the handles do not react) and free again after Pause  — {"playing":[true,true],"paused":[false,false]}
+PASS  E-10 no error was logged  — []
+PASS  E-20 frame 5 opened under the editor: the views show the SAME object's box of that frame, whole, with that frame's points counted (as the panel)  — {"inView":67,"views":[67,67],"wasInFrame1":77}
+PASS  E-21 frame 41, where the object has no box: the two views stay in place with their names and draw no box, no handle, no size line — and nothing breaks  — {"views":[["SIDE VIEW",false,null],["FRONT VIEW",false,null]],"errors":[]}
+PASS  E-30 the frame's points could not be fetched: both views draw the box with no points (0, not a guess) and are not locked  — [["side",false,0,false],["front",false,0,false]]
+PASS  E-31 … and the height can still be dragged (the photos are still there to check it against)
+PASS  E-40 practice set: the views open, a drag changes the height, and the edit is stored with the practice edits — none with the real ones  — {"nuscenes":0,"nuscenes-practice":1}
+PASS  E-41 … the panel names the box it started from "practice label", and the views draw its outline  — Changed from the label: height +0.38 m
+PASS  E-50 2560×1300 with the 3D view next to the editor: the cell is wide enough for a column; the window made 1536×700: the views move below, fitted again, on the same 3D canvas  — {"wide":["1064x1108","column"],"narrow":["552x508","strip"]}
+PASS  E-51 … and a drag works after the move
+PASS  E-52 1024×600 (below the supported height): the editor adds no page scroll to what the window already had, and the views are whole  — {"scrollBefore":40,"scrollAfter":40,"views":["154x170","154x170"]}
+PASS  E-53 no error was logged  — []

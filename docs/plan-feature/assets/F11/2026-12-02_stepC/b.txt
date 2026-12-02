@@ -1,0 +1,29 @@
+b · http://localhost:3101 · 27 passed, 0 failed
+
+PASS  C-01 the pointer says what a press will do: an up-down arrow on the box, a row arrow on its top and bottom edge; each has a tooltip  — {"lift":"ns-resize","top":"row-resize","bottom":"row-resize","titles":["Drag: the height of the box. Its bottom stays where it is.","Drag: the bottom of the box. Its top stays where it is.","Drag: the whole box up or down. Its size stays."]}
+PASS  C-02 while the top edge is held 20 px higher: the Height field already shows the new height, the photo has redrawn the box — and nothing is stored yet  — {"field":"3.60","want":"3.604","photoChanged":true,"stored":0}
+PASS  C-03 released: Height grew by 20 px worth of metres, Up/down is still 0.00 — the bottom did not move  — {"height":"3.60","want":"3.604","lift":"0.00","movedPx":"20.0"}
+PASS  C-04 … Length, Width and Heading are what they were, and the box has not moved in the top view  — {"length":"5.79","width":"2.29","height":"3.60","heading":"-63.4","lift":"0.00"}
+PASS  C-05 … one edit is stored: the file's x, y, width, length and yaw to the last digit; the height and the centre's z changed so that the bottom is the file's bottom  — {"size":[2.291,5.791,3.6040208333333332],"z":1.7605104166666665,"bottom":-0.04150000000000009}
+PASS  C-06 … the front view shows the same box (same top, same bottom on its own scale), the label is outlined in both, and the panel says what changed  — Changed from the label: height +0.62 m
+PASS  C-07 Ctrl+Z once: the label's height is back and no edit is stored (one drag = one undo step)  — 2.98
+PASS  C-08 Ctrl+Shift+Z: the dragged height is back  — 3.60
+PASS  C-09 the bottom edge dragged 15 px DOWN in the front view: Height grows and Up/down goes down by the same metres — the top did not move  — {"height":"3.35","lift":"-0.37","want":["3.353","-0.372"],"top":2.9395}
+PASS  C-10 the box itself dragged 25 px UP in the side view: Up/down rises by those metres and the size is untouched  — {"height":"3.35","lift":"0.41","want":"0.408"}
+PASS  C-11 two Ctrl+Z take back the two drags, one each: the box is the label again  — {"length":"5.79","width":"2.29","height":"2.98","heading":"-63.4","lift":"0.00"}
+PASS  C-12 a drag that ends where it began stores nothing and adds no undo step  — 2.98
+PASS  C-13 "6.00" typed into Length and, without Enter, the top edge dragged: both are kept — the length and the new height  — {"length":"6.00","width":"2.29","height":"3.29","heading":"-63.4","lift":"0.00"}
+PASS  C-14 … as two undo steps: one Ctrl+Z takes back the drag only  — {"length":"6.00","width":"2.29","height":"2.98","heading":"-63.4","lift":"0.00"}
+PASS  C-15 … and the second one the number
+PASS  C-16 the top edge dragged far below the bottom: the box stops at the smallest height, 0.10 m, on its bottom — and both views still draw  — {"height":"0.10","handles":["lift"]}
+PASS  C-17 … a box that thin on screen offers only itself to grab (its edges are closer than a pointer can tell apart)  — ["lift"]
+PASS  C-18 zoomed out and the box dragged up further than 20 m: Up/down stops at 20.00, the limit of the number field  — {"wouldBe":"55.0","lift":"20.00"}
+PASS  C-19 "Revert to label": the box is the label again, nothing is stored
+PASS  C-20 3D view next to the editor (strip below): while the top edge is held in the front view, the 3D box and the photo follow, with the same number of draw calls and nothing stored  — {"sceneChanged":true,"calls":[42,42],"stored":0}
+PASS  C-21 … released: stored once, the height is the dragged one, and the 3D canvas is the same element  — 3.67
+PASS  C-22 the box dragged in the TOP view: it moves there, its height and Up/down stay, and it stays put in the side and front views (they follow the box)  — {"dx":"24.0","height":"3.67"}
+PASS  C-23 the exported file is review@3 as before, with one row for the truck: `edit.edited` is the stored box (height and z from the drags), `edit.original` the file's label; the fields of an edit are the same four  — {"format":"ai-detection-viewer/review@3","edited":[2.291,5.791,3.667822],"change":{"movedMetres":1.174392,"liftMetres":0,"sizeDelta":[0,0,0.686822],"turnedDegrees":0}}
+PASS  C-24 Evaluate, with a box edited in height: the header is word for word what it was before any edit (Precision 77% Recall 68%)  — valuate Frame 1/41 · 40 boxes Report yolov8n This scene Precision 77% Recall 68%
+PASS  C-25 no error was logged  — []
+PASS  C-30 1024×768, the 154 px side view: the top edge can be grabbed and dragged 12 px — the height follows by 12 px worth of metres  — {"height":"3.68","cmPerPixel":"5.8"}
+PASS  C-31 … and nothing is cut, overlapping or outside after the change
