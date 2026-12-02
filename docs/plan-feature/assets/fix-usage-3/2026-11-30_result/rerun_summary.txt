@@ -1,0 +1,15 @@
+re-run after the last fix (the sample check has no photo switch) · started 2026-11-30 23:25:15
+F7.5/checks/b.js: 154 passed, 0 failed, exit 0, 74 s
+F9/checks/b.js: 50 passed, 0 failed, exit 0, 154 s
+fix-usage-3/checks/a.js: 52 passed, 0 failed, exit 0, 167 s
+fix-usage-3/checks/c.js: 22 passed, 0 failed, exit 0, 116 s
+F7.5/checks/c.js: 72 passed, 0 failed, exit 0, 45 s
+F7.5/checks/d.js: 51 passed, 0 failed, exit 0, 36 s
+F7.5/checks/edge.js: 48 passed, 0 failed, exit 0, 181 s
+fix-usage/checks/b.js: 26 passed, 0 failed, exit 0, 78 s
+fix-usage/checks/d.js: 39 passed, 0 failed, exit 0, 115 s
+fix-usage-2/checks/d.js: 32 passed, 0 failed, exit 0, 132 s
+fix-usage-2/checks/e.js: 37 passed, 0 failed, exit 0, 195 s
+fix-usage-2/checks/f.js: 14 passed, 0 failed, exit 0, 154 s
+finished 2026-11-30 23:49:26
+TOTAL: 597 passed, 0 failed (12 scripts, one at a time)

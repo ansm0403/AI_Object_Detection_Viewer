@@ -1,0 +1,27 @@
+c · http://localhost:3100 · 22 passed, 0 failed
+
+PASS  C-01 a double click on the switch: the first click folds the photo, the second lands on the click shield — not on the panel that moved under the pointer; the selection is untouched  — {"clicks":["photo-toggle","click-shield"],"photo":"none","shieldGone":true}
+NOTE  the details panel's text before the double click (first 80 characters)  — REVIEW Frame 1 · 0/40 Hide photo LiDAR 6 pts Visible 0–40% Seen by BR · FR ✓ App
+PASS  C-01b right after a press the shield covers the whole window (1536×700); 0.7 s later it is gone and the photo is shown  — [0,0,1536,700]
+PASS  C-02 the photo folded away, the window made 900 px wide: the zones stack, the photo is shown and the switch is gone; wide again: folded again (the choice was kept)  — {"narrow":["block",null],"wide":["none","Show photo",465]}
+PASS  C-03 with the photo folded away the camera keys still work on the thumbnails ("]" and "[" move the camera, "Z" does no harm)  — CAM_BACK_RIGHT → CAM_BACK → CAM_BACK_RIGHT
+PASS  C-04 the keyboard alone: Tab reaches the switch, Space shows the photo, and the focus stays on the switch  — {"tabs":82,"photo":"block","focused":true}
+PASS  C-05 an edited box: "Edited" is the first row under the title line and says what was changed; nothing runs out of the panel or is cut  — {"labels":["Class","Edited","Centre","Size","2D box","Frame","Id"],"edited":"moved 0.05 m","out":[],"cut":[]}
+PASS  C-06 a verdict changed from unsure to rejected while the panel is scrolled down: the panel is back at its top, with both rows of reason chips on screen  — {"scrollTop":0,"order":["review-reasons","selected-facts","CLASSES"],"fit":{"chipsOnScreen":true,"noteCutBy":4,"pinned":114,"visible":84}}
+NOTE  a rejected AND edited box at 1536×700: pinned part / scrolling part visible / the note field is cut by (px)  — [114,84,4]
+NOTE  during playback (the rejected box may have left the frame on screen): chips / chips disabled / note disabled  — [0,null,null]
+PASS  C-07 during playback the reasons and the note cannot be used (as before: a verdict is blocked while frames change)  — {"chips":0,"chipsDisabled":null,"noteDisabled":null}
+PASS  C-08 the same canvas after all this; no page error  — []
+PASS  C-10 practice set, a rejected box at 1536×700: the reasons come first in the scrolling part, then the practice score, then the facts — the reasons are on screen, nothing is cut or out  — {"order":["review-reasons","PRACTICE SCORE","selected-facts","CLASSES"],"visible":97,"out":[],"cut":[]}
+PASS  C-11 … and with the photo folded away the practice score and the facts are on screen with them (465 px panel)  — {"height":465,"visible":330,"content":569}
+PASS  C-12 no page error  — []
+PASS  C-20 a browser that refuses storage: the switch works (it stores nothing) and a reject still shows its reasons; no page error  — {"photo":"none","chips":6,"errors":[]}
+PASS  C-21 the scene list fails to load: the error state has no photo switch and no car legend (there is no panel and no 3D scene), and the page says what happened  — {"toggle":false,"text":"Failed to load sample data Error: HTTP 500 Internal Server Error while loading /sample-data/nuscenes/scenes.json Retry","legend":false}
+PASS  C-30 value order, the frame on screen is no hit (scene-0916 #30): no row is highlighted, and J opens the first row (scene-0916 #7)  — {"current":-1,"afterJ":"scene-0916#7"}
+PASS  C-31 the search cleared while "Largest value first" was chosen: every frame is listed again (404), no "moments" line, nothing folded — the order has no value to go by  — {"rows":404,"folded":0,"note":null,"order":"value","valueOff":true,"pending":null,"current":248}
+PASS  C-32 … and with a condition again the list is moments again (the choice of order was kept): 30 rows  — {"rows":30,"folded":27,"note":"30 moments · ±4 frames (~2 s) each","order":"value","valueOff":false,"pending":null,"current":9}
+PASS  C-33 no page error  — []
+PASS  C-34 a scene still on its way: the list says "Loading 1 more scene …" AND counts the moments it has so far; when the scene arrives the count is the full one (36)  — {"early":{"rows":28,"folded":25,"note":"28 moments · ±4 frames (~2 s) each","order":"value","valueOff":false,"pending":"Loading 1 more scene — the list is not complete yet.","current":-1},"late":{"rows":36,"folded":31,"note":"36 moments · ±4 frames (~2 s) each","order":"value","valueOff":false,"pending":null,"current":-1}}
+PASS  C-40 390 px (stacked): no photo switch, the car legend inside the 3D view, the facts inside the panel, the value-ordered list is moments — and the page does not scroll sideways  — {"toggle":null,"legend":true,"rows":36,"side":false}
+PASS  C-41 390 px: the report's pointer is not shown (its title already wraps there) and the page does not scroll sideways  — {"hintWidth":0,"side":false}
+PASS  C-42 no page error  — []

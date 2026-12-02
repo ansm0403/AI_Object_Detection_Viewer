@@ -35,7 +35,7 @@ const timeUntil = async (page, action, predicate, arg) => {
   const { check, done } = makeChecker('perf');
   const browser = await launch();
 
-  for (const [w, h, expected] of [[1440, 900, 41], [1536, 700, 42]]) {
+  for (const [w, h, expected] of [[1440, 900, 42], [1536, 700, 43]]) {
     const { context, page } = await open(browser, w, h);
     const header = await page.evaluate(() => document.querySelector('header').textContent);
     const calls = await drawCalls(page);

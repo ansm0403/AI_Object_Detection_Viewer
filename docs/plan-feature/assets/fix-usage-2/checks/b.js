@@ -31,7 +31,7 @@ const { SEL, launch, open, OUT, check, note, finish, fs, path } = require('../..
   const compared = [];
   for (const i of [0, 1, 2, 7, 15, 24, 31, 39]) {
     await s.rows().nth(i).click(); await wait(300);
-    const c = await page.evaluate(() => { const t = document.querySelector('section[aria-label="Details"]').innerText.match(/3D bbox\s*c \[([^\]]+)\]/); return t ? t[1].split(',').map(Number) : null; });
+    const c = await page.evaluate(() => { const t = document.querySelector('section[aria-label="Details"]').innerText.match(/Centre\s*(-?[\d.]+,\s*-?[\d.]+,\s*-?[\d.]+)/); return t ? t[1].split(',').map(Number) : null; });
     const d = Math.hypot(...c); const printed = Number(all[i].dist.replace(' m', ''));
     compared.push({ id: all[i].id, centre: +d.toFixed(2), printed, ok: printed >= d - 0.02 && printed < d + 0.12 });
   }

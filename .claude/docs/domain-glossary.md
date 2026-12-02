@@ -1533,3 +1533,73 @@ mAP 0.601, 오차 0.304 / 0.314 / 0.252 / 0.313 / 0.385 → NDS **0.644**. 장�
 그래서 지오메트리의 색 속성에 든 숫자는 적어 넣은 16진수 코드가 아니다. `#34d399`는 약 (0.034, 0.651, 0.319)로 저장된다. 그 숫자를 그대로
 읽은 확인 스크립트가 `#09a651`이라고 알렸다(Edge_F#10 Case 10).
 -->
+
+---
+
+## Terms added in the third round of usage fixes (2026-11-30 — the short panel, the car's marker, moments)
+
+**Ego marker (우리 차 표시)** *(3D view)*
+The flat arrow drawn on the ground at the origin of a measured (nuScenes) frame: where the
+[[Ego Vehicle (에고 차량)]] is and which way it faces. Every box of such a frame is stored relative to
+the car, so the car is always at (0, 0, 0) and forward is −z in the render frame — but nothing was
+drawn there: its place had to be guessed from the empty patch in the LiDAR points (a LiDAR does not
+see the roof it stands on), and its heading could not be seen at all. **It is a marker, not a
+measurement**: its size (4 m long, 2.2 m wide) is chosen to be visible and is not the car's outline
+— the legend next to it says "a marker, not its size" (Immutable Rule #6). One object, one draw
+call; it never changes, because the car is the origin of every frame. The top-view editor has had
+the same arrow since F8.
+
+**Moment (순간)** *(Explore, "Largest value first")*
+One row of the value-ordered result list: the best frame of a short stretch of a scene, standing for
+the neighbouring frames that also match. Keyframes are about 0.5 s apart and neighbouring frames
+hold nearly the same objects, so a list sorted by value was rows of the same stretch — the 20 largest
+values came from 3 scenes, 17 of them within 2 s of a row above. A frame within **4 frames (about
+2 s)** of a better frame of the same scene is **folded** into that frame's row, which then says
+`+8 · #3–11` (eight frames folded, frames 3 to 11 covered). Nothing is removed from the search: the
+counts ("177 of 404 frames match"), the timeline's bars and scene order still show every frame.
+`lib/search/moments.ts` (`foldMoments`).
+
+**Non-maximum suppression, NMS (비최대 억제)** *(detection; the idea behind "moment")*
+What a detector does with its own overlapping answers: it usually proposes many boxes around one
+object, so it keeps the box with the highest score and drops the others that overlap it too much,
+then repeats with what is left. "Keep the best, drop what is close to it." Folding moments is the
+same idea along TIME instead of over the image: take the hits from the largest value down, keep one,
+and fold the hits that are close to it (here: within 4 frames in the same scene, where NMS would say
+"IoU above a threshold"). Worth knowing by name because a model's result file has usually been
+through NMS already — which is why two model boxes rarely sit on the same object.
+
+**Scrolling part / pinned part (굴러가는 부분 / 고정된 부분)** *(the details panel)*
+A panel of this app is a title row, a PINNED part that never scrolls (the verdict buttons, the
+selected result, the conditions line) and a SCROLLING part under it. On a short window the pinned
+part can eat the panel: at 1536×700 the details panel is 232 px tall, and a rejected box's reasons
+and note — then pinned — left the scrolling part 0 px. The rule since this round: pin only what must
+be reachable at every moment; what is needed now and then goes first in the scrolling part, and the
+panel scrolls back to its top when that appears.
+
+<!-- KO (move to a localized file)
+## 찾은 것 고치기 세 번째에서 더한 용어 (2026-11-30 — 좁은 패널, 차 표시, 순간)
+
+**Ego marker (우리 차 표시)** — 실측(nuScenes) 프레임의 원점 바닥에 그리는 납작한 화살표. 우리 차가 어디 있고 어느 쪽을 보는지를
+보인다. 그런 프레임의 박스는 전부 차를 기준으로 저장돼 있어서 차는 늘 (0, 0, 0)이고 앞은 화면 좌표의 −z인데, 그 자리에는 아무것도
+그려지지 않았다: 점이 비어 있는 곳(LiDAR는 자기가 올라앉은 지붕을 보지 못한다)으로 짐작해야 했고 방향은 알 수 없었다.
+**표시이지 잰 것이 아니다**: 크기(길이 4m, 폭 2.2m)는 보이도록 정한 것이고 차의 윤곽이 아니다. 옆의 글이 "a marker, not its
+size"라고 말한다(규칙 6). 물체 하나, 그리기 호출 한 번. 차가 모든 프레임의 원점이라 바뀌지 않는다. 위에서 본 편집 화면에는 F8부터
+같은 화살표가 있었다.
+
+**Moment (순간)** — 값 순서로 놓은 검색 목록의 한 줄. 한 장면의 짧은 구간에서 값이 가장 큰 프레임이, 함께 맞는 이웃 프레임들을
+대표한다. 프레임은 약 0.5초 간격이고 이웃 프레임에는 거의 같은 물체가 들어 있어서, 값으로 줄 세우면 같은 구간이 줄지어 나왔다(위
+20줄이 장면 3개, 그 가운데 17줄이 더 위에 있는 줄의 2초 안). 같은 장면의 더 좋은 프레임에서 **4프레임(약 2초)** 안에 있는
+프레임은 그 줄에 **접힌다**. 줄에는 `+8 · #3–11`(여덟 프레임을 접었고 3 ~ 11번 프레임을 덮는다)이 붙는다. 검색에서 빠지는 것은
+없다: 개수(`177 of 404 frames match`), 타임라인의 막대, 장면 순서는 모든 프레임을 그대로 보인다. `lib/search/moments.ts`.
+
+**Non-maximum suppression, NMS (비최대 억제)** — 탐지 모델이 자기가 낸 겹치는 답을 정리하는 방법. 모델은 보통 물체 하나 둘레에
+박스를 여러 개 내놓는다. 그래서 점수가 가장 높은 박스를 남기고, 그것과 너무 많이 겹치는 다른 박스를 지우고, 남은 것으로 같은 일을
+되풀이한다. "가장 좋은 것을 남기고 가까운 것을 지운다." 순간을 접는 것은 같은 생각을 사진 위가 아니라 **시간** 위에서 하는 것이다:
+값이 큰 것부터 하나를 남기고, 그것과 가까운 것(여기서는 같은 장면의 4프레임 안. NMS라면 "IoU가 기준보다 큼")을 접는다. 모델의 결과
+파일은 대개 이미 NMS를 거친 것이라 같은 물체 위에 모델 박스 둘이 겹쳐 있는 일이 드물다.
+
+**굴러가는 부분 / 고정된 부분** — 이 앱의 패널은 제목 줄, 굴러가지 않는 **고정된 부분**(판정 버튼, 고른 결과, 조건 줄), 그 아래의
+**굴러가는 부분**으로 돼 있다. 세로가 짧은 창에서는 고정된 부분이 패널을 다 차지할 수 있다: 1536×700에서 패널은 232px이고, 반려한
+박스의 사유와 메모(그때는 고정)가 굴러가는 부분을 0px로 만들었다. 이번부터의 규칙: 늘 닿아야 하는 것만 고정한다. 가끔 필요한 것은
+굴러가는 부분의 맨 앞에 두고, 그것이 나타나면 패널을 맨 위로 되돌린다.
+-->
