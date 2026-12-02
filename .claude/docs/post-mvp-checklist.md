@@ -3316,7 +3316,7 @@ nuScenes 탐지 벤치마크의 규칙으로 채점된다. 실려 있는 2D 평�
   둔 4가지. 사용법 페이지는 건드리지 않았고 패널, 3D 화면, 값 순서 목록이 나오는 곳이 낡았다(인수인계 "순서 ㉡").
 -->
 
-## F11 — Side and front views of the box editor 🟡 Built, regression pending (2026-12-02; steps A · B · C and the edge review of D. The full regression is on hold — the user's decision)
+## F11 — Side and front views of the box editor ✅ Done (2026-12-02; steps A–D, full regression run — one intermittent check is open, see "The full regression")
 
 **Goal.** The top-view editor (F8) cannot show height, so a box's height and how high it sits were
 typed as numbers. F11 puts the box seen from its side and from its front next to the top view and
@@ -3357,7 +3357,7 @@ only). **Structure:** `architecture.md` → "Side and front views (F11)". **Edge
 | The 3D canvas is the same element through open / V / close / window resize | `a.js`, `edge.js` ✅ |
 | Evaluate header word for word as before an edit (Precision 77 % Recall 68 %) | `b.js` ✅ |
 | Unit tests, types, lint | **1,672 passed** (44 new: `elevation` 29, `arrange` 15), 0 type errors, 0 lint errors (19 warnings as before) |
-| **Full regression** | **NOT RUN** (held by the user). The eight F8 scripts were not run on the new layout either |
+| **Full regression** | Run later the same day: 1,938 / 1,939, the one failure a real fault of F11, fixed; see "The full regression" below |
 
 New checks: **146 / 146** on the last build (`a.js` 99, `b.js` 27, `edge.js` 20).
 
@@ -3393,6 +3393,34 @@ New checks: **146 / 146** on the last build (`a.js` 99, `b.js` 27, `edge.js` 20)
    design). Open.
 10. The edge run used port 3101: another `next start` (not started by this session) held 3100.
 
+### The full regression (2026-12-02, after the entry above was written; the user: "회귀시작하라")
+
+- **39 scripts, one at a time, 13:19–14:25 (66 min): 1,938 passed, 1 failed**
+  (`assets/F11/2026-12-02_result/regression_summary.txt`). No older script needed a new
+  expectation — the F8 item that reads the operating hints (`d.js`) reads them at 1536×700 in focus
+  view, where they are still shown.
+- **The one failure was a real fault made by F11** (F8 `b.js`: "1440×900 split: the legend and the
+  scale bar do not overlap"). The scale bar's length follows the zoom (68–121 px on screen); the top
+  view is now fitted to a lower cell, and at 496–504 px wide the bar ran 2–10 px into the legend
+  that carries the two operating lines. Measured over 5 windows × 4 boxes × 2 views: three cases,
+  all at 1440×900 and 1920×1080 with the 3D view next to the editor. **Fix:** those two lines are
+  shown from 540 px (`LEGEND_OPERATING_MIN_WIDTH`), where the legend (386 px) and the longest bar
+  fit side by side; the same 40 cases then showed no overlap. Cost: no operating lines at 1440×900,
+  1400×700 and 1920×1080 with the 3D view next to the editor, nor at 1152×720 in focus view (the
+  tooltips remain).
+- **Re-run on the build with that fix** (the 13 scripts that open the editor, one at a time,
+  14:32–15:00): 768 passed, 1 failed (`rerun_after_legend_fix.txt`). F8 545 / 545, F9 `c` 26,
+  fix-usage-3 `b` 52, F11 `a` 99, `b` 27. The 26 scripts not re-run never open the editor.
+- **Open: one check is intermittent and unexplained.** `edge.js` E-50 (window 2560×1300 → 1536×700
+  with the editor open) failed in that re-run and in the next run alone, then passed five times
+  (and its scenario six times in a probe that prints every condition: all as expected). It had
+  passed twice before the fix. The failing runs were slow (136 s against 89 s), so the machine was
+  busy; WHICH condition failed is not known — the check did not print them then (it does now).
+  Not concluded to be the script: a view that is created while the window is still changing size
+  would keep a fit made for the wrong size, and nothing re-fits it afterwards. Not reproduced.
+- Still not measured: the frame time of a drag with and without the views.
+- Builds this session: 4. Unit tests 1,672, 0 type errors, 0 lint errors on the last source.
+
 ### Known limits (state them wherever this is described)
 
 - On most boxes the views show almost no points (67 % of 18,538 boxes have fewer than 5 inside):
@@ -3403,7 +3431,7 @@ New checks: **146 / 146** on the last build (`a.js` 99, `b.js` 27, `edge.js` 20)
   "front", "Length" and "Width" are always the BOX's; only the top view is laid along the car.
 
 <!-- KO (move to a localized file)
-## F11 — 편집 화면의 옆 / 앞 화면 🟡 만듦, 회귀는 보류 (2026-12-02. 단계 A · B · C와 D의 엣지 검증. 전체 회귀는 사용자의 결정으로 미뤘다)
+## F11 — 편집 화면의 옆 / 앞 화면 ✅ 완료 (2026-12-02. 단계 A ~ D, 전체 회귀를 돌렸다. 흔들리는 확인 하나가 남아 있다: "전체 회귀")
 
 **목표.** 위에서 본 편집 화면(F8)은 높이를 보여 줄 수 없어서 박스의 높이와 위아래 자리를 숫자로 쳤다. F11은 박스를 옆과 앞에서
 본 화면을 그 옆에 놓고 윗변, 아랫변, 박스 몸통을 끌게 한다.
@@ -3445,6 +3473,23 @@ New checks: **146 / 146** on the last build (`a.js` 99, `b.js` 27, `edge.js` 20)
 8. **전체 회귀와 F8 스크립트를 돌리지 않았다** — 사용자: "회귀는 우선 기다리고 문서까지만 진행하라". 그래서 "완료"로 표시하지 않았다.
 9. **끄는 동안의 프레임 시간을 새 화면이 있을 때와 없을 때로 재지 않았다**(설계가 적은 위험). 남아 있다.
 10. 엣지 확인은 3101번에서 돌렸다: 이 세션이 띄우지 않은 다른 `next start`가 3100번을 쓰고 있었다.
+
+### 전체 회귀 (2026-12-02, 위 항목을 쓴 뒤. 사용자: "회귀시작하라")
+- **스크립트 39개를 하나씩, 13:19 ~ 14:25(66분): 1,938 통과, 1 실패**(`assets/F11/2026-12-02_result/regression_summary.txt`).
+  기대값을 새로 써야 하는 옛 스크립트는 없었다(조작 안내를 읽는 F8 `d.js`의 항목은 안내가 여전히 나오는 1536×700 모아 보기에서 읽는다).
+- **그 하나는 F11이 만든 진짜 문제였다**(F8 `b.js`: 1440×900 나란히 보기에서 안내 상자와 축척 막대가 겹침). 막대의 길이는 확대를
+  따른다(화면에서 68 ~ 121px). 위에서 본 화면이 더 낮은 칸에 맞춰지면서, 폭 496 ~ 504px에서 막대가 조작 안내 두 줄이 든 상자
+  안으로 2 ~ 10px 들어갔다. 창 다섯 × 박스 넷 × 보기 둘을 재서 세 경우(모두 1440×900과 1920×1080의 나란히 보기). **고침:** 그 두 줄은
+  540px부터 보인다(`LEGEND_OPERATING_MIN_WIDTH`). 같은 40가지에서 겹침 0. 대가: 1440×900 · 1400×700 · 1920×1080의 나란히 보기와
+  1152×720의 모아 보기에서 조작 안내 두 줄이 나오지 않는다(툴팁은 남는다).
+- **고친 빌드에서 다시 돌림**(편집 화면을 여는 13개, 14:32 ~ 15:00): 768 통과, 1 실패(`rerun_after_legend_fix.txt`). F8 545 / 545,
+  F9 `c` 26, fix-usage-3 `b` 52, F11 `a` 99, `b` 27. 다시 돌리지 않은 26개는 편집 화면을 열지 않는다.
+- **남은 것: 흔들리는 확인 하나, 원인을 모른다.** `edge.js`의 E-50(편집 화면을 연 채 창을 2560×1300 → 1536×700으로)이 그 실행과
+  바로 다음의 단독 실행에서 실패했고, 그 뒤 다섯 번은 통과했다(조건을 하나씩 찍는 조사 스크립트로 같은 장면을 여섯 번: 모두 정상).
+  고치기 전에는 두 번 통과했었다. 실패한 실행은 느렸다(89초 → 136초: 컴퓨터가 바빴다). **어느 조건이 깨졌는지는 모른다**(그때는
+  스크립트가 조건별 값을 찍지 않았다. 지금은 찍는다). 스크립트 탓이라고 결론짓지 않았다: 창 크기가 아직 바뀌는 중에 만들어진
+  화면은 틀린 크기로 맞춘 채 남고, 그 뒤에 다시 맞추는 길이 없다. 재현하지 못했다.
+- 여전히 재지 않은 것: 끄는 동안의 프레임 시간. 이 세션의 빌드는 4번. 마지막 소스에서 단위 테스트 1,672개, 타입 · 린트 오류 0.
 
 ### 알려진 한계 (이 기능을 설명하는 곳마다 밝힐 것)
 - 대부분의 박스에서 이 화면에는 점이 거의 없다(18,538개 가운데 67%가 안의 점 5개 미만): 높이를 끄는 손잡이이고 근거는 사진이다.

@@ -163,7 +163,7 @@ const hold = async (s, kind, up, during) => {
     const narrow = await s.views();
     check('E-50 2560×1300 with the 3D view next to the editor: the cell is wide enough for a column; the window made 1536×700: the views move below, fitted again, on the same 3D canvas',
       wide.arrangement === 'column' && narrow.arrangement === 'strip' && narrow.topBoxInside && narrow.views.every((x) => x.boxInside && x.cut.length === 0 && !x.textsOverlap) && !narrow.viewsOverlap && (await s.sameCanvas()),
-      { wide: [wide.cell, wide.arrangement], narrow: [narrow.cell, narrow.arrangement] });
+      { wide: [wide.cell, wide.arrangement], narrow: [narrow.cell, narrow.arrangement], top: narrow.top, topBoxInside: narrow.topBoxInside, topBox: narrow.topBox && [Math.round(narrow.topBox.left), Math.round(narrow.topBox.top), Math.round(narrow.topBox.width), Math.round(narrow.topBox.height)], views: narrow.views.map((x) => [x.kind, x.size, x.boxInside, x.cut, x.textsOverlap]), viewsOverlap: narrow.viewsOverlap, sameCanvas: await s.sameCanvas() });
     await hold(s, 'side', 10);
     check('E-51 … and a drag works after the move', (await total(s)) === 1);
     await s.page.keyboard.press('Escape'); await s.wait(500);

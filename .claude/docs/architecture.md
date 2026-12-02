@@ -2007,6 +2007,9 @@ F8 checks find the editor by them).
 - **A whole edge is the handle**; under 18 px of box height on screen only `lift` is offered and
   the view says "Zoom in for the edges".
 - **A view under 200 px wide** has no note and a short size line.
+- **The top view's two operating lines need 540 px** (`LEGEND_OPERATING_MIN_WIDTH`; were shown
+  from 460 px): the legend with them is 386 px and the scale bar, whose length follows the zoom,
+  up to 121 px. In a lower cell the fit gives a longer bar (Edge_F#11 Case 4).
 - **Honest about points (Rule #6):** nothing is drawn that was not measured — no ground line. Most
   boxes have few points here (67 % under 5); the views do not say otherwise and the docs must not.
 
@@ -2019,8 +2022,9 @@ F8 checks find the editor by them).
 | 1024×768 | 640×576 / 316×576 | 392×576 / 316×361 | 240×284 / 154×207 | 3.7 / 5.8 |
 
 Draw calls unchanged: 43 (1536×700) / 42 (1440×900) with the editor closed; with the 3D view next
-to the editor, the same with the views and with them hidden. **Not measured: frame time while
-dragging; not run: the full regression** (see the checklist).
+to the editor, the same with the views and with them hidden. Full regression: 1,938 / 1,939, the
+one failure fixed (the checklist → "The full regression"). **Not measured: frame time while
+dragging.**
 
 <!-- KO (move to a localized file)
 ## 옆 / 앞 화면 (F11, 2026-12-02) — 현재
@@ -2052,6 +2056,8 @@ dragging; not run: the full regression** (see the checklist).
 - **박스를 고치는 동안 화면은 다시 맞추지 않는다**(포인터에서 달아난다). 대상이 바뀔 때 맞춘다. 확대와 옮기기는 화면마다 따로.
 - **변 전체가 손잡이다.** 화면에서 박스가 18px보다 낮으면 `lift`만 주고 "Zoom in for the edges"라고 적는다.
 - **200px보다 좁은 화면**은 안내가 없고 크기 글자가 짧다.
+- **위에서 본 화면의 조작 안내 두 줄은 540px부터 보인다**(전에는 460px): 안내 상자가 386px이고 축척 막대는 확대에 따라 121px까지
+  길어진다(Edge_F#11 Case 4).
 - **점에 대해 정직하게(규칙 6):** 재지 않은 것(땅 선)을 그리지 않는다. 대부분의 박스는 여기서 점이 적다(67%가 5개 미만).
 
 ### 잰 것 (배포용 빌드, 2026-12-02)

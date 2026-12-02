@@ -12,6 +12,9 @@ below came from three places: the mock-ups drawn on the running app before anyth
 reading of the code before the edge script was written, and the edge script itself (conditions
 the step checks had not tried).
 
+**(Later the same day the full regression WAS run — Case 4 and Case 5 below, and the checklist.
+The paragraph that follows is what was true when the first part of this log was written.)**
+
 **Not run when this was written: the full regression (36 older scripts, about 67 minutes) and the
 eight F8 scripts on the new layout.** The user asked to hold the regression ("회귀는 우선 기다리고
 문서까지만"). Until it is run, "nothing older broke" is not a checked statement — see "Could not be
@@ -63,6 +66,35 @@ be told apart, and a press meant for one would take the other.
 "Zoom in for the edges"; zoomed in, both edges come back (`edge.js` E-07 / E-08). The same idea
 as the top view's "Zoom in to resize or turn the box". The hint was not in the design.
 
+## Case 4 — The scale bar ran into the legend of the top view (fixed; found by the full regression)
+
+**Symptom.** 1440×900 (and 1920×1080) with the 3D view next to the editor: the scale bar in the
+bottom right corner of the top view lay 2–10 px over the legend in the bottom left.
+
+**Root cause.** The legend with its two operating lines is 386 px wide and leaves 120 px for the
+scale bar, whose length follows the zoom (68–121 px). Before F11 the top view at that size was
+504×708 and its fit gave an 89 px bar. With the side / front views below it the top view is
+504×480, fitted to a different zoom — a 112–114 px bar. The margin had always been thin; F11 used
+it up.
+
+**Found by.** An F8 check written three features ago ("the legend and the scale bar do not
+overlap", `F8/checks/b.js`) — the only failure of the full regression. None of F11's own checks
+looked at the top view's legend. **An old script caught a new fault again** (as in the third
+round of usage fixes).
+
+**Fix.** The two operating lines are shown from 540 px (`LEGEND_OPERATING_MIN_WIDTH`,
+`BevEditor`), where the legend and the longest bar fit side by side. Measured before and after
+over 5 windows × 4 boxes × 2 views: 3 overlaps → 0.
+
+## Case 5 — One check failed twice and then never again (open)
+
+`edge.js` E-50 (the window made 1536×700 from 2560×1300 with the editor open) failed in two
+consecutive runs on the build with the fix of Case 4, then passed five times; a probe of the same
+scene printed every condition six times, all as expected. Which condition had failed is unknown
+(the check now prints them). The failing runs were slow — the machine was busy. A possible
+mechanism, not reproduced: a view created while the window is still changing size keeps a fit
+made for the wrong size. **If it fails again, read the printed conditions first.**
+
 ## Checked, no change needed (edge review)
 
 - **A double click on an edge** changes nothing and stores nothing.
@@ -96,7 +128,8 @@ as the top view's "Zoom in to resize or turn the box". The hint was not in the d
 
 ## Could not be verified
 
-- **That nothing older broke.** The full regression was not run (the user's decision, above). The
+- ~~That nothing older broke.~~ **Checked later the same day: 1,938 / 1,939, see Case 4.** What
+  was written before: The full regression was not run (the user's decision, above). The
   top view is narrower now; the F8 scripts find it by `section[aria-label="Top view"]` and
   `svg[aria-label="Top view of the frame"]`, both kept — but any item that reads its width, or the
   operating hints at 1024 px in focus view (the top view is 392 px there, under the 460 px the
@@ -162,6 +195,22 @@ Esc: 닫히고, 저장되지 않고, 다시 열면 끌기가 된다), E-50 / E-5
   계산돼 있었다. 배치가 뒤집히면 화면을 새로 만들어 다시 맞춘다(`a.js` A-50 ~ A-52).
 
 세 기준 크기 **사이**의 폭(1152×720)에서 겹침이 한 번 더 나왔다. 1024만 봤으면 한 번뿐인 일로 보였을 것이다.
+
+## Case 4 — 위에서 본 화면의 축척 막대가 안내 상자 안으로 들어갔다 (고침. 전체 회귀가 찾음)
+
+1440×900(과 1920×1080)의 나란히 보기에서 오른쪽 아래의 축척 막대가 왼쪽 아래의 안내 상자를 2 ~ 10px 덮었다. 조작 안내 두 줄이 든
+상자는 386px이고 막대의 자리로 120px을 남기는데, 막대의 길이는 확대를 따라 68 ~ 121px이다. F11 전에는 그 크기에서 위에서 본 화면이
+504×708이었고 막대가 89px이었다. 옆 / 앞 화면이 아래에 놓이면서 504×480이 되어 확대가 달라졌고 막대가 112 ~ 114px이 됐다. 여유는
+처음부터 얇았고 F11이 그것을 다 썼다. **찾은 것은 기능 셋 전에 쓴 F8의 확인이다**(`F8/checks/b.js`. 전체 회귀의 유일한 실패).
+F11의 확인은 위에서 본 화면의 안내 상자를 보지 않았다. 옛 스크립트가 새 실수를 또 잡았다. **고침:** 조작 안내 두 줄은 540px부터
+보인다. 창 다섯 × 박스 넷 × 보기 둘에서 겹침 3 → 0.
+
+## Case 5 — 두 번 실패하고 다시는 실패하지 않은 확인 (남아 있다)
+
+`edge.js`의 E-50(편집 화면을 연 채 창을 2560×1300 → 1536×700으로)이 Case 4를 고친 빌드에서 연달아 두 번 실패한 뒤 다섯 번
+통과했다. 같은 장면을 조건별로 찍는 조사를 여섯 번 했고 모두 정상이었다. 어느 조건이 깨졌는지는 모른다(지금은 스크립트가 찍는다).
+실패한 실행은 느렸다. 재현하지 못한, 있을 수 있는 까닭: 창 크기가 아직 바뀌는 중에 만들어진 화면은 틀린 크기로 맞춘 채 남는다.
+**다시 실패하면 찍힌 조건부터 읽는다.**
 
 ## Case 3 — 변을 잡기에는 너무 얇은 박스 (다룸)
 
