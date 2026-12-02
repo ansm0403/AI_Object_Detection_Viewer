@@ -11,6 +11,7 @@ import {
   countInside,
   describeChange,
   dragBox,
+  dragElevation,
   getEdit,
   labelValuesOf,
   makeBevProjector,
@@ -31,6 +32,7 @@ import {
   type BoxValues,
   type DragHandle,
   type EditMap,
+  type ElevationHandle,
   type EditScope,
   type History,
 } from '@/lib/editing';
@@ -297,10 +299,22 @@ export function useBoxEditor({
     objectId: string;
   } | null>(null);
 
+  // (F11) A drag in the side or front view: one number — how far up the
+  // pointer went — instead of two top-view points. One gesture at a time: a
+  // drag in one view is refused while another view is being dragged.
+  const rise = useRef<{
+    handle: ElevationHandle;
+    start: BoxValues;
+    label: BoxValues;
+    latest: BoxValues;
+    frameId: string;
+    objectId: string;
+  } | null>(null);
+
   /** Grab a handle at a top-view point. Returns false when the box cannot be changed now. */
   const beginDrag = useCallback(
     (handle: DragHandle, at: BevPoint): boolean => {
-      if (locked !== null || !base || !projector) return false;
+      if (locked !== null || !base || !projector || rise.current) return false;
       lastNudge.current = null;
       // From what is stored NOW, read from the store itself: a number typed
       // into a field is committed by the same press that starts this drag
@@ -350,8 +364,57 @@ export function useBoxEditor({
 
   const cancelDrag = useCallback(() => {
     gesture.current = null;
+    rise.current = null;
     setDraft(null);
   }, [setDraft]);
+
+  // ---- dragging in the side / front view (F11) -----------------------------------
+  /** Grab the top, the bottom or the box itself in a side / front view. False = not now. */
+  const beginElevationDrag = useCallback(
+    (handle: ElevationHandle): boolean => {
+      if (locked !== null || !base || gesture.current || rise.current) return false;
+      lastNudge.current = null;
+      // From what is stored NOW (see `beginDrag`: a number being typed is
+      // committed by the same press that starts this drag).
+      const edit = getEdit(useEditStore.getState().edits[scope], base.frameId, base.objectId);
+      const start = edit ? valuesOfEdit(edit) : base.label;
+      rise.current = {
+        handle,
+        start,
+        label: base.label,
+        latest: start,
+        frameId: base.frameId,
+        objectId: base.objectId,
+      };
+      return true;
+    },
+    [locked, base, scope],
+  );
+
+  /** The pointer is now this many metres above where the handle was grabbed. */
+  const dragElevationTo = useCallback(
+    (metresUp: number) => {
+      const r = rise.current;
+      if (!r) return;
+      r.latest = dragElevation(r.start, r.handle, metresUp, r.label);
+      setDraft({ frameId: r.frameId, objectId: r.objectId, values: r.latest });
+    },
+    [setDraft],
+  );
+
+  const endElevationDrag = useCallback(() => {
+    const r = rise.current;
+    rise.current = null;
+    if (!r) return;
+    // The editor moved on to another box while the pointer was down: the
+    // numbers of that drag are not written to the box on screen now.
+    if (!base || base.frameId !== r.frameId || base.objectId !== r.objectId) {
+      setDraft(null);
+      return;
+    }
+    commit(r.latest);
+    setDraft(null);
+  }, [base, commit, setDraft]);
 
   // ---- numbers and keys ---------------------------------------------------------
   /** Set one of the panel's numbers. */
@@ -362,7 +425,7 @@ export function useBoxEditor({
       lastNudge.current = null;
       commit(setBoxField(base.stored, field, value, { projector, label: base.label }));
       // The preview of this number (if one was showing) ends in the same update.
-      if (!gesture.current) setDraft(null);
+      if (!gesture.current && !rise.current) setDraft(null);
     },
     [locked, base, projector, commit, setDraft],
   );
@@ -376,7 +439,7 @@ export function useBoxEditor({
    */
   const previewField = useCallback(
     (field: BoxField, value: number | null): number | null => {
-      if (gesture.current) return null; // a drag owns the draft
+      if (gesture.current || rise.current) return null; // a drag owns the draft
       if (value === null || locked !== null || !base || !projector) {
         setDraft(null);
         return null;
@@ -400,7 +463,7 @@ export function useBoxEditor({
   const lastNudge = useRef<{ key: string; at: number } | null>(null);
   const nudge = useCallback(
     (delta: BevPoint) => {
-      if (locked !== null || !base || !projector || gesture.current) return;
+      if (locked !== null || !base || !projector || gesture.current || rise.current) return;
       if (!session || session.key !== base.key) return;
       const now = performance.now();
       if (now - since.current < MIN_LOOK_MS) return;
@@ -423,7 +486,7 @@ export function useBoxEditor({
 
   const step = useCallback(
     (move: (history: History<BoxValues>) => History<BoxValues>) => {
-      if (!base || !session || session.key !== base.key || gesture.current) return;
+      if (!base || !session || session.key !== base.key || gesture.current || rise.current) return;
       lastNudge.current = null; // an undo / redo ends a run of arrow presses
       const history = move(session.history);
       if (history === session.history) return;
@@ -455,10 +518,17 @@ export function useBoxEditor({
 
   const exit = useCallback(() => {
     gesture.current = null;
+    rise.current = null;
     setDraft(null);
     setWanted(false);
   }, [setDraft]);
-  const toggleView = useCallback(() => setView((v) => (v === 'focus' ? 'split' : 'focus')), []);
+  const toggleView = useCallback(() => {
+    // (F11) Not while a handle is held: switching re-creates the views (their
+    // cells change shape), and the release of the drag would go to a view that
+    // is gone — the drag would never end.
+    if (gesture.current || rise.current) return;
+    setView((v) => (v === 'focus' ? 'split' : 'focus'));
+  }, []);
 
   const history = session && base && session.key === base.key ? session.history : null;
 
@@ -481,6 +551,9 @@ export function useBoxEditor({
     dragTo,
     endDrag,
     cancelDrag,
+    beginElevationDrag,
+    dragElevationTo,
+    endElevationDrag,
     setField,
     previewField,
     nudge,

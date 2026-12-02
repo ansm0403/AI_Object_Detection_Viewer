@@ -40,6 +40,11 @@ type Props = {
   emptyMessage?: string;
   /** CSS `transform-origin` of the entrance animation (the list row of the box), or `null`. */
   growFrom: string | null;
+  /**
+   * (F11) The view is one of several inside a frame that sizes it (`EditViews`):
+   * it fills its cell and leaves the entrance animation to that frame.
+   */
+  embedded?: boolean;
   /** Why the box cannot be changed right now (shown; the handles do not react); `null` = it can. */
   locked: string | null;
   /** The boxes are the practice set's (deliberately modified), not the dataset's. */
@@ -124,6 +129,7 @@ export function BevEditor({
   target,
   emptyMessage,
   growFrom,
+  embedded = false,
   locked,
   practice = false,
   path = null,
@@ -217,6 +223,19 @@ export function BevEditor({
     if (at) onDrag(at);
   };
   useEffect(() => () => cancelAnimationFrame(scheduled.current), []);
+  // (F11) A view that goes away while its handle is held (the arrangement
+  // flipped because the window was resized) ends that drag: its release would
+  // never arrive, and the editor would wait for it for ever.
+  const cancelRef = useRef(onDragCancel);
+  useEffect(() => {
+    cancelRef.current = onDragCancel;
+  });
+  useEffect(
+    () => () => {
+      if (gesture.current?.kind === 'box') cancelRef.current();
+    },
+    [],
+  );
 
   const pointOf = (event: ReactPointerEvent<SVGSVGElement>): BevPoint | null => {
     if (!view) return null;
@@ -308,8 +327,8 @@ export function BevEditor({
     <div
       ref={rootRef}
       // Narrow screens stack the zones: the editor needs a height of its own there.
-      className="bev-grow relative h-[70vh] lg:h-full w-full overflow-hidden rounded-lg border border-zinc-800 bg-neutral-950 select-none"
-      style={growFrom ? { transformOrigin: growFrom } : { transformOrigin: '0 50%' }}
+      className={`${embedded ? '' : 'bev-grow '}relative h-[70vh] lg:h-full w-full overflow-hidden rounded-lg border border-zinc-800 bg-neutral-950 select-none`}
+      style={embedded ? undefined : growFrom ? { transformOrigin: growFrom } : { transformOrigin: '0 50%' }}
     >
       {view && points && points.length > 0 && (
         <BevPoints points={points} view={view} size={size} highlight={target?.shown.bbox3D ?? null} />
