@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  REPORT_RULES_HINT,
   describeOtherViews,
   describeResult,
   describeScoreScope,
@@ -169,5 +170,17 @@ describe('outcomeChipTitle (usage finding #30)', () => {
     expect(outcomeChipTitle('Found', { allShown: false, active: false })).toBe(
       '"Found" is hidden. Click: show it too.',
     );
+  });
+});
+
+describe('REPORT_RULES_HINT (usage finding #38)', () => {
+  it('points at the bar above the report and names both thresholds', () => {
+    expect(REPORT_RULES_HINT.full).toBe('↑ score and IoU: set in the bar above');
+  });
+
+  it('has a short form for a narrow report, and a tooltip that says the bar stays usable', () => {
+    expect(REPORT_RULES_HINT.short).toBe('↑ set above');
+    expect(REPORT_RULES_HINT.title).toContain('filter bar above');
+    expect(REPORT_RULES_HINT.title).toContain('while the report is open');
   });
 });

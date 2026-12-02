@@ -34,6 +34,7 @@ export {
 // its result type to avoid a duplicate Vec3 export.)
 export { frameBoxesForCamera, selectFollowTarget, type CameraFraming } from './camera-framing';
 export { lerpVec3, slerpQuat } from './interpolation';
+export { EGO_MARKER_HEIGHT, EGO_MARKER_LEGEND, egoMarkerOutline } from './ego-marker';
 export { zoomRegion, type ImageRegion } from './camera-zoom';
 export {
   boxWireSegments,

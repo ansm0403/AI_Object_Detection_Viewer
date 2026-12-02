@@ -140,6 +140,7 @@ import {
   QueueBar,
   ReviewControls,
   ReviewProgress,
+  ReviewReasons,
   UTF8_BOM,
   downloadTextFile,
   useReviewShortcuts,
@@ -184,8 +185,10 @@ import {
   needsEvaluation,
   resultsForConditions,
   searchScenes,
+  foldMoments,
   sortHits,
   stepHit,
+  stepMoment,
   type HitOrder,
   type SearchCondition,
   type SearchFrameContext,
@@ -387,6 +390,12 @@ export default function Index() {
   // (F7.5) The evaluation report is open (laid over the list and the 3D view).
   // A VIEW flag of evaluate mode.
   const [reportOpen, setReportOpen] = useState(false);
+  // (usage findings #16 / #29) The large photo is folded away so the details
+  // panel gets its height (232 → 465 px on a 1536×700 window). A VIEW flag
+  // like the two above: not stored, so a reload opens with the photo shown.
+  // It is the same in every mode — the switch sits in the details panel's
+  // title row whichever panel that is.
+  const [photoHidden, setPhotoHidden] = useState(false);
 
   // (F2-C) Whether the active dataset tracks objects across frames. nuScenes ids
   // are `instance` tokens — stable for the SAME object across frames — so the
@@ -1371,6 +1380,19 @@ export default function Index() {
     () => (search ? sortHits(search.hits, hitOrder) : NO_HITS),
     [search, hitOrder],
   );
+  // (usage finding #42) Sorted by value, neighbouring frames (0.5 s apart) hold
+  // nearly the same objects and filled the top of the list with one moment.
+  // In that order the list shows one row per moment; `null` in scene order,
+  // where every frame is listed — and when there is no value to order by (no
+  // condition, or a day / night condition): the order is then the scene order
+  // whatever the dropdown says, and folding it would hide frames for nothing.
+  const firstCondition = conditions[0];
+  const orderedByValue =
+    hitOrder === 'value' && firstCondition !== undefined && firstCondition.kind !== 'time';
+  const hitMoments = useMemo(
+    () => (orderedByValue ? foldMoments(orderedHits) : null),
+    [orderedHits, orderedByValue],
+  );
   // The frame on screen, measured on the same conditions.
   const sceneIsNight = sceneOnScreen?.info.night ?? false;
   const frameSearch = useMemo(() => {
@@ -1699,7 +1721,10 @@ export default function Index() {
       }
       // (F7) Explore mode: J / K walk the result list (frames, not boxes).
       if (exploring && action.type === 'step') {
-        const hit = stepHit(orderedHits, currentFrameId, action.direction);
+        // In value order the list holds moments: the step goes row by row.
+        const hit = hitMoments
+          ? stepMoment(hitMoments, currentFrameId, action.direction)
+          : stepHit(orderedHits, currentFrameId, action.direction);
         if (hit && hit.frameId !== currentFrameId) handleOpenHit(hit);
         return;
       }
@@ -1764,6 +1789,7 @@ export default function Index() {
       evaluating,
       exploring,
       orderedHits,
+      hitMoments,
       currentFrameId,
       handleOpenHit,
       cameraRow,
@@ -2234,6 +2260,12 @@ export default function Index() {
   }
 
   const totalCount = currentFrame.detections3D.length;
+  // The review of the selected box in the frame on screen (a plain lookup, not
+  // a hook: it sits below the early return). Used by the verdict buttons and
+  // by the reasons / note that scroll under them.
+  const selectedReview = selectedObjectId
+    ? getReview(reviews, currentFrame.id, selectedObjectId)
+    : undefined;
   // (F10 step C) The two ends of MIN SCORE for the file on screen (a plain
   // calculation, not a hook: it sits below the early return).
   const scoreRange3D = scoreSliderRange(
@@ -2383,6 +2415,14 @@ export default function Index() {
     <>
     <WorkspaceShell
       cameraAspect={cameraAspect}
+      // (usage findings #16 / #29) "Hide photo" in the details panel's title row.
+      // Not in the sample check: that screen asks "is the object really
+      // there?" ABOUT the photo, so the photo is always shown there and the
+      // switch is not offered (its title row has no room for it either: "box 1
+      // of 100 · scene-0757 · frame 31 · F" was cut by 43 px at 1280 px). The
+      // choice itself is untouched, so it is back on leaving.
+      photoHidden={photoHidden && !sampleCheckOn}
+      onTogglePhoto={sampleCheckOn ? undefined : () => setPhotoHidden((hidden) => !hidden)}
       topBar={header}
       filterBar={
         editing ? (
@@ -2536,6 +2576,7 @@ export default function Index() {
           // (F7) Explore mode lists the FRAMES that match the search.
           <ExploreResults
             hits={orderedHits}
+            moments={hitMoments}
             conditions={conditions}
             order={hitOrder}
             onChangeOrder={setHitOrder}
@@ -2882,6 +2923,21 @@ export default function Index() {
                     Frame {frameIndex} · {frameReviewCounts.reviewed}/{frameReviewCounts.total}
                   </span>
                 ),
+                // (usage finding #16) The reject reasons and the note scroll
+                // with the facts instead of being pinned above them; the
+                // panel goes back to its top when they appear for a box.
+                bodyFirst: (
+                  <ReviewReasons
+                    record={selectedReview}
+                    blocked={reviewBlock}
+                    onToggleReason={handleToggleReason}
+                    onNote={handleNote}
+                  />
+                ),
+                bodyFirstKey:
+                  selectedReview && selectedReview.verdict !== 'approved'
+                    ? `${selectedObjectId}:${selectedReview.verdict}`
+                    : null,
                 bodyTop: practiceScores ? (
                   <PracticeScoreCard
                     // Keyed on the frame: "Reveal answers" resets per frame.
@@ -2895,16 +2951,10 @@ export default function Index() {
                 ) : undefined,
                 controls: (
                   <ReviewControls
-                    record={
-                      selectedObjectId
-                        ? getReview(reviews, currentFrame.id, selectedObjectId)
-                        : undefined
-                    }
+                    record={selectedReview}
                     blocked={reviewBlock}
                     evidence={selectedEvidence}
                     onVerdict={handleVerdict}
-                    onToggleReason={handleToggleReason}
-                    onNote={handleNote}
                     onClear={handleClearReview}
                     // (F8) The way into the top-view editor, for any box whose
                     // frame can be edited.

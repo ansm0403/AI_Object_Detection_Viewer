@@ -1,4 +1,4 @@
-export { ReviewControls } from './ReviewControls';
+export { ReviewControls, ReviewReasons } from './ReviewControls';
 export { ReviewProgress } from './ReviewProgress';
 export { QueueBar } from './QueueBar';
 export { ExportMenu } from './ExportMenu';

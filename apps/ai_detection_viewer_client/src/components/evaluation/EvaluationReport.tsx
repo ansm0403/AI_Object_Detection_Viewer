@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import {
+  REPORT_RULES_HINT,
   describeModelConditions,
   ratio,
   type DistanceComparison,
@@ -113,15 +114,33 @@ export function EvaluationReport({
             · {number(total.frames)} frames · {number(total.photos)} photos
           </span>
         </h2>
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          className="shrink-0 inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-zinc-400 hover:text-zinc-100"
-        >
-          Close
-          <kbd className="rounded-[3px] border border-current px-1 font-mono text-[10px] leading-4 opacity-70">Esc</kbd>
-        </button>
+        <div className="shrink-0 flex items-center gap-3">
+          {/* (usage finding #38) The two thresholds are changed in the filter
+              bar above, which stays live while the report is open — the report
+              has no control of its own, and until this line nothing said so.
+              In the TITLE row, next to "Close": the conditions row below has no
+              room to spare around 1200 – 1280 px, where a pointer at its end
+              added a line (measured: 36 → 58 px). Here it fits at every width
+              of the fixed layout — the short form below 1280 px, where the row
+              is 640 px. Not shown on a phone, where the title already wraps. */}
+          <span
+            data-part="rules-hint"
+            title={REPORT_RULES_HINT.title}
+            className="hidden sm:inline text-[11px] text-sky-300 whitespace-nowrap"
+          >
+            <span className="xl:hidden">{REPORT_RULES_HINT.short}</span>
+            <span className="hidden xl:inline">{REPORT_RULES_HINT.full}</span>
+          </span>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-zinc-400 hover:text-zinc-100"
+          >
+            Close
+            <kbd className="rounded-[3px] border border-current px-1 font-mono text-[10px] leading-4 opacity-70">Esc</kbd>
+          </button>
+        </div>
       </div>
 
       {/* The conditions come before any number. */}

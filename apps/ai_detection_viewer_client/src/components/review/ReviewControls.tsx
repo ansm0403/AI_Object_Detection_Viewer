@@ -22,8 +22,6 @@ type Props = {
   /** Dataset facts about the selected box; `null` when no box is selected. */
   evidence: BoxEvidence | null;
   onVerdict: (verdict: Verdict) => void;
-  onToggleReason: (reason: RejectReason) => void;
-  onNote: (note: string) => void;
   onClear: () => void;
   /**
    * True when the queue (this frame's visible boxes) has no unreviewed box
@@ -57,16 +55,14 @@ type Props = {
  *
  * Controlled and stateless: which box it acts on is decided by the page from
  * `selectedFrameId` + `selectedObjectId` (Immutable Rule #2) — this component
- * only reports clicks. Reasons appear for a rejected box; the note field for a
- * rejected or unsure box (a place to say why it could not be judged).
+ * only reports clicks. The reject reasons and the note are `ReviewReasons`
+ * (below), which the page puts at the top of the panel's scrolling area.
  */
 export function ReviewControls({
   record,
   blocked,
   evidence,
   onVerdict,
-  onToggleReason,
-  onNote,
   onClear,
   queueDone,
   onNextFrame,
@@ -76,9 +72,7 @@ export function ReviewControls({
 }: Props) {
   const verdict = record?.verdict;
   const disabled = blocked !== null;
-  const showReasons = verdict === 'rejected';
-  const showNote = verdict === 'rejected' || verdict === 'unsure';
-  const needsReason = showReasons && record?.reasons.length === 0;
+  const needsReason = verdict === 'rejected' && record?.reasons.length === 0;
 
   return (
     <div className="shrink-0 flex flex-col gap-2 px-3 py-2 border-b border-zinc-800">
@@ -119,56 +113,9 @@ export function ReviewControls({
         </VerdictButton>
       </div>
 
-      {showReasons && (
-        <div role="group" aria-label="Reject reasons" className="flex flex-wrap gap-1.5">
-          {REJECT_REASONS.map((reason, index) => {
-            const on = record?.reasons.includes(reason) ?? false;
-            return (
-              <button
-                key={reason}
-                type="button"
-                aria-pressed={on}
-                disabled={disabled}
-                onClick={(e) => {
-                  onToggleReason(reason);
-                  blurAfterMouseClick(e);
-                }}
-                className={[
-                  'h-6 pl-1.5 pr-2.5 rounded-full text-[11px] inline-flex items-center gap-1.5 transition-colors',
-                  'disabled:opacity-40 disabled:cursor-not-allowed',
-                  on
-                    ? 'bg-rose-400/15 text-rose-300 ring-1 ring-inset ring-rose-400/55'
-                    : 'text-zinc-400 ring-1 ring-inset ring-zinc-700 hover:text-zinc-200 hover:ring-zinc-500',
-                ].join(' ')}
-              >
-                {/* The number key that toggles this reason. */}
-                <span aria-hidden="true" className="font-mono text-[10px] font-semibold opacity-60 w-3 text-center">
-                  {index + 1}
-                </span>
-                {REJECT_REASON_LABELS[reason]}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {showNote && (
-        <input
-          type="text"
-          aria-label="Review note"
-          placeholder="Note (optional)"
-          value={record?.note ?? ''}
-          maxLength={NOTE_MAX_LENGTH}
-          disabled={disabled}
-          onChange={(e) => onNote(e.target.value)}
-          // Enter / Escape hand the keyboard back to the shortcuts.
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
-          }}
-          className="h-7 w-full rounded-md bg-zinc-950 px-2.5 text-xs text-zinc-200 placeholder:text-zinc-600 ring-1 ring-inset ring-zinc-800 focus:outline-none focus:ring-sky-400/60 disabled:opacity-40"
-        />
-      )}
-
+      {/* (usage finding #16) The reject reasons and the note are no longer
+          here: they are `ReviewReasons` below, placed by the page at the top
+          of the panel's SCROLLING area. */}
       <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500 min-h-4">
         <span className="flex items-center gap-2 min-w-0">
           {blocked ? (
@@ -252,6 +199,94 @@ export function ReviewControls({
             </button>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+type ReasonsProps = {
+  /** The review of the selected box in the current frame, if it has one. */
+  record: ReviewRecord | undefined;
+  /** Why a verdict cannot be given right now; `null` = it can. */
+  blocked: ReviewBlock | null;
+  onToggleReason: (reason: RejectReason) => void;
+  onNote: (note: string) => void;
+};
+
+/**
+ * (usage finding #16) The reject reasons (for a rejected box) and the note
+ * (for a rejected or unsure box). Until this round they were part of
+ * `ReviewControls`, i.e. pinned above the panel's scrolling area — and on a
+ * 1536×700 window they used all of the panel's height: the scrolling area of a
+ * rejected box was 0 px tall, so its "Selected" facts could not be reached at
+ * all (measured; 32 px at 1280×720).
+ *
+ * Now they are the first thing INSIDE the scrolling area. What is on screen
+ * right after a reject is the same — the verdict buttons, the status line, the
+ * reasons, the note — and scrolling down reaches the facts. The number keys
+ * 1 – 6 toggle a reason wherever the chips are.
+ *
+ * Renders nothing for a box that is not rejected or unsure. Stateless.
+ */
+export function ReviewReasons({ record, blocked, onToggleReason, onNote }: ReasonsProps) {
+  const verdict = record?.verdict;
+  const disabled = blocked !== null;
+  const showReasons = verdict === 'rejected';
+  const showNote = verdict === 'rejected' || verdict === 'unsure';
+  if (!showReasons && !showNote) return null;
+  return (
+    // Paddings and gaps are measured, not chosen: two rows of chips and the
+    // note are 93 px with these, and the scrolling area of the 1536×700 window
+    // is 97 px.
+    <div data-part="review-reasons" className="flex flex-col gap-1 px-3 py-1 border-b border-zinc-800">
+      {showReasons && (
+        <div role="group" aria-label="Reject reasons" className="flex flex-wrap gap-x-1.5 gap-y-1">
+          {REJECT_REASONS.map((reason, index) => {
+            const on = record?.reasons.includes(reason) ?? false;
+            return (
+              <button
+                key={reason}
+                type="button"
+                aria-pressed={on}
+                disabled={disabled}
+                onClick={(e) => {
+                  onToggleReason(reason);
+                  blurAfterMouseClick(e);
+                }}
+                className={[
+                  'h-6 pl-1.5 pr-2.5 rounded-full text-[11px] inline-flex items-center gap-1.5 transition-colors',
+                  'disabled:opacity-40 disabled:cursor-not-allowed',
+                  on
+                    ? 'bg-rose-400/15 text-rose-300 ring-1 ring-inset ring-rose-400/55'
+                    : 'text-zinc-400 ring-1 ring-inset ring-zinc-700 hover:text-zinc-200 hover:ring-zinc-500',
+                ].join(' ')}
+              >
+                {/* The number key that toggles this reason. */}
+                <span aria-hidden="true" className="font-mono text-[10px] font-semibold opacity-60 w-3 text-center">
+                  {index + 1}
+                </span>
+                {REJECT_REASON_LABELS[reason]}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {showNote && (
+        <input
+          type="text"
+          aria-label="Review note"
+          placeholder="Note (optional)"
+          value={record?.note ?? ''}
+          maxLength={NOTE_MAX_LENGTH}
+          disabled={disabled}
+          onChange={(e) => onNote(e.target.value)}
+          // Enter / Escape hand the keyboard back to the shortcuts.
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+          }}
+          className="h-7 w-full rounded-md bg-zinc-950 px-2.5 text-xs text-zinc-200 placeholder:text-zinc-600 ring-1 ring-inset ring-zinc-800 focus:outline-none focus:ring-sky-400/60 disabled:opacity-40"
+        />
       )}
     </div>
   );

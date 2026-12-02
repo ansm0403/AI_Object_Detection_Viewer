@@ -14,6 +14,16 @@ export {
   type SearchFrameContext,
 } from './conditions';
 export {
+  MOMENT_GAP_FRAMES,
+  describeFolded,
+  describeMoments,
+  foldMoments,
+  momentOfFrame,
+  momentsTitle,
+  stepMoment,
+  type HitMoment,
+} from './moments';
+export {
   SEARCH_PRESETS,
   presetTitle,
   searchScenes,

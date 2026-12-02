@@ -95,6 +95,7 @@ export {
 } from './list';
 export { buildOverlay, unionBox, type OverlayOptions } from './overlay';
 export {
+  REPORT_RULES_HINT,
   describeOtherViews,
   describeResult,
   describeScoreScope,

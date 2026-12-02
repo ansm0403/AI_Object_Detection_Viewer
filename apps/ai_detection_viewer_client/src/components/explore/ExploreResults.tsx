@@ -1,12 +1,28 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { describeValue, type HitOrder, type SearchCondition, type SearchHit } from '@/lib/search';
+import {
+  describeFolded,
+  describeMoments,
+  describeValue,
+  momentsTitle,
+  type HitMoment,
+  type HitOrder,
+  type SearchCondition,
+  type SearchHit,
+} from '@/lib/search';
 import { PANEL_CLASS, PanelHeader, useScrollSelectedIntoView } from '@/components/workspace';
 
 type Props = {
   /** The matching frames, already in display order (`sortHits`). */
   hits: readonly SearchHit[];
+  /**
+   * (usage finding #42) Value order only: the hits folded into moments
+   * (`foldMoments`). When given, the list shows one row per moment — its best
+   * frame, with how many neighbouring frames it stands for — instead of one
+   * row per hit. `null` / absent → one row per hit (scene order).
+   */
+  moments?: readonly HitMoment[] | null;
   conditions: readonly SearchCondition[];
   order: HitOrder;
   onChangeOrder: (order: HitOrder) => void;
@@ -32,6 +48,7 @@ type Props = {
  */
 export function ExploreResults({
   hits,
+  moments = null,
   conditions,
   order,
   onChangeOrder,
@@ -47,8 +64,19 @@ export function ExploreResults({
   // the top: the list keeps its scroll position otherwise, which after a search
   // would leave it somewhere in the middle of an unrelated list.
   const listRef = useRef<HTMLUListElement>(null);
-  const currentIsHit = hits.some((hit) => hit.frameId === currentFrameId);
-  const listSignature = `${order}:${hits.length}:${hits[0]?.frameId ?? ''}`;
+  // One row per moment (value order) or per hit. A frame folded into a moment
+  // is ON that moment's row: the row is highlighted while it is on screen.
+  const rows: { hit: SearchHit; moment: HitMoment | null; isCurrent: boolean }[] = moments
+    ? moments.map((moment) => ({
+        hit: moment.hit,
+        moment,
+        isCurrent:
+          moment.hit.frameId === currentFrameId ||
+          moment.folded.some((hit) => hit.frameId === currentFrameId),
+      }))
+    : hits.map((hit) => ({ hit, moment: null, isCurrent: hit.frameId === currentFrameId }));
+  const currentIsHit = rows.some((row) => row.isCurrent);
+  const listSignature = `${order}:${rows.length}:${rows[0]?.hit.frameId ?? ''}`;
   useEffect(() => {
     if (!currentIsHit && listRef.current) listRef.current.scrollTop = 0;
     // Deliberately keyed on the LIST only: it must not run when the frame on
@@ -92,16 +120,27 @@ export function ExploreResults({
           Loading {scenesPending} more scene{scenesPending === 1 ? '' : 's'} — the list is not complete yet.
         </p>
       )}
+      {/* (usage finding #42) Value order: the rows are moments, and the list
+          says so — the title above still counts every matching frame. */}
+      {moments && moments.length > 0 && (
+        <p
+          data-part="moments-note"
+          title={momentsTitle()}
+          className="shrink-0 border-b border-zinc-800 px-3 py-1 text-[11px] leading-4 text-zinc-400 tabular-nums"
+        >
+          {describeMoments(moments.length)}
+        </p>
+      )}
       {hits.length === 0 ? (
         <p className="p-4 text-xs text-zinc-500">
           {scenesPending > 0 ? 'No frames match so far.' : 'No frames match.'}
         </p>
       ) : (
         <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto" aria-label="Matching frames">
-          {hits.map((hit, index) => {
-            const isCurrent = hit.frameId === currentFrameId;
-            const startsScene = order === 'scene' && (index === 0 || hits[index - 1].scene !== hit.scene);
+          {rows.map(({ hit, moment, isCurrent }, index) => {
+            const startsScene = order === 'scene' && (index === 0 || rows[index - 1].hit.scene !== hit.scene);
             const value = hit.values[0] ?? null;
+            const folded = moment ? describeFolded(moment) : null;
             return (
               <li key={hit.frameId} ref={isCurrent ? selectedRef : undefined}>
                 {startsScene && (
@@ -155,6 +194,16 @@ export function ExploreResults({
                           />
                         )}
                       </span>
+                      {/* The frames of this moment that are folded into the row. */}
+                      {folded && (
+                        <span
+                          data-part="folded"
+                          title={folded.title}
+                          className="shrink-0 whitespace-nowrap text-[10px] tabular-nums text-amber-400/90"
+                        >
+                          {folded.text}
+                        </span>
+                      )}
                       <span className="shrink-0 text-[10px] tabular-nums text-zinc-500">{hit.boxCount} boxes</span>
                     </span>
                   </span>

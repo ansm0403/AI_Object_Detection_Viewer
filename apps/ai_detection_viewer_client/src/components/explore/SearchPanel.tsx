@@ -51,7 +51,9 @@ export function SearchPanel({
   return (
     <div className={`flex h-full flex-col ${PANEL_CLASS}`}>
       <PanelHeader title="Search">
-        <span className="text-[11px] text-zinc-500 tabular-nums">
+        {/* `truncate`: the title row also holds the "Hide photo" switch, and
+            this text is the part that gives way in a 360 px panel. */}
+        <span className="min-w-0 truncate text-[11px] text-zinc-500 tabular-nums">
           {scenesPending > 0
             ? `${scenesTotal - scenesPending} / ${scenesTotal} scenes loaded`
             : `all ${scenesTotal} scenes`}{' '}

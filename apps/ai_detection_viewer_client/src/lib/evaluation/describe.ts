@@ -78,6 +78,22 @@ export function describeUnappliedEdits(editedBoxes: number): string | null {
 }
 
 /**
+ * The pointer in the report's "Measured with" row (usage finding #38). The
+ * report has no control of its own for the two thresholds: the filter bar above
+ * it stays live while the report is open and the report follows it. That was
+ * not written anywhere — the finding itself said "close the report, change,
+ * reopen", which was never necessary.
+ *
+ * `short` is for a report narrower than 1280 px's; `title` is the tooltip.
+ */
+export const REPORT_RULES_HINT = {
+  full: '↑ score and IoU: set in the bar above',
+  short: '↑ set above',
+  title:
+    'Min score and the IoU choice are set in the filter bar above. It stays usable while the report is open, and the report follows it.',
+} as const;
+
+/**
  * Tooltip of one outcome chip above the result list (usage finding #30). The
  * chips look like count badges but are a filter, and the first click does not
  * hide the chip clicked — it shows ONLY that outcome.

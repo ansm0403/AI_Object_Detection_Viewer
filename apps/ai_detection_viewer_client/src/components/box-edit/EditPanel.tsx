@@ -112,7 +112,8 @@ export function EditPanel({
   return (
     <aside aria-label="Edit box" className={`flex flex-col h-full ${PANEL_CLASS}`}>
       <PanelHeader title="Edit box">
-        <span className="text-[11px] text-zinc-500 tabular-nums whitespace-nowrap">
+        {/* `truncate`: the title row also holds the "Hide photo" switch. */}
+        <span className="min-w-0 truncate text-[11px] text-zinc-500 tabular-nums">
           Frame {frameIndex}
           {target && (
             <>

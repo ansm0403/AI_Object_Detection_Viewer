@@ -10,6 +10,7 @@ import type { Path } from '@/lib/tracks';
 import { PointCloud } from './PointCloud';
 import { BBox3D } from './BBox3D';
 import { TrackPath } from './TrackPath';
+import { EgoMarker } from './EgoMarker';
 import { ModelBoxes, type ModelBoxView } from './ModelBoxes';
 
 type Props = {
@@ -50,6 +51,10 @@ type Props = {
   // that found it are ONE result: selecting either highlights both, so the two
   // ids are passed apart. Omitted → `selectedId`.
   selectedModelBoxId?: string | null;
+  // (usage finding #5) Draw the marker of our own car at the origin. Only for
+  // frames whose boxes are measured relative to the car (nuScenes): in an
+  // estimated (COCO) scene the origin is not a car. One draw call.
+  egoMarker?: boolean;
 };
 
 // Roughly the midpoint of MIN_Z..MAX_Z in bbox-estimator.ts. Both the camera
@@ -77,6 +82,7 @@ export function Scene({
   path,
   modelBoxes,
   selectedModelBoxId,
+  egoMarker = false,
 }: Props) {
   const visibleDetections3D = visibleIds
     ? frame.detections3D.filter((d) => visibleIds.has(d.id))
@@ -162,6 +168,9 @@ export function Scene({
           />
         );
       })}
+
+      {/* (usage finding #5) Where our own car is, and which way it faces. */}
+      {egoMarker && <EgoMarker />}
 
       {path && <TrackPath path={path} />}
 
