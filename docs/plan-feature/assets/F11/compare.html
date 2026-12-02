@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>F11 옆 / 앞 편집 화면 — 만들기 전의 시안</title>
+<style>
+  body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+  .top { padding: 14px 20px 8px; background: #0b0b0d; }
+  .pin { padding: 6px 20px 8px; border-bottom: 1px solid #27272a; position: sticky; top: 0; background: #0b0b0d; z-index: 1; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .hint { color: #a1a1aa; font-size: 12px; max-width: 1500px; }
+  .group { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .group span.name { color: #a1a1aa; font-size: 12px; width: 290px; }
+  button { background: #18181b; color: #a1a1aa; border: 1px solid #3f3f46; border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0c4a6e; color: #e0f2fe; border-color: #38bdf8; }
+  button.mock { border-style: dashed; }
+  button.pick::after { content: " ★"; color: #fde68a; }
+  button.done { border-color: #047857; color: #a7f3d0; }
+  .say { margin-top: 6px; min-height: 92px; max-width: 1500px; font-size: 13px; line-height: 1.55; }
+  .say b { color: #fde68a; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 4px; margin-right: 6px; }
+  .tag.now { background: #27272a; color: #d4d4d8; }
+  .tag.mock { background: #713f12; color: #fde68a; }
+  .tag.pick { background: #064e3b; color: #a7f3d0; }
+  .tag.done { background: #065f46; color: #d1fae5; }
+  .stage { padding: 16px 20px 40px; overflow-x: auto; }
+  .stage img { display: block; cursor: pointer; border: 1px solid #27272a; max-width: none; }
+  code { background: #18181b; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>F11 옆 / 앞 편집 화면 — 만들기 전의 시안 (2026-12-02 11:40 ~ 11:55 KST)</h1>
+  <div class="hint">브랜치 <code>feat/side-front-editor</code>(main <code>129f498</code>), 배포용 빌드(3100번), 스크립트가 띄운 새 브라우저. 그림은 실제 크기다.
+    <b>점선 버튼이 시안</b>이다. 소스는 한 줄도 바뀌지 않았다: 편집 화면이 열린 뒤에 스크립트가 위에서 본 화면의 크기를 줄이고 그 옆(또는 아래)에 새 화면을 그려 넣었다(<code>checks/mock.js</code>).
+    <b>새 화면 안의 점은 진짜다</b>: 실려 있는 LiDAR 점을 그 박스의 방향으로 돌려 놓은 것이다. 오른쪽 패널의 숫자와 3D 화면은 앱의 것 그대로다.
+    <b>★ = 내 추천.</b> 그림을 누르면 같은 묶음 안에서 다음 그림으로 같은 자리에서 바뀐다. <code>←</code> <code>→</code>로도 넘긴다. 숫자는 전부 이 화면에서 잰 값이다(<code>2026-12-02_mockups/mock.txt</code>, <code>2026-12-02_measure/measure.txt</code>). 정하는 것은 사용자다.</div>
+  <div id="groups"></div>
+</div>
+<div class="pin">
+  <div class="say" id="say"></div>
+</div>
+<div class="stage"><img id="img" alt=""></div>
+<script>
+  const SCREENS = [];
+  const add = (g, kind, label, file, say, pick) => SCREENS.push({ g, kind, label, img: file, say, pick: !!pick });
+  const M = '2026-12-02_mockups/';
+  const N = '2026-12-02_measure/';
+  const SIZE = { 1536: '1536×700', 1280: '1280×720', 1024: '1024×768' };
+  // measured (mock.txt): the editor, the top view that is left, each new view, centimetres one pixel covers in the side view
+  const A = {
+    1536: { focus: { ed: '1112×508', top: '793×508', v: '311×250', cm: 3.1 }, split: { ed: '552×508', top: '552×317', v: '272×183', cm: 4.8 } },
+    1280: { focus: { ed: '896×528', top: '637×528', v: '251×260', cm: 3.5 }, split: { ed: '444×528', top: '444×330', v: '218×190', cm: 4.5 } },
+    1024: { focus: { ed: '640×576', top: '392×576', v: '240×284', cm: 3.7 }, split: { ed: '316×576', top: '316×361', v: '154×207', cm: 5.8 } },
+  };
+
+  for (const w of [1536, 1280, 1024]) {
+    const G = `① 어디에 놓나 · ${SIZE[w]}`; const a = A[w];
+    add(G, 'now', '지금 · 모아 보기', `${N}now_${SIZE[w].replace('×', 'x')}_focus.jpg`,
+      `<b>지금 · ${SIZE[w]} · 모아 보기(처음 상태).</b> 편집 화면은 위에서 본 화면 하나이고 ${a.focus.ed}이다. 높이(Height)와 위아래(Up/down)는 오른쪽 패널의 숫자 칸으로만 고친다. 위에서 보면 높이가 보이지 않기 때문이다.`);
+    add(G, 'mock', '가. 오른쪽에 세로로 둘', `${M}A_${SIZE[w].replace('×', 'x')}_focus.jpg`,
+      `<b>시안 가 (추천) · ${SIZE[w]} · 모아 보기.</b> 편집 화면의 오른쪽에 <b>옆에서 본 화면</b>(위)과 <b>앞에서 본 화면</b>(아래)을 세로로 놓는다. 위에서 본 화면은 ${a.focus.ed} → <b>${a.focus.top}</b>, 새 화면은 하나에 ${a.focus.v}. 옆 화면에서 1픽셀은 ${a.focus.cm}cm다(이 트럭, 길이 5.79m). 흰 사각형이 박스, 하늘색 변이 박스의 앞, 노란 점이 박스 안의 점, 아래의 하늘색 줄이 땅에 맞은 점이다. 위아래 가운데의 작은 네모 둘이 끄는 손잡이다.${w === 1024 ? ' <b>대가:</b> 이 폭에서는 위에서 본 화면이 460px보다 좁아져서 왼쪽 아래의 조작 안내 두 줄(끌기, 화살표 키)이 나오지 않는다(지금도 나란히 보기에서는 나오지 않는다).' : ''}`, true);
+    add(G, 'mock', '나. 아래에 가로로 둘', `${M}B_${SIZE[w].replace('×', 'x')}_focus.jpg`,
+      `<b>시안 나 · ${SIZE[w]} · 모아 보기.</b> 두 화면을 아래에 나란히 놓는다. 위에서 본 화면이 <b>낮고 넓은 띠</b>가 된다(높이 ${w === 1536 ? '508 → 317' : w === 1280 ? '528 → 330' : '576 → 361'}px). 박스 둘레를 위아래로 볼 자리가 줄고, 새 화면은 넓기만 하고 박스는 더 작게 그려진다(높이가 낮아서).`);
+    add(G, 'mock', '다. 하나만, 버튼으로 바꿈', `${M}C_${SIZE[w].replace('×', 'x')}_focus.jpg`,
+      `<b>시안 다 · ${SIZE[w]} · 모아 보기.</b> 새 화면을 하나만 두고 <code>Side</code> / <code>Front</code> 버튼으로 바꾼다. 화면이 두 배로 길어지지만 <b>박스는 거의 커지지 않는다</b>(가로 폭이 먼저 차기 때문이다. 1536에서 1픽셀이 3.1 → 2.8cm). 남는 것은 빈 자리이고, 옆과 앞을 한눈에 볼 수 없다.`);
+    add(G, 'now', '지금 · 나란히 보기', `${N}now_${SIZE[w].replace('×', 'x')}_split.jpg`,
+      `<b>지금 · ${SIZE[w]} · 나란히 보기(<code>V</code>).</b> 위에서 본 화면과 3D 화면이 반씩이다(${a.split.ed}씩).`);
+    add(G, 'mock', '가. 나란히 보기에서는 아래로', `${M}A_${SIZE[w].replace('×', 'x')}_split.jpg`,
+      `<b>시안 가 (추천) · ${SIZE[w]} · 나란히 보기.</b> 편집 화면이 600px보다 좁으면 세로로 놓을 자리가 없으므로 <b>두 화면이 위에서 본 화면의 아래로 내려간다</b>. 위에서 본 화면 ${a.split.top}, 새 화면 하나에 ${a.split.v}, 옆 화면의 1픽셀은 ${a.split.cm}cm. 3D 화면은 그대로다(캔버스를 다시 만들지 않는다).${w === 1024 ? ' <b>이 그림에서 찾은 것 둘:</b> ① 옆 화면(154px)의 이름표와 <code>front of the box →</code>가 겹친다 → 200px보다 좁은 화면에서는 그 안내를 빼고(하늘색 변이 앞을 말한다) 아래의 크기 글자도 짧게 쓴다. ② 버스처럼 긴 박스는 낮아진 위에서 본 화면 밖으로 나간다(묶음 ③의 버스 그림) → 배치가 바뀌면 위에서 본 화면을 박스에 다시 맞춘다.' : ''}`, true);
+    add(G, 'mock', '다. 나란히 보기 · 하나만', `${M}C_${SIZE[w].replace('×', 'x')}_split.jpg`,
+      `<b>시안 다 · ${SIZE[w]} · 나란히 보기.</b> 하나만 두면 좁은 폭에서 화면이 넓어진다(${w === 1024 ? '154 → 316' : w === 1280 ? '218 → 444' : '272 → 552'}px). 옆을 볼 때 박스가 커지는 것은 1024px에서만이다(1픽셀 5.8 → 4.0cm).`);
+  }
+
+  const B = '② 사이의 폭과 버튼 두 번';
+  add(B, 'mock', '가 · 1400×700 모아 보기', `${M}A_1400x700_focus.jpg`, '<b>시안 가 · 1400×700(1536과 1280 사이).</b> 편집 화면 976×508 → 위에서 본 화면 695×508, 새 화면 273×250. 이름표가 겹치지 않고 화면 밖으로 나가지 않는다.', true);
+  add(B, 'mock', '가 · 1400×700 나란히', `${M}A_1400x700_split.jpg`, '<b>시안 가 · 1400×700 · 나란히 보기.</b> 편집 화면 484×508 → 위에서 본 화면 484×317, 새 화면 238×183. <b>편집 줄의 <code>3D view</code> 버튼을 더블 클릭해도</b>(두 번 눌리면 모아 보기 → 나란히 → 모아 보기가 아니라, 누른 수만큼 바뀐다) 배치는 같은 값으로 돌아온다: 이 버튼은 눌러도 자리를 옮기지 않으므로 두 번째 클릭이 다른 것 위에 떨어지지 않는다. 새로 생기는 버튼은 없다.', true);
+  add(B, 'mock', '가 · 1152×720 모아 보기', `${M}A_1152x720_focus.jpg`, '<b>시안 가 · 1152×720(1280과 1024 사이).</b> 편집 화면 768×528 → 위에서 본 화면 520×528, 새 화면 240×260(세로 배치의 가장 좁은 폭 240px에 닿는다).', true);
+  add(B, 'mock', '가 · 1152×720 나란히', `${M}A_1152x720_split.jpg`, '<b>시안 가 · 1152×720 · 나란히 보기.</b> 편집 화면 380×528, 새 화면 186×190. <b>여기서도 옆 화면의 이름표와 안내가 겹친다</b>(1024px와 같은 문제). 200px 미만에서 안내를 빼는 규칙이 이 폭도 덮는다.', true);
+
+  const C = '③ 다른 박스 (점이 적은 것이 보통이다)';
+  add(C, 'mock', '보통의 차 · 점 4개', `${M}A_1536x700_focus_car.jpg`, '<b>시안 가 · 보통의 차(길이 4.92m, 박스 안의 점 4개).</b> <b>이것이 가장 흔한 모습이다.</b> 실려 있는 박스 18,538개 가운데 안에 든 점이 5개가 안 되는 것이 12,427개(67%), 하나도 없는 것이 4,401개(24%)다(앱의 점은 원본을 솎아 낸 것이다). 이런 박스에서는 옆 / 앞 화면이 "점에 맞추는 화면"이 되지 못하고, <b>높이를 끌어서 바꾸는 손잡이</b>와 <b>사진 6장에 겹쳐 보이는 박스</b>가 근거가 된다. 화면은 이 사실을 숨기지 않는다(점이 없으면 없는 대로 그린다).', true);
+  add(C, 'mock', '보통의 차 · 1024', `${M}A_1024x768_focus_car.jpg`, '<b>같은 차 · 1024×768.</b>', true);
+  add(C, 'mock', '사람', `${M}A_1536x700_focus_person.jpg`, '<b>시안 가 · 사람(0.89 × 0.45 × 1.70m).</b> 작은 박스는 화면에 맞춰 크게 그려진다: 1픽셀이 1.4cm. 박스 둘레에 가까운 다른 사람의 점은, 박스의 깊이만큼만 잘라 그리므로 섞이지 않는다.', true);
+  add(C, 'mock', '사람 · 1024 나란히', `${M}A_1024x768_split_person.jpg`, '<b>사람 · 1024×768 · 나란히 보기.</b> 가장 좁은 화면(154px)에서도 박스의 높이가 93px로 그려진다.', true);
+  add(C, 'mock', '버스 · 12m', `${M}A_1536x700_focus_bus.jpg`, '<b>시안 가 · 가장 긴 박스(버스, 12.09m).</b> 옆 화면에서는 길이가 폭을 다 써서 1픽셀이 4.9cm다. 앞 화면에서는 2.8cm. <b>긴 박스의 높이는 앞 화면에서 맞추는 편이 정밀하다</b>: 화면을 둘 두는 까닭 하나다.', true);
+  add(C, 'mock', '버스 · 1024 나란히', `${M}A_1024x768_split_bus.jpg`, '<b>버스 · 1024×768 · 나란히 보기. 찾은 것이 보이는 그림.</b> 위에서 본 화면의 버스가 칸 밖으로 나갔고(맞춤이 배치가 바뀌기 전의 크기로 계산돼 있다), 옆 화면에서는 이름표가 겹치고 1픽셀이 9.9cm다. 고칠 것: 배치가 바뀌면 다시 맞춘다 / 좁은 화면에서는 안내를 뺀다 / 새 화면도 휠로 확대한다(결정 6).', true);
+  add(C, 'mock', '고친 박스', `${M}A_1536x700_focus_edited.jpg`, '<b>시안 가 · 높이를 0.4m 올린 뒤.</b> 위에서 본 화면과 같은 방식으로, <b>nuScenes의 라벨이 회색 점선</b>으로 남는다. (이 그림은 새 화면만 고친 것처럼 그린 것이라 오른쪽 패널의 숫자는 2.98 그대로다. 만든 뒤에는 Height 3.38, 주황색으로 바뀐다.)', true);
+
+  // ---- built: step B (drawn) and step C (dragged), 2026-12-02 ----
+  const done = (g, label, file, say) => SCREENS.push({ g, kind: 'done', label, img: file, say, pick: false });
+  const SB = '2026-12-02_stepB/'; const SC = '2026-12-02_stepC/';
+  const RB = '④ 만든 뒤 · 단계 B 보기 (a.js 99 / 99)';
+  for (const [w, h] of [[1536, 700], [1400, 700], [1280, 720], [1152, 720], [1024, 768]]) {
+    done(RB, `${w} 모아 보기`, `${SB}A_${w}x${h}_focus.jpg`, `<b>실제 앱 · ${w}×${h} · 모아 보기.</b> 시안이 아니라 만든 화면이다. 세 화면의 크기가 시안에서 잰 값과 같다(스크립트가 창 크기 다섯 × 보기 둘에서 확인: 칸 안에 듦, 서로 겹치지 않음, 글자가 잘리거나 겹치거나 밖으로 나가지 않음, 직사각형의 가로 : 세로가 파일의 길이 : 높이 / 폭 : 높이와 같음, 3D 캔버스가 같은 요소).`);
+    done(RB, `${w} 나란히`, `${SB}A_${w}x${h}_split.jpg`, `<b>실제 앱 · ${w}×${h} · 나란히 보기.</b> 두 화면이 아래로 내려간다.${w <= 1152 ? ' 화면이 200px보다 좁아서 <code>front of the box →</code>가 빠지고 크기 글자가 짧다(<code>5.79 × 2.98 m</code>). 시안에서 겹쳤던 것이다.' : ''}`);
+  }
+  done(RB, '보통의 차 · 점 4개', `${SB}A_car_few_points.jpg`, '<b>실제 앱 · 보통의 차.</b> 노란 점 4개. 두 화면, 패널의 <code>In view 4 pts</code>, 파일에서 따로 센 값이 모두 같다.');
+  done(RB, '점이 없는 박스', `${SB}A_box_without_points.jpg`, '<b>실제 앱 · 안에 점이 하나도 없는 박스.</b> 박스만 그려지고 노란 점은 없다. 화면이 없는 것을 있는 것처럼 그리지 않는다.');
+  done(RB, '숫자로 높이를 올린 뒤', `${SB}A_edited_label_outline.jpg`, '<b>실제 앱 · Height 칸에 3.38을 친 뒤.</b> 두 화면에 더 높은 박스와, 원래 높이의 <b>회색 점선(nuScenes 라벨)</b>이 함께 보인다. 바닥은 그 자리다. 노란 점의 수는 지금의 박스로 다시 센 값이다.');
+  done(RB, '휠로 확대', `${SB}A_zoomed_side.jpg`, '<b>실제 앱 · 옆 화면 위에서 휠.</b> 그 화면만 확대된다(앞 화면과 위에서 본 화면은 그대로). 바탕을 끌면 화면이 옮겨지고 숫자는 바뀌지 않는다.');
+  done(RB, '버스 · 1024 나란히', `${SB}A_bus_1024_split.jpg`, '<b>실제 앱 · 12m 버스 · 1024×768 · 나란히 보기.</b> 시안에서 버스가 위에서 본 화면 밖으로 나갔던 그 화면이다. 배치가 바뀌면 박스에 다시 맞추므로 이제 다 들어온다.');
+  const RC = '⑤ 만든 뒤 · 단계 C 끌기 (b.js 27 / 27)';
+  done(RC, '윗변을 끈 뒤', `${SC}C_top_dragged.jpg`, '<b>실제 앱 · 옆 화면에서 윗변을 20px 올린 뒤.</b> Height가 20px만큼(이 화면에서 약 0.62m) 늘고 Up/down은 0.00 그대로다(바닥은 그 자리). Length, Width, Heading과 위에서 본 화면의 박스는 그대로. 누르고 있는 동안에는 숫자와 사진의 박스가 따라 바뀌고 저장되지 않으며, 놓으면 한 번 저장되고 <code>Ctrl+Z</code> 한 번에 돌아간다.');
+  done(RC, '아랫변을 끈 뒤', `${SC}C_bottom_dragged.jpg`, '<b>실제 앱 · 앞 화면에서 아랫변을 15px 내린 뒤.</b> 윗면은 그 자리이고 <b>Height와 Up/down이 함께</b> 바뀐다(+0.37m, −0.37m). 패널의 문장: <code>lowered 0.37 m · height +0.37 m</code>.');
+  done(RC, '박스를 통째로 올린 뒤', `${SC}C_box_lifted.jpg`, '<b>실제 앱 · 옆 화면에서 박스 안쪽을 잡고 25px 올린 뒤.</b> Up/down만 바뀌고 크기는 그대로다.');
+  done(RC, '나란히 보기에서 끌기', `${SC}C_split_dragged.jpg`, '<b>실제 앱 · 나란히 보기 · 앞 화면에서 윗변을 끈 뒤.</b> 끄는 동안 3D 화면의 박스와 사진의 박스가 따라 바뀌었고 그리기 호출 수는 같았다. 3D 캔버스는 같은 요소다.');
+  done(RC, '가장 낮은 박스', `${SC}C_smallest_box.jpg`, '<b>실제 앱 · 윗변을 바닥 아래로 끝까지 끈 뒤.</b> 높이가 0.10m에서 멈춘다(숫자 칸과 같은 한계). 화면은 깨지지 않는다. 이렇게 얇으면 화면에서 두 변을 가릴 수 없어서 박스만 잡힌다(확대하면 손잡이가 다시 나온다).');
+  done(RC, '1024 나란히 · 154px 화면', `${SC}C_1024_split_dragged.jpg`, '<b>실제 앱 · 1024×768 · 나란히 보기.</b> 가장 좁은 화면(154px)에서도 윗변이 잡히고 12px 끈 만큼 높이가 바뀐다. 여기서 1픽셀은 5.8cm다.');
+
+  const SE = '2026-12-02_edge/';
+  const RE = '⑥ 만든 뒤 · 단계 D 엣지 (edge.js 20 / 20)';
+  done(RE, '얇은 박스의 안내', `${SE}E_thin_box_hint.jpg`, '<b>실제 앱 · 높이 0.10m.</b> 화면에서 2픽셀이라 윗변과 아랫변을 가릴 수 없다. 박스만 잡히게 하고 <code>Zoom in for the edges</code>라고 적는다(설계에 없던 것). 휠로 확대하면 두 변이 다시 잡힌다.');
+  done(RE, '물체가 없는 프레임', `${SE}E_frame_without_the_object.jpg`, '<b>실제 앱 · 편집 중에 그 물체가 없는 프레임으로.</b> 두 화면은 이름만 남고 아무것도 그리지 않는다. 이유는 위에서 본 화면과 패널이 말한다.');
+  done(RE, '점을 받지 못함', `${SE}E_points_unavailable.jpg`, '<b>실제 앱 · 그 프레임의 점 파일을 받지 못했을 때.</b> 박스만 그려진다(점 0, 지어내지 않는다). 잠기지 않고 높이를 끌 수 있다: 사진이 남아 있다.');
+  done(RE, '1024×600', `${SE}E_1024x600.jpg`, '<b>실제 앱 · 1024×600(지원하는 높이보다 낮다).</b> 편집 화면이 페이지 스크롤을 더 늘리지 않고, 두 화면의 박스가 온전하다.');
+  done(RE, '끄는 중의 V (그림 없음)', `${SC}C_split_dragged.jpg`, '<b>그림으로 보이지 않는 것(이 그림은 단계 C의 것이다).</b> 손잡이를 잡은 채 <code>V</code>를 누르면 배치가 바뀌며 화면이 새로 만들어져 끌기가 끝나지 않을 수 있었다. 코드를 읽다가 찾았고 보이기 전에 고쳤다: 잡고 있는 동안 <code>V</code>는 아무것도 하지 않는다. 확인: 끄는 중의 V, 끄는 중의 Esc, 창 크기를 바꿔 배치가 뒤집힌 뒤의 끌기(E-01 ~ E-05, E-50, E-51).');
+
+  // ---- the page ----
+  const groups = [...new Set(SCREENS.map((s) => s.g))];
+  const host = document.getElementById('groups');
+  let at = 0;
+  const show = (i) => {
+    at = (i + SCREENS.length) % SCREENS.length;
+    const s = SCREENS[at];
+    document.getElementById('img').src = s.img;
+    const tag = s.kind === 'now' ? '<span class="tag now">지금</span>' : s.kind === 'done' ? '<span class="tag done">만든 뒤</span>' : `<span class="tag ${s.pick ? 'pick' : 'mock'}">시안${s.pick ? ' · 추천' : ''}</span>`;
+    document.getElementById('say').innerHTML = `${tag}${s.say}`;
+    document.querySelectorAll('#groups button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === at)));
+  };
+  groups.forEach((g) => {
+    const row = document.createElement('div'); row.className = 'group';
+    row.innerHTML = `<span class="name">${g}</span>`;
+    SCREENS.forEach((s, i) => { if (s.g !== g) return; const b = document.createElement('button'); b.textContent = s.label; b.dataset.i = i; b.className = `${s.kind === 'mock' ? 'mock' : s.kind === 'done' ? 'done' : ''} ${s.pick ? 'pick' : ''}`; b.onclick = () => show(i); row.appendChild(b); });
+    host.appendChild(row);
+  });
+  document.getElementById('img').onclick = () => { const g = SCREENS[at].g; const inGroup = SCREENS.map((s, i) => (s.g === g ? i : -1)).filter((i) => i >= 0); show(inGroup[(inGroup.indexOf(at) + 1) % inGroup.length]); };
+  window.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+  show(1);
+</script>
+</body>
+</html>

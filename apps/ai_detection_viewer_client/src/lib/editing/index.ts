@@ -67,6 +67,26 @@ export {
 } from './view';
 export type { BevView, PixelSize } from './view';
 export { countInside, makeInsideTest } from './points';
+export {
+  ELEVATION_HANDLES,
+  ELEVATION_KINDS,
+  ELEVATION_RESERVED_PX,
+  SLAB_MARGIN,
+  dragElevation,
+  elevationRectOf,
+  elevationSilhouetteOf,
+  fitElevation,
+  slabPoints,
+} from './elevation';
+export type { ElevationHandle, ElevationKind, ElevationRect, SlabPoints } from './elevation';
+export {
+  COLUMN_MIN_EDITOR_WIDTH,
+  EDIT_VIEWS_GAP,
+  ELEVATION_NOTE_MIN_WIDTH,
+  arrangeEditViews,
+  elevationSizeLine,
+} from './arrange';
+export type { EditArrangement } from './arrange';
 export { NUDGE_STEP, NUDGE_STEP_LARGE, resolveEditKey } from './keys';
 export {
   FIELD_DECIMALS,

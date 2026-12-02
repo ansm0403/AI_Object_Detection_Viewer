@@ -1,0 +1,17 @@
+re-run after the legend fix · production build on :3100 · started 2026-12-02 14:32:34 · working tree: 3 changed files
+F8/checks/b.js: 142 passed, 0 failed, exit 0, 108 s
+F8/checks/c.js: 77 passed, 0 failed, exit 0, 107 s
+F8/checks/d.js: 85 passed, 0 failed, exit 0, 140 s
+F8/checks/e.js: 68 passed, 0 failed, exit 0, 134 s
+F8/checks/f.js: 52 passed, 0 failed, exit 0, 166 s
+F8/checks/f2.js: 14 passed, 0 failed, exit 0, 53 s
+F8/checks/g.js: 73 passed, 0 failed, exit 0, 319 s
+F8/checks/h.js: 34 passed, 0 failed, exit 0, 44 s
+F9/checks/c.js: 26 passed, 0 failed, exit 0, 75 s
+fix-usage-3/checks/b.js: 52 passed, 0 failed, exit 0, 188 s
+F11/checks/a.js: 99 passed, 0 failed, exit 0, 115 s
+F11/checks/b.js: 27 passed, 0 failed, exit 0, 58 s
+F11/checks/edge.js: 19 passed, 1 failed, exit 1, 136 s
+    FAIL  E-50 2560×1300 with the 3D view next to the editor: the cell is wide enough for a column; the window made 1536×700: the views move below, fitted again, on the same 3D canvas  — {"wide":["1064x1108","column"],"narrow":["552x508","strip"]}
+finished 2026-12-02 15:00:04
+TOTAL: 768 passed, 1 failed (13 scripts, one at a time)

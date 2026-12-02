@@ -1603,3 +1603,57 @@ size"라고 말한다(규칙 6). 물체 하나, 그리기 호출 한 번. 차가
 박스의 사유와 메모(그때는 고정)가 굴러가는 부분을 0px로 만들었다. 이번부터의 규칙: 늘 닿아야 하는 것만 고정한다. 가끔 필요한 것은
 굴러가는 부분의 맨 앞에 두고, 그것이 나타나면 패널을 맨 위로 되돌린다.
 -->
+
+## Side / Front View Terms (F11 — dragging a box's height)
+
+> Added with the F11 design doc (2026-12-02), before the feature was built; brought in line with
+> what was built the same day (`post-mvp-checklist.md` → F11).
+
+**Side view / front view (옆에서 본 화면 / 앞에서 본 화면)** *(F11)*
+Two more drawings of the ONE box being edited, next to the top view — like the elevations next to
+a floor plan. The side view looks at the box from its right-hand side: across is the box's length,
+up is its height. The front view faces the front of the box: across is its width, up is its height.
+A top view cannot show height; these two can, so the height and how high the box sits are dragged
+here. Showing all three (top, side, front) is a common layout in 3D box labelling tools.
+
+**Box axes (박스의 축)** *(F11)*
+The box's OWN directions: front–back (along its length), left–right (along its width), up–down.
+A box that stands at an angle has axes that are not the screen's. The side and front views are
+drawn along the box's axes, so the box is always an upright rectangle in them; the top view is
+drawn along the car's (front of the car up). "Front", "Length" and "Width" always mean the box's.
+
+**Slab (조각)** *(F11)*
+Which LiDAR points a side or front view draws: only those within the box's thickness (plus a
+small margin) in the direction the view looks along — one slice of bread, seen from its cut face.
+Without it the parked car next door and the wall behind would be drawn on top of the box.
+
+**Top handle / bottom handle (윗변 손잡이 / 아랫변 손잡이)** *(F11)*
+The two squares of a side / front view. Dragging the top one changes the height and leaves the
+bottom of the box where it is; dragging the bottom one moves the bottom and leaves the top where
+it is (so both "Height" and "Up/down" change). Dragging the box itself moves it up or down whole.
+The whole edge is the handle, not only its square; on a box under 18 px high on screen only the
+box is offered and the view says "Zoom in for the edges".
+
+<!-- KO (move to a localized file)
+## 옆 / 앞 화면 용어 (F11 — 박스의 높이를 끌어서 고치기)
+
+> F11 설계 문서와 함께 적었다(2026-12-02, 만들기 전). 실제로 만든 것은 기능이 끝나면
+> `post-mvp-checklist.md`의 F11 항목에 있다.
+
+**옆에서 본 화면 / 앞에서 본 화면 (side view / front view)** — 고치는 박스 하나를 그린 그림 둘. 위에서 본 화면 옆에 놓인다.
+집의 평면도 옆에 놓는 옆모습 그림(입면도)과 같다. 옆 화면은 박스의 오른쪽 옆구리에서 본 것으로 가로가 길이, 세로가 높이다.
+앞 화면은 박스의 앞을 마주 본 것으로 가로가 폭, 세로가 높이다. 위에서 보면 높이가 보이지 않지만 이 둘에서는 보이므로, 높이와
+위아래 자리는 여기서 끌어서 고친다. 셋(위, 옆, 앞)을 함께 놓는 것은 3D 박스 라벨링 도구에서 흔한 배치다.
+
+**박스의 축 (box axes)** — 박스 자신의 방향: 앞-뒤(길이 방향), 왼쪽-오른쪽(폭 방향), 위-아래. 비스듬히 선 박스의 축은 화면의
+가로세로와 다르다. 옆 / 앞 화면은 박스의 축을 따라 그리므로 박스가 언제나 반듯한 직사각형이다. 위에서 본 화면은 우리 차의 축
+(차의 앞이 위)을 따른다. "앞(front)", "Length", "Width"는 언제나 박스의 것이다.
+
+**조각 (slab)** — 옆 / 앞 화면이 그리는 점의 범위. 화면이 바라보는 방향으로 박스의 두께(와 조금의 여유) 안에 든 점만 그린다.
+식빵 한 장을 잘라 단면을 보는 것과 같다. 자르지 않으면 옆에 주차된 차와 뒤의 벽이 박스 위에 겹쳐 그려진다.
+
+**윗변 손잡이 / 아랫변 손잡이 (top handle / bottom handle)** — 옆 / 앞 화면의 작은 네모 둘. 윗변의 것을 끌면 높이가 바뀌고
+박스의 바닥은 그 자리에 있다. 아랫변의 것을 끌면 바닥이 움직이고 윗면은 그 자리에 있다(그래서 "Height"와 "Up/down"이 함께
+바뀐다). 박스 안쪽을 잡고 끌면 박스가 통째로 위아래로 움직인다. 네모만이 아니라 변 전체가 잡힌다. 화면에서 박스가 18px보다 낮으면
+박스만 잡히고 화면이 "Zoom in for the edges"라고 적는다.
+-->

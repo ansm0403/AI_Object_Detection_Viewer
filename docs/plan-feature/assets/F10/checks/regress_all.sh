@@ -37,6 +37,7 @@ hide-coco/checks/hide.js
 F9/checks/b.js F9/checks/c.js F9/checks/d.js
 F10/checks/step0.js F10/checks/a.js F10/checks/b.js F10/checks/c.js
 fix-usage-3/checks/a.js fix-usage-3/checks/b.js fix-usage-3/checks/c.js
+F11/checks/a.js F11/checks/b.js F11/checks/edge.js
 "
 TOTAL_PASS=0; TOTAL_FAIL=0; COUNT=0; UNFINISHED=0
 for s in $SCRIPTS; do

@@ -36,7 +36,7 @@ import { Timeline, type TimelineBadge } from '@/components/timeline';
 import { AnalyticsPanel } from '@/components/analytics';
 import { PANEL_CLASS, WorkspaceShell } from '@/components/workspace';
 import {
-  BevEditor,
+  EditViews,
   EDIT_BLOCK_MESSAGES,
   EditBar,
   EditPanel,
@@ -2990,7 +2990,8 @@ export default function Index() {
       listEmpty={editing}
       overlay={
         editing && editor.projector ? (
-          <BevEditor
+          // (F11) The top view with the side and the front view of the box next to it.
+          <EditViews
             frame={currentFrame}
             points={framePointList}
             pointsStatus={framePoints.status}
@@ -3007,6 +3008,9 @@ export default function Index() {
             onDrag={editor.dragTo}
             onDragEnd={editor.endDrag}
             onDragCancel={editor.cancelDrag}
+            onElevationDragStart={editor.beginElevationDrag}
+            onElevationDrag={editor.dragElevationTo}
+            onElevationDragEnd={editor.endElevationDrag}
           />
         ) : reportOn && scenesEvaluation && reportTables ? (
           <EvaluationReport
