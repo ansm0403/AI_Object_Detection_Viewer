@@ -3613,6 +3613,102 @@ New checks: **146 / 146** on the last build (`a.js` 99, `b.js` 27, `edge.js` 20)
   반려 개수(묶음 3)가 낡았다.
 -->
 
+## F12 — The language button: sentences in English or Korean ✅ Done (2026-12-03 – 04; steps A–D, full regression)
+
+**Goal.** Sentences on screen (tooltips, hints, explanations, warnings, dialogs) can be read in Korean. Names stay
+English: buttons, headings, terms, class names, short counts.
+
+**Design:** `docs/plan-feature/F12_korean_sentences.md` (approved 2026-12-03: "처음부터 한글로 열린다면 C가 좋다 … C로
+가자", "라이브러리 없이 코드에 영어와 한글을 나란히 적자", "말투 좋다"). **Structure:** `architecture.md` → "The language of
+the sentences (F12)". **Edge cases:** `docs/edgecases/Edge_F#12.md`. **Screens, the sentence list and checks:**
+`docs/plan-feature/assets/F12/` (`compare.html`: 7 mock-ups and 29 built screens; `sentences.html`: 612 sentences as they
+appear on screen). Branch `feat/ko-sentences`, from `main` `6dab3fa`.
+
+### Scope (as built)
+
+- **The first language:** the stored choice → the browser's language (`ko…` → Korean) → English. A `English` / `한국어`
+  button in the timeline's scene row switches without a reload and is remembered (`localStorage`
+  `ai-detection-viewer.lang`). A browser that refuses storage still switches, for that visit.
+- **Every nuScenes screen:** Explore, Review, Evaluate, the box editor, practice, the sample check, the report, the 3D
+  result upload, dialogs and error screens. Both versions are written next to each other in the code (`t(en, ko)`); the
+  `lib/` wording functions take `lang` as their last argument, default `'en'`.
+- **Not translated, on purpose:** names (above); exported files (JSON, CSV — byte-identical in both languages apart from
+  the export time); console messages; `data-part` and most `aria-label`s; the nuScenes scene descriptions (dataset text);
+  the hidden COCO screen; the usage page and the README. The kept names are listed with reasons in `checks/b.js` /
+  `c.js` (`KEPT`).
+- **Korean style:** short polite form; the conclusion first, one idea per sentence, common words ("모델 예측", "비교",
+  "채점 대상 라벨", "개" after a count); the glossary words 찾음 / 놓침 / 헛짚음 / 채점 제외. **Every number and every
+  caveat is kept** (Rule #6, "sample", "range", "not the model's performance"); `lib/i18n/korean-*.test.ts` pin the
+  important ones.
+
+### Done when — and what was measured (production build, :3100)
+
+1. `ko-KR` and `ko` browsers open in Korean, `en-US` and `ja-JP` in English; a stored choice wins — `checks/a.js`.
+2. Switch without reload, the choice survives a reload, storage refused does not stop the app — `a.js`.
+3. Switching keeps the selected box, frame, filters, verdicts and the 3D canvas, in every mode — `edge.js`.
+4. English unchanged apart from the button: the full regression with `--lang=en-US` (below).
+5. Korean at 1024, 1280 and 1536 px: no text newly cut or overflowing, by walking the same path in both languages and
+   comparing — `b.js`, `c.js`.
+6. English left on a Korean screen is listed by the scripts; only the kept names and the scene descriptions remain
+   (`english_left*.txt`).
+7. Exports are the same in both languages — `b.js`. The report shows the same 165 numbers in both — `edge.js` D-03.
+8. Unit tests **1,737 passed** (1,715 + 22: `lib/i18n/language`, `korean-wording`, `korean-evaluation`), `tsc` 0 errors,
+   lint 0 errors (the usual 19 warnings).
+9. The user read the sentences on `sentences.html` and passed them (2026-12-04: "지금 보여준 목록은 통과").
+
+Final build: `a` 26 / 26, `b` 42 / 42, `c` 85 / 85, `edge` 16 / 16.
+
+### Decisions made while building (differences from the plan, and why)
+
+- **The button is not drawn while a scene loads** (Edge_F#12 Case 1): it widened the timeline's controls by 34 px.
+- **`html:lang(ko) body { word-break: keep-all }`** (Case 2): Korean broke inside words.
+- **The result-file Worker gets the language in its request** (`ReadRequest.lang`, Case 4).
+- **An English sentence was wrong and was fixed:** the import dialog called records "boxes" (Case 5).
+- **The Korean was rewritten after the user read the first list** (Case 6): "말투의 문제가 아니라 이해와 표현의 문제다".
+  The list itself had shown code; it now shows each sentence with sample values.
+- `edge.js` D-03 compares the numbers without `%`: the Korean report writes "31.4%p" where the English writes "31.4".
+
+### The full regression (2026-12-04)
+
+- Run on a build made **before** the Korean rewrite; only Korean changed afterwards, so the English results stand. **Stopped
+  by hand at 02:05** with 44 of the 47 scripts done (2,175 passed, 5 failed): the last three were F12's own, which had to
+  run on the final build anyway.
+- F8 `f.js`: one item pressed A 0.3 s after selecting a box; the app ignores a verdict within 0.4 s. The wait was raised to
+  0.6 s like the other scripts' → 53 / 53.
+- The other four failures fail **without F12** too — the same scripts were run against a build of `6dab3fa`: F10 `a` A-11
+  and `b` B-01 (no drawing gap of 100 ms or more while a file is read) failed there too; F8 `h` (the panel must still be
+  empty 0.1 s after typing, the preview comes after 0.2 s) failed there in 2 of 4 runs; F10 `c` C-62 failed in the
+  regression of 2026-12-02 as well. Every script ran about twice as long as on 2026-12-02. Counted as this machine, not F12.
+- Summary: `docs/plan-feature/assets/F12/2026-12-04_result/regression_summary.txt`.
+
+### Known limits
+
+- The server renders English and the language is set after mount: a Korean visitor may see an English flash. The first
+  screen is the loading skeleton with almost no text; not measured.
+- A `lib/` wording function called without `lang` stays English silently; only the scripts' "English left" lists catch it.
+- A refused result file keeps the language it was refused in until it is dismissed.
+- Not checked: the user's own browser, a real GPU, a touch device, the Vercel deployment, tooltips as they look on hover
+  (read in the list instead).
+
+### Not done
+
+- The usage page (`docs/learning/usage/`) is English-screen and was not touched. Next: the small public usage guide
+  (HANDOFF section 1).
+
+<!-- KO (move to a localized file)
+## F12 — 한/영 전환 버튼: 문장을 영어 또는 한글로 ✅ 완료 (2026-12-03 ~ 04. 단계 A ~ D, 전체 회귀)
+- **목표:** 화면의 문장(툴팁, 안내, 설명, 경고, 창의 글)을 한글로도 읽는다. 이름(버튼, 칸 이름, 용어, 클래스 이름, 짧은 개수)은 영어 그대로.
+- **설계:** `docs/plan-feature/F12_korean_sentences.md`(2026-12-03 승인: 자리 C, 라이브러리 없이 나란히, 짧은 존댓말). 구조는 `architecture.md`의 "The language of the sentences (F12)", 경계 사례는 `Edge_F#12.md`, 화면 · 문장 목록 · 확인은 `assets/F12/`(`compare.html` 시안 7장과 만든 화면 29장, `sentences.html` 문장 612개). 브랜치 `feat/ko-sentences`(`main` `6dab3fa`에서).
+- **만든 것:** 첫 언어는 저장된 선택 → 브라우저 언어 → 영어. 타임라인 장면 줄의 `English` / `한국어` 버튼으로 새로 고침 없이 바꾸고 기억한다(저장이 막혀도 그 방문 동안은 바뀐다). nuScenes 화면 전부. `t(영어, 한글)`로 나란히, `lib/`의 문구 함수는 마지막 인자 `lang`(기본 `'en'`).
+- **일부러 번역하지 않은 것:** 이름, 내보내는 파일(두 언어에서 내보낸 시각 말고는 같다), 콘솔, `data-part`와 대부분의 `aria-label`, nuScenes 장면 설명(데이터), 숨긴 COCO 화면, 사용법 페이지와 README. 남긴 이름은 `checks/b.js` · `c.js`의 `KEPT`에 이유와 함께.
+- **한글의 기준:** 짧은 존댓말, 결론 먼저, 한 문장에 한 가지, 흔한 말. 숫자와 주의 문구는 모두 남긴다(규칙 #6). `lib/i18n/korean-*.test.ts`가 고정한다.
+- **완료 기준(배포용 빌드):** 첫 언어(`ko-KR`, `ko`는 한글, `en-US`, `ja-JP`는 영어, 저장된 선택 우선) / 새로 고침 없이 바뀌고 기억, 저장이 막혀도 동작 / 바꿔도 선택 · 프레임 · 필터 · 판정 · 3D 캔버스 그대로 / 영어는 버튼 말고 같다(전체 회귀) / 세 폭에서 한글이 새로 잘리지 않음 / 남은 영어는 남긴 이름과 장면 설명뿐 / 내보내기가 두 언어에서 같고 보고서의 숫자 165개가 같다 / 테스트 1,737개(새 22개), 타입 오류 0, 린트 오류 0 / 사용자가 문장 목록을 읽고 통과("지금 보여준 목록은 통과"). 마지막 빌드: `a` 26, `b` 42, `c` 85, `edge` 16 모두 통과.
+- **만들면서 정한 것:** 장면을 불러오는 동안 버튼을 그리지 않는다 / 한글 `keep-all` / Worker에 언어를 넘긴다 / 영어 문장 하나를 고쳤다(`boxes` → `records`) / 사용자가 처음 목록을 읽고 한글을 다시 썼다("이해와 표현의 문제") / `edge.js` D-03은 `%`를 빼고 비교한다(한글은 "31.4%p").
+- **전체 회귀(2026-12-04):** 한글을 다시 쓰기 전의 빌드로 돌렸다(그 뒤 바뀐 것은 한글뿐). 02:05에 내가 멈췄다: 47개 중 44개, 2,175 통과 / 5 실패. 남은 셋은 F12의 것이라 마지막 빌드에서 돌렸다. F8 `f`는 A를 0.3초 뒤에 눌렀다(앱은 0.4초 안의 판정을 무시한다) → 0.6초로 고쳐 53 / 53. 나머지 넷은 F12 없이도 실패한다: `6dab3fa` 빌드로 같은 스크립트를 돌려 F10 A-11, B-01이 거기서도 실패했고, F8 `h`(입력 0.1초 뒤에는 아직 비어 있어야 한다. 미리 보기는 0.2초 뒤)는 거기서 네 번 중 두 번 실패했다. F10 C-62는 2026-12-02 회귀에서도 실패했다. 모든 스크립트가 2026-12-02보다 두 배쯤 오래 걸렸다. 이 컴퓨터 탓으로 본다. 요약: `assets/F12/2026-12-04_result/regression_summary.txt`.
+- **알려진 한계:** 서버는 영어로 그리고 화면이 붙은 뒤에 언어를 정한다(영어가 잠깐 보이는지는 재지 않았다) / `lang`을 넘기는 것을 잊으면 조용히 영어 / 거절된 결과 파일의 문장은 닫을 때까지 그때의 언어 / 사용자의 브라우저, 실제 GPU, 터치, Vercel, 툴팁이 뜨는 모습은 확인하지 않았다.
+- **하지 않은 것:** 사용법 페이지(영어 화면, 건드리지 않음). 다음은 사용법의 작은 공개판.
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

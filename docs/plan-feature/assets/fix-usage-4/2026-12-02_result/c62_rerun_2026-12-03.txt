@@ -1,0 +1,13 @@
+F10 c.js, rerun 2026-12-03 10:21-10:31 KST, production build of 33aab07 on :3100 (583 s): 84 passed, 0 failed
+NOTE  megvii_val.json: ms until the dialog asks / longest gap between two frames while it was read  — [20638,233]
+NOTE  a 1.07 GB file (five copies of megvii_val.json, the real frames in the middle copy): ms until the dialog asks / longest frame gap  — [12739,67]
+PASS  C-62 a 1.07 GB file is read: 30,095 frames in the file, 162 used, 29,933 skipped, 13,279 boxes — and the page kept drawing (no gap of 100 ms or more)  — five_copies.json · 1.1 GB · read in 11.8 s · gap 67 ms
+
+megvii_val.json (225 MB) read alternately, headless Chromium 1536x700, ms. local = 33aab07, live = 58aaf5d (main)
+10:31:59 local | read in 5.1 s | three longest gaps while reading 43 31 29
+10:32:27 live  | read in 5.9 s | 42 32 27
+10:32:48 live  | read in 5.7 s | 35 28 28
+10:33:09 local | read in 5.7 s | 45 34 29
+10:33:29 local | read in 5.4 s | 42 28 27
+10:33:50 live  | read in 5.7 s | 36 35 32
+Longest idle gap before each upload: 18-20 ms. RAM free 2.7 GB of 16, C: 3.1 GB free. Cause of the slow machine not known.

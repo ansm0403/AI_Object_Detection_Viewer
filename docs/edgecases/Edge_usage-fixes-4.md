@@ -131,6 +131,12 @@ are off. "Revert to label" makes a box left again (A-19).
   4.3 s → 60–66 s), with 2 GB of 16 GB RAM free (the user's own browser held about 5 GB); the
   reading code is not in this session's diff. Counted as the machine, but not checked against a
   build of `main` on the same machine — rerun C-62 on a quiet machine before trusting either way.
+  **Rerun 2026-12-03 10:21 (`33aab07`, production build): F10 `c.js` 84 / 84, C-62 passed (1.07 GB in 11.8 s, longest gap
+  67 ms).** The machine was still slow (in that run the 225 MB file took 18.9 s, gap 233 ms, a NOTE and not a check), so
+  the same 225 MB file was read alternately on this build and on Live (`58aaf5d` = `main`), three times each: 5.1 / 5.7 /
+  5.4 s against 5.9 / 5.7 / 5.7 s, longest gap 42–45 ms against 35–42 ms. No difference large enough to blame the branch;
+  both are slower than the recorded 1.0 s. Why the machine is slow is not known (2.7 GB of RAM free, paging, C: nearly full).
+  Record: `assets/fix-usage-4/2026-12-02_result/c62_rerun_2026-12-03.txt`.
 
 - C-23 "after V the marked view is exactly the one under the pointer" ran with the pointer over the
   TOP view, so the case "the hovered side view is removed by V" was covered only by the code path
@@ -188,7 +194,7 @@ are off. "Revert to label" makes a box left again (A-19).
 - 24 · 28번 뒤에 옛 스크립트 다섯이 낡았다(회귀 실패 12개 가운데 11개): `· 1 left`가 없는 맨 위 줄, `(N not edited yet)`가 없는 툴팁, 편집 뒤 다시 숨는 답, 고친 차로 돌아오는 F8 걸음(`f.js`는 화면에 없는 줄을 기다리다 시간 초과). 기대값만 고쳤다(목록: `assets/fix-usage-4/README.md`). 걸음이 무엇을 지나는지 바꾸면 편집 뒤에 걷는 스크립트가 깨진다.
 
 ## 확인하지 못한 것
-- **F10 C-62(1.07GB 파일을 읽는 동안 100ms 넘게 멈추지 않음)가 두 번 실패(133ms, 150ms).** 그날 밤 파일 읽기가 모두 약 13배 느렸다(225MB 1.0초 → 13~14초, 1.07GB 4.3초 → 60~66초, 남은 메모리 2GB / 16GB, 사용자의 브라우저가 약 5GB). 읽는 코드는 이번 변경에 없다. 컴퓨터 탓으로 보았지만 같은 컴퓨터에서 `main`의 빌드와 견주지는 않았다. 조용한 컴퓨터에서 C-62를 다시 돌려 볼 것.
+- **F10 C-62(1.07GB 파일을 읽는 동안 100ms 넘게 멈추지 않음)가 두 번 실패(133ms, 150ms).** 그날 밤 파일 읽기가 모두 약 13배 느렸다(225MB 1.0초 → 13~14초, 1.07GB 4.3초 → 60~66초, 남은 메모리 2GB / 16GB, 사용자의 브라우저가 약 5GB). 읽는 코드는 이번 변경에 없다. 컴퓨터 탓으로 보았지만 같은 컴퓨터에서 `main`의 빌드와 견주지는 않았다. **2026-12-03 10:21에 다시 돌림(`33aab07`): `c.js` 84 / 84, C-62 통과(1.07GB 11.8초, 가장 긴 간격 67ms).** 컴퓨터는 여전히 느렸다(같은 실행의 225MB가 18.9초, 간격 233ms. 확인 항목이 아니라 메모). 그래서 225MB 파일을 이 빌드와 Live(`58aaf5d` = `main`)에서 번갈아 세 번씩 쟀다: 5.1 / 5.7 / 5.4초 대 5.9 / 5.7 / 5.7초, 가장 긴 간격 42 ~ 45ms 대 35 ~ 42ms. 브랜치 탓이라고 볼 차이가 없다. 둘 다 기록(1.0초)보다 느리고, 컴퓨터가 왜 느린지는 모른다.
 - C-23은 포인터가 위에서 본 화면 위에 있는 채로 돌았다. "포인터가 올라간 옆 화면이 `V`로 지워지는 경우"는 코드(Case 4)로만 막혀 있다.
 - 사용자의 브라우저, 실제 GPU, 터치, 툴팁이 뜨는 모습.
 

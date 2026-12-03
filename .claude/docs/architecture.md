@@ -3106,6 +3106,51 @@ sample check. No 3D object was added (the 3D view's draw calls are unchanged).
 - "아무 일도 없었다"를 보는 확인에는 "여기서 일이 일어날 수 있다"를 보는 짝을 둔다.
 -->
 
+## The language of the sentences (F12, 2026-12-03 – 04) — current
+
+Sentences on screen (tooltips, hints, explanations, warnings, dialogs) exist in English and Korean.
+**Names stay English in both**: buttons, headings, terms, class names, short counts — so a sentence can
+name a button by the text that is on it.
+
+| Part | What it does |
+|---|---|
+| `lib/i18n/language.ts` | `Lang = 'en' \| 'ko'`, `tr(lang, english, korean)`, `chooseLang(stored, browser)` (stored choice → browser language → English), reading / writing the choice (`localStorage` key `ai-detection-viewer.lang`). Pure |
+| `store/language-store.ts` | `lang`, `setLang`, `loadLang`. Its own small store: switching touches neither the selection, nor the filters, nor any record |
+| `components/language/` | `useTr()` (`t(english, korean)`), `useLang()`, `useLanguageSetup()` (loads after mount, sets `<html lang>`), `LanguageButton` |
+
+Rules for new text:
+
+- **Both versions are written where the sentence is used**: `t('Select a box to review', '검수할 박스를 고르세요')`.
+  No translation library, no key file.
+- **A wording function in `lib/` takes `lang` as its LAST argument, default `'en'`.** Existing unit tests pin the
+  English and did not change. The price: forgetting to pass `lang` is silent — the text stays English. The checks
+  `assets/F12/checks/b.js` / `c.js` list the English left on a Korean screen.
+- **A hook that builds text must list `t` or `lang` in its dependencies**, or the old language stays until
+  something else changes.
+- **Never in two languages:** exported files (JSON, CSV), console messages, `data-part` and most `aria-label`s.
+- **Korean keeps every number and every caveat** (Rule #6): `lib/i18n/korean-*.test.ts` pins the important ones.
+  Style: the conclusion first, one idea per sentence, common words.
+- The Worker that reads an uploaded result file gets the language in its request (`ReadRequest.lang`).
+
+The server renders English; the browser's first render does too, and the language is set after mount (the same
+pattern as the review store). The button sits in the timeline's scene row: the top bar has no room (it wraps at
+1024 and 1400 px in its widest state) and the timeline is in the same place in every mode. It is not drawn while a
+scene is loading (Edge_F#12 Case 1).
+
+<!-- KO (move to a localized file)
+## 문장의 언어 (F12, 2026-12-03 ~ 04) — 현재
+
+화면의 문장(툴팁, 안내, 설명, 경고, 창의 글)은 영어와 한글 두 가지다. **이름은 두 언어 모두 영어다**: 버튼, 칸 이름, 용어, 클래스 이름, 짧은 개수.
+
+- `lib/i18n/language.ts`: `tr(lang, 영어, 한글)`, 언어 고르기(저장된 선택 → 브라우저 언어 → 영어), `localStorage` 키 `ai-detection-viewer.lang`. 순수 함수다.
+- `store/language-store.ts`: 언어만 든 작은 store. 바꿔도 선택, 필터, 기록을 건드리지 않는다.
+- `components/language/`: `useTr()`, `useLang()`, `useLanguageSetup()`, `LanguageButton`.
+
+새 글을 쓸 때: ① 두 언어를 쓰는 자리에 나란히 적는다 ② `lib/`의 문구 함수는 마지막 인자로 `lang`(기본 `'en'`)을 받는다. 넘기는 것을 잊어도 오류가 나지 않고 영어가 나온다 → `b.js`, `c.js`가 남은 영어를 뽑는다 ③ 글을 만드는 hook은 의존성에 `t`나 `lang`을 넣는다 ④ 내보내는 파일, 콘솔, `data-part`, 대부분의 `aria-label`은 언어와 무관하다 ⑤ 한글에서도 숫자와 주의 문구를 빼지 않는다(규칙 #6, `lib/i18n/korean-*.test.ts`). 결론 먼저, 한 문장에 한 가지, 흔한 말 ⑥ 결과 파일을 읽는 Worker에는 언어를 요청에 넣어 보낸다.
+
+서버와 브라우저의 첫 화면은 영어이고, 화면이 붙은 뒤에 언어를 정한다. 버튼은 타임라인의 장면 줄에 있다(맨 위 줄은 가장 긴 상태에서 1024px와 1400px에서 꺾인다). 장면을 불러오는 동안에는 그리지 않는다.
+-->
+
 ## Separation of Concerns
 
 | Layer            | Responsibility                         | Must NOT do                       |

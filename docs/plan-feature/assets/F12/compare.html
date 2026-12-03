@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>F12 한/영 전환 버튼 — 만들기 전의 시안</title>
+<style>
+  body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+  .top { padding: 14px 20px 10px; position: sticky; top: 0; background: #0b0b0d; border-bottom: 1px solid #27272a; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .hint { color: #a1a1aa; font-size: 12px; max-width: 1500px; }
+  #buttons { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  button { background: #18181b; color: #a1a1aa; border: 1px dashed #3f3f46; border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0c4a6e; color: #e0f2fe; border-color: #38bdf8; }
+  button.done { border-style: solid; border-color: #047857; color: #a7f3d0; }
+  #say { margin-top: 8px; min-height: 44px; max-width: 1500px; font-size: 13px; }
+  .stage { padding: 16px 20px 40px; overflow-x: auto; }
+  .stage img { display: block; cursor: pointer; border: 1px solid #27272a; max-width: none; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>F12 한/영 전환 버튼 — 만들기 전의 시안 (2026-12-03 KST)</h1>
+  <div class="hint">실제 앱 위에 버튼과 한글 문장을 끼워 넣은 그림이다(소스는 바뀌지 않았다). 실제 크기. ★ = 추천. 그림을 누르거나 ← → 로 넘긴다. 하늘색 버튼이 새 버튼이다. 한글로 바꾼 문장은 시안에서 세 군데뿐이다.</div>
+  <div class="hint">초록 실선 버튼 = 만든 뒤의 실제 화면(단계 A). 문장 전체는 <a style="color:#7dd3fc" href="sentences.html">문장 목록</a>에서 읽는다.</div>
+  <div id="buttons"></div>
+  <div id="say"></div>
+</div>
+<div class="stage"><img id="img" alt=""></div>
+<script>
+  const D = '2026-12-03_mockup/';
+  const S = [
+    ['C · 영어 ★', 'mock_1536_C_en.jpg', '자리 C: 타임라인의 장면 줄(왼쪽 아래). 빈칸에 들어가서 아무것도 밀지 않는다.'],
+    ['C · 한글 ★', 'mock_1536_C_ko.jpg', '같은 자리, 한글일 때. 버튼과 칸 이름은 영어 그대로이고 문장 셋이 한글이다: 오른쪽 패널의 안내 둘, 3D 화면 왼쪽 아래의 우리 차 설명.'],
+    ['A · 영어', 'mock_1536_A_en.jpg', '자리 A: 맨 위 줄 오른쪽 끝. 가장 찾기 쉽지만 다음의 최악의 경우에 줄이 깨진다.'],
+    ['A · 한글', 'mock_1536_A_ko.jpg', '자리 A, 한글일 때.'],
+    ['B · 영어', 'mock_1536_B_en.jpg', '자리 B: 필터 줄 오른쪽 끝. 편집 화면과 표본 검수에서는 이 줄이 다른 줄로 바뀐다.'],
+    ['A · 1280px 최악', 'mock_1280_worst_A.jpg', '1280px, 검수 2,424개 · 저장 안 됨. 이 폭에서는 한 줄이지만, 잰 값으로는 1024px와 1400px에서 줄이 깨졌다(2026-12-03_mockup/mock.txt).'],
+    ['C · 1280px 최악 ★', 'mock_1280_worst_C.jpg', '같은 상태에서 자리 C. 맨 위 줄은 전과 같다.'],
+    ['결과 A · 반려 한글', '../2026-12-03_stepA/a_1536_ko_rejected.jpg', '만든 뒤의 실제 앱(배포용 빌드). 한국어 브라우저로 열고 박스를 반려한 화면. 버튼과 칸 이름은 영어, 안내와 설명은 한글이다.', 'done'],
+    ['결과 A · 반려 영어', '../2026-12-03_stepA/a_1536_en_rejected.jpg', '같은 화면에서 전환 버튼을 한 번 누른 뒤. 프레임, 고른 박스, 판정은 그대로다.', 'done'],
+    ['결과 A · 장면 목록', '../2026-12-03_stepA/a_1536_ko_scenes.jpg', '장면 목록. 장면 설명은 nuScenes 데이터의 글이라 영어 그대로다.', 'done'],
+    ['결과 A · 1024px', '../2026-12-03_stepA/a_1024_ko_review.jpg', '가장 좁은 폭.', 'done'],
+    ['결과 A · 편집 1024px', '../2026-12-03_stepA/a_1024_ko_editor.jpg', '편집 화면에서도 버튼이 제자리에 있다. 편집 화면의 문장은 단계 B라 아직 영어다.', 'done'],
+    ['결과 A · 연습 1024px', '../2026-12-03_stepA/a_1024_ko_practice.jpg', '연습 모드. PRACTICE SCORE 칸의 문장은 단계 B라 아직 영어다.', 'done'],
+    ['결과 B · 편집', '../2026-12-03_stepB/b_1536_editor_edited.jpg', '편집 화면(단계 B). 높이를 고친 뒤. 칸 이름과 버튼은 영어, 설명과 안내는 한글이다.', 'done'],
+    ['결과 B · 편집 · 키', '../2026-12-03_stepB/b_1536_editor_front_keys.jpg', '포인터가 앞에서 본 화면 위에 있을 때의 화살표 키 안내.', 'done'],
+    ['결과 B · 편집 · 나란히', '../2026-12-03_stepB/b_1536_editor_split.jpg', '3D 화면을 옆에 놓은 편집 화면.', 'done'],
+    ['결과 B · 편집 · 나란히 1024px', '../2026-12-03_stepB/b_1024_editor_split.jpg', '가장 좁은 폭의 나란히 보기.', 'done'],
+    ['결과 B · 연습 · 답 보기', '../2026-12-03_stepB/b_1536_practice_revealed.jpg', '연습 점수 칸.', 'done'],
+    ['결과 B · 연습 · 편집 1024px', '../2026-12-03_stepB/b_1024_practice_editor_closeness.jpg', '답을 본 뒤의 편집 화면: 진짜 라벨까지의 거리 한 줄.', 'done'],
+    ['결과 B · Export · 지우기', '../2026-12-03_stepB/b_1280_export_armed.jpg', '한 번 누른 뒤의 지우기 항목: 몇 개를, 어디까지, 무엇이 남는지.', 'done'],
+    ['결과 B · 불러오기 · 빈 브라우저', '../2026-12-03_stepB/b_1536_import_empty.jpg', '기록이 없는 브라우저에 불러올 때.', 'done'],
+    ['결과 B · 불러오기 · 선택', '../2026-12-03_stepB/b_1536_import_choices.jpg', '기록이 있는 브라우저: 더하기와 바꾸기.', 'done'],
+    ['결과 B · 불러오기 · 거절', '../2026-12-03_stepB/b_1536_import_refused.jpg', '읽을 수 없는 파일.', 'done'],
+    ['결과 C · Evaluate · 놓침', '../2026-12-04_stepC/c_1536_evaluate_missed.jpg', '놓친 라벨을 고른 화면. 왜 놓쳤는지 한 줄이 한글이다.', 'done'],
+    ['결과 C · Evaluate · 패널 아래', '../2026-12-04_stepC/c_1536_evaluate_panel_notes.jpg', '패널의 맨 아래: 숫자가 무엇을 뜻하고 무엇을 뜻하지 않는지.', 'done'],
+    ['결과 C · 보고서', '../2026-12-04_stepC/c_1536_report.jpg', '모든 장면의 보고서. 숫자 165개가 영어 화면과 똑같다(edge.js D-03).', 'done'],
+    ['결과 C · 보고서 1024px', '../2026-12-04_stepC/c_1024_report.jpg', '가장 좁은 폭의 보고서.', 'done'],
+    ['결과 C · 표본 검수', '../2026-12-04_stepC/c_1536_sample_judged.jpg', '한 개를 판정한 뒤의 표본 검수: 표본, 추정, 범위.', 'done'],
+    ['결과 C · 모델 메뉴', '../2026-12-04_stepC/c_1536_model_menu.jpg', '3D 결과 올리기의 입구.', 'done'],
+    ['결과 C · 올린 파일 확인', '../2026-12-04_stepC/c_1536_upload_confirm.jpg', '파일을 쓰기 전에 묻는 창.', 'done'],
+    ['결과 C · 올린 파일 거절', '../2026-12-04_stepC/c_1536_upload_refused.jpg', '쓸 수 없는 파일의 이유.', 'done'],
+    ['결과 C · 3D 결과', '../2026-12-04_stepC/c_1536_results3d_missed.jpg', '올린 3D 결과를 채점한 화면.', 'done'],
+    ['결과 C · 3D 결과 · 표', '../2026-12-04_stepC/c_1536_results3d_middle.jpg', '클래스별 AP와 장면별 값.', 'done'],
+    ['결과 C · Explore · 조건', '../2026-12-04_stepC/c_1280_explore_form.jpg', '조건을 더하는 창.', 'done'],
+    ['결과 C · Explore · 모델 조건', '../2026-12-04_stepC/c_1536_explore_model.jpg', '모델이 많이 놓친 프레임 찾기.', 'done'],
+    ['결과 C · Explore · 값 순서', '../2026-12-04_stepC/c_1536_explore_value_order.jpg', '값이 큰 순간부터.', 'done'],
+  ];
+  let at = 0;
+  const box = document.getElementById('buttons');
+  S.forEach(([label, , , kind], i) => { const b = document.createElement('button'); b.textContent = label; if (kind) b.className = kind; b.onclick = () => show(i); box.appendChild(b); });
+  function show(i) {
+    at = (i + S.length) % S.length;
+    document.getElementById('img').src = D + S[at][1];
+    document.getElementById('say').textContent = S[at][2];
+    [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === at)));
+  }
+  document.getElementById('img').onclick = () => show(at + 1);
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+  show(0);
+</script>
+</body>
+</html>
