@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/language';
 import { useEffect, useMemo } from 'react';
 import { countModelBoxes, isModelBoxId } from '@/lib/detection3d';
 import type { Frame } from '@/lib/types';
@@ -65,6 +66,7 @@ export function useModelBoxesOnScreen(input: {
 
   // The filters are applied here, at the selector level: the results in memory
   // always hold every box of the file.
+  const t = useTr();
   const badges = useMemo(() => {
     if (!results || !frames) return undefined;
     const out = new Map<string, ModelBoxBadge>();
@@ -74,7 +76,7 @@ export function useModelBoxesOnScreen(input: {
         out.set(item.id, {
           text: 'not in file',
           tone: 'muted',
-          title: 'The result file has no entry for this frame',
+          title: t('The result file has no entry for this frame', '결과 파일에 이 프레임이 없습니다'),
         });
         continue;
       }
@@ -83,11 +85,14 @@ export function useModelBoxesOnScreen(input: {
         text: `${shown} model box${shown === 1 ? '' : 'es'}`,
         value: shown,
         tone: 'muted',
-        title: `${shown} of the ${boxes.length} model boxes the file has for this frame pass the filters`,
+        title: t(
+          `${shown} of the ${boxes.length} model boxes the file has for this frame pass the filters`,
+          `필터를 통과한 모델 박스는 ${shown}개입니다(이 프레임 전체 ${boxes.length}개)`,
+        ),
       });
     }
     return out;
-  }, [results, frames, minScore, classes]);
+  }, [results, frames, minScore, classes, t]);
 
   return { frame: frameBoxes, selected, queue, badges };
 }

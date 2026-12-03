@@ -1,0 +1,89 @@
+full regression · production build on :3100 · started 2026-12-04 00:15:49 (clock of the shell)
+source: branch feat/ko-sentences, HEAD 6dab3fa, working tree: 122 changed files
+
+fix-usage-2/checks/a.js: 32 passed, 0 failed, exit 0, 122 s
+fix-usage-2/checks/b.js: 32 passed, 0 failed, exit 0, 69 s
+fix-usage-2/checks/c.js: 32 passed, 0 failed, exit 0, 72 s
+fix-usage-2/checks/d.js: 32 passed, 0 failed, exit 0, 132 s
+fix-usage-2/checks/e.js: 37 passed, 0 failed, exit 0, 191 s
+fix-usage-2/checks/f.js: 14 passed, 0 failed, exit 0, 153 s
+fix-usage/checks/a.js: 41 passed, 0 failed, exit 0, 114 s
+fix-usage/checks/b.js: 26 passed, 0 failed, exit 0, 79 s
+fix-usage/checks/c.js: 50 passed, 0 failed, exit 0, 92 s
+fix-usage/checks/d.js: 39 passed, 0 failed, exit 0, 79 s
+fix-usage/checks/e.js: 13 passed, 0 failed, exit 0, 53 s
+F8/checks/b.js: 142 passed, 0 failed, exit 0, 133 s
+F8/checks/c.js: 77 passed, 0 failed, exit 0, 159 s
+F8/checks/d.js: 85 passed, 0 failed, exit 0, 194 s
+F8/checks/e.js: 68 passed, 0 failed, exit 0, 141 s
+F8/checks/f.js: 52 passed, 1 failed, exit 0, 183 s
+    FAIL  F · the car approved instead: "Rejected – / 3" — the walk follows the verdicts as they are  — scene-0916 f9 527702 [Rejected 3 / 4]
+F8/checks/f2.js: 14 passed, 0 failed, exit 0, 69 s
+F8/checks/g.js: 73 passed, 0 failed, exit 0, 435 s
+F8/checks/h.js: 33 passed, 1 failed, exit 0, 74 s
+    FAIL  H · typing "5.50" into Length, no Enter: 0.1 s later nothing shows yet; 0.5 s later the panel says "length +1.23 m"  — length +1.23 m → length +1.23 m
+F7.5/checks/b.js: 154 passed, 0 failed, exit 0, 73 s
+F7.5/checks/c.js: 72 passed, 0 failed, exit 0, 45 s
+F7.5/checks/d.js: 51 passed, 0 failed, exit 0, 37 s
+F7.5/checks/edge.js: 48 passed, 0 failed, exit 0, 185 s
+F7.5/checks/reg.js: 30 passed, 0 failed, exit 0, 62 s
+F7.5/checks/perf.js: 5 passed, 0 failed, exit 0, 33 s
+hide-coco/checks/hide.js: 67 passed, 0 failed, exit 0, 139 s
+F9/checks/b.js: 50 passed, 0 failed, exit 0, 154 s
+F9/checks/c.js: 26 passed, 0 failed, exit 0, 96 s
+F9/checks/d.js: 39 passed, 0 failed, exit 0, 214 s
+F10/checks/step0.js: 12 passed, 0 failed, exit 0, 29 s
+F10/checks/a.js: 81 passed, 1 failed, exit 1, 229 s
+    FAIL  A-11 the page keeps drawing while the file is read: no gap between two frames of 100 ms or more  — 433 ms
+F10/checks/b.js: 53 passed, 1 failed, exit 1, 132 s
+    FAIL  B-01 the page keeps drawing while the file is read AND scored: no gap of 100 ms or more  — 233 ms
+F10/checks/c.js: 83 passed, 1 failed, exit 1, 647 s
+    FAIL  C-62 a 1.07 GB file is read: 30,095 frames in the file, 162 used, 29,933 skipped, 13,279 boxes — and the page kept drawing (no gap of 100 ms or more)  — five_copies.json · 1.1 GB · read in 79.4 s · gap 133 ms
+fix-usage-3/checks/a.js: 52 passed, 0 failed, exit 0, 163 s
+fix-usage-3/checks/b.js: 52 passed, 0 failed, exit 0, 204 s
+fix-usage-3/checks/c.js: 22 passed, 0 failed, exit 0, 113 s
+F11/checks/a.js: 99 passed, 0 failed, exit 0, 141 s
+F11/checks/b.js: 27 passed, 0 failed, exit 0, 104 s
+F11/checks/edge.js: 20 passed, 0 failed, exit 0, 133 s
+fix-usage-4/checks/a.js: 59 passed, 0 failed, exit 0, 418 s
+fix-usage-4/checks/b.js: 35 passed, 0 failed, exit 0, 212 s
+fix-usage-4/checks/c.js: 54 passed, 0 failed, exit 0, 121 s
+fix-usage-4/checks/d.js: 66 passed, 0 failed, exit 0, 184 s
+F12/checks/a.js: 26 passed, 0 failed, exit 0, 91 s
+
+STOPPED 2026-12-04 02:05 by hand while F12/checks/b.js ran: 44 of the 47 scripts finished, 2,175 passed, 5 failed.
+This build was made BEFORE the Korean sentences were rewritten (2026-12-04); the English screens are the same in
+both builds, so the 43 older scripts stand. F12 b / c / edge were left for the final build (below).
+
+final build (the rewritten Korean) on :3100, 2026-12-04 02:08-02:43, one at a time:
+F12/checks/a.js: 26 passed, 0 failed, exit 0, 103 s
+F12/checks/b.js: 42 passed, 0 failed, exit 0, 216 s
+F12/checks/c.js: 85 passed, 0 failed, exit 0, 367 s
+F12/checks/edge.js: 16 passed, 0 failed, exit 0, 104 s
+F8/checks/f.js: 53 passed, 0 failed, exit 0, 245 s
+F8/checks/h.js: 33 passed, 1 failed, exit 0, 76 s
+FAIL  H · typing "5.50" into Length, no Enter: 0.1 s later nothing shows yet; 0.5 s later the panel says "length +1.23 m"  — length +1.23 m → length +1.23 m
+F10/checks/a.js: 81 passed, 1 failed, exit 1, 230 s
+FAIL  A-11 the page keeps drawing while the file is read: no gap between two frames of 100 ms or more  — 300 ms
+F10/checks/b.js: 53 passed, 1 failed, exit 1, 132 s
+FAIL  B-01 the page keeps drawing while the file is read AND scored: no gap of 100 ms or more  — 433 ms
+F10/checks/c.js: 83 passed, 1 failed, exit 1, 666 s
+FAIL  C-62 a 1.07 GB file is read: 30,095 frames in the file, 162 used, 29,933 skipped, 13,279 boxes — and the page kept drawing (no gap of 100 ms or more)  — five_copies.json · 1.1 GB · read in 88.7 s · gap 150 ms
+  (F8 f.js: its wait before pressing A was raised from 0.3 s to 0.6 s first. The app ignores a verdict given
+   within 0.4 s of the box appearing; the other scripts had been moved to 0.6 s for that rule already.)
+
+the same scripts against a build of 6dab3fa (the commit this branch started from, no F12), 02:44-03:01:
+02:46 F8/checks/h.js: 34 passed, 0 failed, exit 0, 71 s
+02:50 F10/checks/a.js: 81 passed, 1 failed, exit 1, 250 s
+FAIL  A-11 the page keeps drawing while the file is read: no gap between two frames of 100 ms or more  — 417 ms
+02:53 F10/checks/b.js: 53 passed, 1 failed, exit 1, 145 s
+FAIL  B-01 the page keeps drawing while the file is read AND scored: no gap of 100 ms or more  — 233 ms
+03:01 F10/checks/c.js: 84 passed, 0 failed, exit 0, 483 s
+F8/checks/h.js again (1): 33 passed, 1 failed
+F8/checks/h.js again (2): 33 passed, 1 failed
+F8/checks/h.js again (3): 34 passed, 0 failed
+
+reading: the four failures left fail without F12 too (F10 A-11 and B-01 failed on 6dab3fa; F8 h failed there in
+2 of 4 runs; F10 C-62 failed twice in the regression of 2026-12-02, before F12, and passed on 6dab3fa this time). Every script
+ran about twice as long as on 2026-12-02 (F8 h 44 s -> 71-76 s, F10 a 108 s -> 230-250 s): this machine was slow
+that night. The F8 h item reads the panel 0.1 s after typing, against a preview that appears after 0.2 s.

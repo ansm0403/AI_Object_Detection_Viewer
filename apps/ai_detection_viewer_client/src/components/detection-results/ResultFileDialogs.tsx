@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { REJECTED_TITLE, type ResultDialogModel } from '@/lib/nuscenes/results';
+import { REJECTED_TITLE, REJECTED_TITLE_KO, type ResultDialogModel } from '@/lib/nuscenes/results';
+import { useTr } from '@/components/language';
 
 /** A file that was read and cannot be used: what the dialog shows of it. */
 export type RejectedFile = {
@@ -50,6 +51,7 @@ const SHIELD_MS = 400;
  * of the import dialog, Edge_usage-fixes Case 1).
  */
 export function ResultFileDialogs({ confirm, rejected, onUse, onCancel, onDismiss }: Props) {
+  const t = useTr();
   const [shield, setShield] = useState(false);
   useEffect(() => {
     if (!shield) return;
@@ -128,7 +130,7 @@ export function ResultFileDialogs({ confirm, rejected, onUse, onCancel, onDismis
 
   if (rejected) {
     return (
-      <Frame title={REJECTED_TITLE} onEscape={onDismiss} onBackdrop={() => { setShield(true); onDismiss(); }}>
+      <Frame title={t(REJECTED_TITLE, REJECTED_TITLE_KO)} onEscape={onDismiss} onBackdrop={() => { setShield(true); onDismiss(); }}>
         <FileLine name={rejected.fileName} facts={rejected.fileSize} />
         <p
           role="alert"
@@ -137,7 +139,7 @@ export function ResultFileDialogs({ confirm, rejected, onUse, onCancel, onDismis
           {rejected.message}
         </p>
         <p data-part="accepts" className="mt-3 text-[11px] leading-4 text-zinc-400">
-          <span className="font-semibold text-zinc-200">What this accepts.</span> {rejected.accepts}
+          <span className="font-semibold text-zinc-200">{t('What this accepts.', '받을 수 있는 파일:')}</span> {rejected.accepts}
         </p>
         <Buttons>
           <button

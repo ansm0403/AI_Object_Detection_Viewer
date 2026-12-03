@@ -11,6 +11,7 @@ import {
   type PathStatus,
 } from '@/lib/tracks';
 import type { Frame } from '@/lib/types';
+import { useLang } from '@/components/language';
 
 type Input = {
   /** The switch. Off → nothing is computed. */
@@ -54,6 +55,7 @@ export function useSelectedPath({
   /** Why there is no path although the switch is on; `null` when there is one, or the switch is off. */
   note: string | null;
 } {
+  const lang = useLang();
   // The frames with the frame on screen standing in for its stored version (same id).
   const shown = useMemo(() => {
     if (!enabled || !frames || !currentFrame) return null;
@@ -94,5 +96,5 @@ export function useSelectedPath({
     return pathOf(track, egoPose, currentIndex);
   }, [track, status, currentIndex, egoPose]);
 
-  return { status, path, note: enabled ? describeNoPath(status) : null };
+  return { status, path, note: enabled ? describeNoPath(status, lang) : null };
 }

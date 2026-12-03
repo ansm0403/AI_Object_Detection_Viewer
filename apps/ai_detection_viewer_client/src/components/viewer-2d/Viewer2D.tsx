@@ -8,6 +8,7 @@ import { classLabel } from '@/lib/ui/class-label';
 import type { ImageOverlay, ImageRect } from '@/lib/ui/image-overlay';
 import { frameHasConfidence } from '@/lib/selectors';
 import { PANEL_CLASS, ViewerLabel } from '@/components/workspace';
+import { useTr } from '@/components/language';
 
 type Viewer2DProps = {
   frame: Frame;
@@ -72,6 +73,7 @@ export function Viewer2D({
   outsideCameras,
   onShowCamera,
 }: Viewer2DProps) {
+  const t = useTr();
   const [imageError, setImageError] = useState(false);
   // (F6) Keyed on the photo, not only the frame: another camera of the same
   // frame is another file, and its failure / success is its own.
@@ -286,16 +288,16 @@ export function Viewer2D({
         // (F5) Sits above the legend pill when there is one.
         className={`absolute left-1/2 ${overlay && legend ? 'bottom-9' : 'bottom-2.5'} z-10 -translate-x-1/2 whitespace-nowrap pointer-events-none select-none rounded px-2.5 py-1 text-[11px] text-amber-200 bg-zinc-950/80 ring-1 ring-amber-500/45`}
       >
-        Selected box is outside {label ?? 'this camera'} ·{' '}
+        {t(`Selected box is outside ${label ?? 'this camera'} ·`, `고른 박스는 ${label ?? '이 카메라'} 사진 밖에 있습니다 ·`)}{' '}
         {outsideCameras && outsideCameras.length > 0 && onShowCamera ? (
           <>
-            seen by{' '}
+            {t('seen by ', '')}
             {outsideCameras.map((camera, index) => (
               <span key={camera.name}>
                 {index > 0 && ', '}
                 <button
                   type="button"
-                  title={`Show the ${camera.name} photo`}
+                  title={t(`Show the ${camera.name} photo`, `${camera.name} 사진을 봅니다`)}
                   aria-label={`Show ${camera.name}`}
                   onClick={(event) => {
                     // A click on the photo's background drops the selection
@@ -314,9 +316,10 @@ export function Viewer2D({
                 </button>
               </span>
             ))}
+            {t('', ' 사진에 보입니다')}
           </>
         ) : (
-          (outsideNote ?? 'check it in the 3D view')
+          (outsideNote ?? t('check it in the 3D view', '3D 화면에서 확인하세요'))
         )}
       </span>
     )}
@@ -491,6 +494,7 @@ function ZoomToggle({
   onToggle: () => void;
   shortcut?: string;
 }) {
+  const t = useTr();
   const segment = (active: boolean) =>
     [
       'px-1.5 py-0.5 rounded-[3px]',
@@ -502,7 +506,7 @@ function ZoomToggle({
       aria-pressed={zoom}
       aria-label={zoom ? 'Show the full camera image' : 'Zoom the camera image to the selected box'}
       aria-keyshortcuts={shortcut}
-      title="Full image / zoom to the selected box"
+      title={t('Full image / zoom to the selected box', '사진 전체 보기 / 고른 박스로 확대')}
       // The wrapper deselects on click; this is a control, not empty space.
       onClick={(e) => {
         e.stopPropagation();

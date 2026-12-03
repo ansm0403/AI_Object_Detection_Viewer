@@ -1,8 +1,10 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import { useEffect, useRef } from 'react';
 import {
   REPORT_RULES_HINT,
+  REPORT_RULES_HINT_KO,
   describeModelConditions,
   ratio,
   type DistanceComparison,
@@ -72,6 +74,8 @@ export function EvaluationReport({
   onCheckSample,
   onClose,
 }: Props) {
+  const t = useTr();
+  const rulesHint = t<{ full: string; short: string; title: string }>(REPORT_RULES_HINT, REPORT_RULES_HINT_KO);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     closeRef.current?.focus();
@@ -108,10 +112,20 @@ export function EvaluationReport({
         <h2 className="min-w-0 flex flex-wrap items-baseline gap-x-2 text-xs font-semibold text-zinc-100">
           Evaluation report
           <span className="font-normal text-zinc-500">
-            {pending > 0
-              ? `${scenes.scenes.length} of ${scenesTotal} scenes loaded`
-              : `all ${scenes.scenes.length} scenes`}{' '}
-            · {number(total.frames)} frames · {number(total.photos)} photos
+            {t(
+              <>
+                {pending > 0
+                  ? `${scenes.scenes.length} of ${scenesTotal} scenes loaded`
+                  : `all ${scenes.scenes.length} scenes`}{' '}
+                · {number(total.frames)} frames · {number(total.photos)} photos
+              </>,
+              <>
+                {pending > 0
+                ? `장면 ${scenesTotal}개 중 ${scenes.scenes.length}개를 불러옴`
+                : `장면 ${scenes.scenes.length}개 전부`}{' '}
+                · 프레임 {number(total.frames)}개 · 사진 {number(total.photos)}장
+              </>,
+            )}
           </span>
         </h2>
         <div className="shrink-0 flex items-center gap-3">
@@ -125,11 +139,11 @@ export function EvaluationReport({
               is 640 px. Not shown on a phone, where the title already wraps. */}
           <span
             data-part="rules-hint"
-            title={REPORT_RULES_HINT.title}
+            title={rulesHint.title}
             className="hidden sm:inline text-[11px] text-sky-300 whitespace-nowrap"
           >
-            <span className="xl:hidden">{REPORT_RULES_HINT.short}</span>
-            <span className="hidden xl:inline">{REPORT_RULES_HINT.full}</span>
+            <span className="xl:hidden">{rulesHint.short}</span>
+            <span className="hidden xl:inline">{rulesHint.full}</span>
           </span>
           <button
             ref={closeRef}
@@ -158,7 +172,7 @@ export function EvaluationReport({
           </span>
         ))}
         <span className="rounded-full px-2 py-px text-[11px] text-zinc-400 ring-1 ring-inset ring-zinc-700 whitespace-nowrap">
-          labels = 3D boxes projected into the photo (approximate)
+          {t('labels = 3D boxes projected into the photo (approximate)', '라벨 = 사진에 투영한 3D 박스(대략적인 위치)')}
         </span>
       </div>
 
@@ -177,32 +191,55 @@ export function EvaluationReport({
                 <dt className="text-xs text-zinc-400">Precision</dt>
                 <dd className="text-xl font-semibold leading-6 text-zinc-100">{pct1(total.precision)}</dd>
                 <dd className="text-[11px] text-zinc-500">
-                  {number(total.counts.found)} of {number(reported)} model boxes matched a label
+                  {t(
+                    `${number(total.counts.found)} of ${number(reported)} model boxes matched a label`,
+                    `모델 박스 ${number(reported)}개 중 ${number(total.counts.found)}개가 라벨과 맞음`,
+                  )}
                 </dd>
                 <dt className="text-xs text-zinc-400">Recall</dt>
                 <dd className="text-xl font-semibold leading-6 text-zinc-100">{pct1(total.recall)}</dd>
                 <dd className="text-[11px] text-zinc-500">
-                  {number(total.counts.found)} of {number(labels)} labels were found
+                  {t(
+                    `${number(total.counts.found)} of ${number(labels)} labels were found`,
+                    `라벨 ${number(labels)}개 중 ${number(total.counts.found)}개를 찾음`,
+                  )}
                 </dd>
               </dl>
               <p className="mt-2 text-[11px] leading-snug text-zinc-500">
-                The {number(labels)} labels are{' '}
-                <span className="text-zinc-300">{number(total.scoredObjects)} distinct objects</span> seen again and
-                again (frames are 0.5 s apart), in{' '}
-                <span className="text-zinc-300">
-                  {total.drives} drive{total.drives === 1 ? '' : 's'}
-                </span>
-                . Observed on this data under these rules — not “the model’s performance”.
+                {t(
+                  <>
+                    The {number(labels)} labels are{' '}
+                    <span className="text-zinc-300">{number(total.scoredObjects)} distinct objects</span> seen again and
+                    again (frames are 0.5 s apart), in{' '}
+                    <span className="text-zinc-300">
+                      {total.drives} drive{total.drives === 1 ? '' : 's'}
+                    </span>
+                    . Observed on this data under these rules — not “the model’s performance”.
+                  </>,
+                  <>
+                    라벨 {number(labels)}개는{' '}
+                    <span className="text-zinc-300">서로 다른 물체 {number(total.scoredObjects)}개</span>가 0.5초 간격으로 여러
+                    번 찍힌 것입니다. 모두 <span className="text-zinc-300">주행 {total.drives}번</span>에서 나왔습니다. 이 데이터와 이
+                    규칙에서 나온 값이지 “모델의 성능”이 아닙니다.
+                  </>,
+                )}
               </p>
               {pending > 0 && (
                 <p className="mt-1 text-[11px] text-sky-200">
-                  {pending} scene{pending === 1 ? ' is' : 's are'} not loaded (still on the way, or failed) — these
-                  numbers do not cover {pending === 1 ? 'it' : 'them'}.
+                  {t(
+                    <>
+                      {pending} scene{pending === 1 ? ' is' : 's are'} not loaded (still on the way, or failed) — these
+                      numbers do not cover {pending === 1 ? 'it' : 'them'}.
+                    </>,
+                    <>
+                      장면 {pending}개는 불러오는 중이거나 불러오지 못했습니다. 이 숫자에는 빠져 있습니다.
+                    </>,
+                  )}
                 </p>
               )}
               {scenes.notEvaluated.length > 0 && (
                 <p className="mt-1 text-[11px] text-amber-300/90">
-                  Not evaluated (no predictions): {scenes.notEvaluated.join(', ')}
+                  {t('Not evaluated (no predictions):', '채점하지 않음(모델 예측이 없음):')} {scenes.notEvaluated.join(', ')}
                 </p>
               )}
             </section>
@@ -226,6 +263,8 @@ export function EvaluationReport({
  * `lib/sampling` so it can never read as a count of all of them.
  */
 function FalseAlarms({ facts, onCheckSample }: { facts: UnlabelledFacts; onCheckSample: () => void }) {
+  const lang = useLang();
+  const t = useTr();
   const { summary } = facts;
   const share = facts.count !== null && facts.falseAlarms !== null ? ratio(facts.count, facts.falseAlarms) : null;
   const started = summary !== null && summary.judged > 0;
@@ -234,24 +273,41 @@ function FalseAlarms({ facts, onCheckSample }: { facts: UnlabelledFacts; onCheck
       <h3 className={`${SECTION_TITLE_CLASS} mb-1.5`}>False alarms</h3>
       {facts.status !== 'ready' || facts.count === null ? (
         <p className={`text-[11px] ${facts.status === 'unavailable' ? 'text-amber-300/90' : 'text-zinc-500'}`}>
-          {facts.message ?? 'Counting the false alarms with no label nearby…'}
+          {facts.message ?? t('Counting the false alarms with no label nearby…', '근처에 라벨이 없는 헛짚음을 세는 중…')}
         </p>
       ) : (
         <>
           <p className="text-xs leading-snug text-zinc-300 tabular-nums">
-            <span className="font-semibold text-zinc-100">{number(facts.count)}</span>
-            {facts.falseAlarms !== null && (
+            {t(
               <>
-                {' '}
-                of {number(facts.falseAlarms)}
-                {share !== null && ` (${Math.round(share * 100)}%)`}
-              </>
-            )}{' '}
-            have no label of any class nearby.
+                <span className="font-semibold text-zinc-100">{number(facts.count)}</span>
+                {facts.falseAlarms !== null && (
+                  <>
+                    {' '}
+                    of {number(facts.falseAlarms)}
+                    {share !== null && ` (${Math.round(share * 100)}%)`}
+                  </>
+                )}{' '}
+                have no label of any class nearby.
+              </>,
+              <>
+                {facts.falseAlarms !== null && `헛짚음 ${number(facts.falseAlarms)}개 중 `}
+                <span className="font-semibold text-zinc-100">{number(facts.count)}</span>개
+                {share !== null && `(${Math.round(share * 100)}%)`}는 근처에 어떤 라벨도 없습니다.
+              </>,
+            )}
           </p>
           <p className="mt-0.5 text-[10px] text-zinc-500 tabular-nums">
-            Counted at score ≥ {facts.minScore.toFixed(2)}, IoU ≥ {facts.iouThreshold} — the sample check&apos;s
-            fixed rules.
+            {t(
+              <>
+                Counted at score ≥ {facts.minScore.toFixed(2)}, IoU ≥ {facts.iouThreshold} — the sample check&apos;s
+                fixed rules.
+              </>,
+              <>
+                기준: 점수 {facts.minScore.toFixed(2)} 이상, IoU {facts.iouThreshold} 이상. 표본 검수는 언제나 이 기준을
+                씁니다.
+              </>,
+            )}
           </p>
           <div
             className={[
@@ -262,26 +318,52 @@ function FalseAlarms({ facts, onCheckSample }: { facts: UnlabelledFacts; onCheck
             {summary && started ? (
               <>
                 <p className={`text-[11px] tabular-nums ${summary.complete ? 'text-zinc-300' : 'text-amber-300'}`}>
-                  Sample check: {describeProgress(summary)}
+                  {t('Sample check:', '표본 검수:')} {describeProgress(summary, lang)}
                 </p>
                 <p className="mt-0.5 text-[11px] leading-snug text-zinc-400">
-                  Real objects without a label:{' '}
-                  <span className="text-zinc-200">
-                    {describeEstimate(summary.estimates['real-object'], summary.population)}
-                  </span>
-                  . Model wrong: {summary.counts['model-wrong']}, unclear: {summary.counts.unclear}.
+                  {t(
+                    <>
+                      Real objects without a label:{' '}
+                      <span className="text-zinc-200">
+                        {describeEstimate(summary.estimates['real-object'], summary.population)}
+                      </span>
+                      . Model wrong: {summary.counts['model-wrong']}, unclear: {summary.counts.unclear}.
+                    </>,
+                    <>
+                      라벨이 없는 진짜 물체:{' '}
+                      <span className="text-zinc-200">
+                      {describeEstimate(summary.estimates['real-object'], summary.population, lang)}
+                      </span>
+                      . 모델이 틀림: {summary.counts['model-wrong']}, 판단 불가: {summary.counts.unclear}.
+                    </>,
+                  )}
                 </p>
                 <p className="mt-1 text-[10px] leading-snug text-zinc-500">
-                  A sample estimate, judged by one person. Precision still counts all of them as false alarms —
-                  nothing was re-scored.
+                  {t(
+                    <>
+                      A sample estimate, judged by one person. Precision still counts all of them as false alarms —
+                      nothing was re-scored.
+                    </>,
+                    <>
+                      한 사람이 판정한 표본으로 추정한 값입니다. Precision은 다시 계산하지 않았고, 여전히 모두 헛짚음으로 셉니다.
+                    </>,
+                  )}
                 </p>
               </>
             ) : (
               <>
-                <p className="text-[11px] text-amber-300">Not checked yet</p>
+                <p className="text-[11px] text-amber-300">{t('Not checked yet', '아직 확인하지 않았습니다')}</p>
                 <p className="mt-0.5 text-[11px] leading-snug text-zinc-400">
-                  Each is either a mistake of the model or a real object nuScenes did not label. Nobody has looked,
-                  so precision may be understated by an unknown amount.
+                  {t(
+                    <>
+                      Each is either a mistake of the model or a real object nuScenes did not label. Nobody has looked,
+                      so precision may be understated by an unknown amount.
+                    </>,
+                    <>
+                      모델의 실수일 수도 있고, nuScenes가 라벨을 붙이지 않은 진짜 물체일 수도 있습니다. 아직 아무도 확인하지
+                      않았습니다. 그래서 실제 Precision은 더 높을 수 있지만, 얼마나 높은지는 모릅니다.
+                    </>,
+                  )}
                 </p>
               </>
             )}
@@ -292,9 +374,9 @@ function FalseAlarms({ facts, onCheckSample }: { facts: UnlabelledFacts; onCheck
             >
               {summary && started
                 ? summary.complete
-                  ? 'Open the sample check →'
-                  : 'Continue the sample check →'
-                : `Check a sample of ${summary?.size ?? 100} →`}
+                  ? t('Open the sample check →', '표본 검수 열기 →')
+                  : t('Continue the sample check →', '표본 검수 이어서 하기 →')
+                : t(`Check a sample of ${summary?.size ?? 100} →`, `표본 ${summary?.size ?? 100}개 확인하기 →`)}
             </button>
           </div>
         </>

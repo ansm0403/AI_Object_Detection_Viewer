@@ -7,6 +7,7 @@ import { getClassColor } from '@/lib/ui/class-colors';
 import { displayId } from '@/lib/ui/display-id';
 import { formatListDistance } from '@/lib/ui/distance';
 import { classLabel } from '@/lib/ui/class-label';
+import { useTr } from '@/components/language';
 import { PANEL_CLASS, PanelHeader, useScrollSelectedIntoView } from '@/components/workspace';
 import { detectionDistance, frameHasConfidence } from '@/lib/selectors';
 import type { Verdict } from '@/lib/review';
@@ -58,6 +59,7 @@ export function ObjectList({
   toolbar,
   editedIds,
 }: ObjectListProps) {
+  const t = useTr();
   // Scroll the selected row into view when the selection changes from outside
   // the list (3D / camera click, J / K, auto-advance after a verdict) or when
   // the list is re-ordered. (F5) The logic moved, unchanged, into a hook shared
@@ -99,7 +101,10 @@ export function ObjectList({
               className="flex items-center gap-1 text-[11px] text-zinc-500 tabular-nums"
               title={
                 cameraCount > 1
-                  ? `${boxes.length - unseenCount} of ${boxes.length} boxes are in at least one of the ${cameraCount} camera photos`
+                  ? t(
+                      `${boxes.length - unseenCount} of ${boxes.length} boxes are in at least one of the ${cameraCount} camera photos`,
+                      `박스 ${boxes.length}개 중 ${boxes.length - unseenCount}개가 카메라 사진(${cameraCount}장)에 보입니다`,
+                    )
                   : undefined
               }
             >
@@ -115,7 +120,7 @@ export function ObjectList({
 
       {boxes.length === 0 ? (
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-sm text-zinc-500">No objects in this frame.</p>
+          <p className="text-sm text-zinc-500">{t('No objects in this frame.', '이 프레임에는 물체가 없습니다.')}</p>
         </div>
       ) : (
         <ul className="flex-1 overflow-y-auto divide-y divide-zinc-800/70">
@@ -162,7 +167,10 @@ export function ObjectList({
                   <span
                     role="img"
                     data-edited="true"
-                    title="Edited — the box drawn for this row is the reviewer's edit, not the label it was made from"
+                    title={t(
+                      "Edited — the box drawn for this row is the reviewer's edit, not the label it was made from",
+                      '고친 박스입니다. 원래 라벨이 아니라 검수자가 고친 모양이 보입니다.',
+                    )}
                     aria-label="Edited"
                     className="shrink-0 text-[11px] leading-none text-amber-300"
                   >
@@ -235,8 +243,11 @@ const NO_CAMERAS: string[] = [];
 // row is narrow, so the full list of cameras is in the tooltip (and in the
 // evidence line of the selected box). "—" = no camera sees it.
 function CameraTag({ seenBy }: { seenBy: string[] }) {
+  const t = useTr();
   const label =
-    seenBy.length === 0 ? 'No camera sees this box' : `Seen by ${seenBy.join(', ')}`;
+    seenBy.length === 0
+      ? t('No camera sees this box', '이 박스가 보이는 카메라가 없습니다')
+      : t(`Seen by ${seenBy.join(', ')}`, `${seenBy.join(', ')} 사진에 보입니다`);
   return (
     <span
       title={label}
@@ -254,7 +265,10 @@ function CameraTag({ seenBy }: { seenBy: string[] }) {
 // Inline icon (no icon library in this project). Dim + struck through when the
 // box has no projection in the camera image.
 function CameraIcon({ inCamera }: { inCamera: boolean }) {
-  const label = inCamera ? 'In camera image' : 'Not in camera image';
+  const t = useTr();
+  const label = inCamera
+    ? t('In camera image', '카메라 사진에 있습니다')
+    : t('Not in camera image', '카메라 사진에 없습니다');
   return (
     <span title={label} aria-label={label} role="img" className="shrink-0">
       <svg

@@ -1,0 +1,17 @@
+Review | place none | 1024:room 153 | 1152:room 281 | 1280:room 93 | 1400:room 213 | 1536:room 349
+Review | place A | 1024:one line (header room 92) | 1152:one line (header room 220) | 1280:one line (header room 32) | 1400:one line (header room 152) | 1536:one line (header room 288)
+Review | place B | 1024:one line (header room 153) | 1152:one line (header room 281) | 1280:one line (header room 93) | 1400:one line (header room 213) | 1536:one line (header room 349)
+Review | place C | 1024:one line (header room 153) | 1152:one line (header room 281) | 1280:one line (header room 93) | 1400:one line (header room 213) | 1536:one line (header room 349)
+Korean draft, sentences not found on screen: []
+Evaluate | place none | 1024:room 207 | 1152:room 335 | 1280:room 265 | 1400:room 385 | 1536:room 521
+Evaluate | place A | 1024:one line (header room 146) | 1152:one line (header room 274) | 1280:one line (header room 204) | 1400:one line (header room 324) | 1536:one line (header room 460)
+Evaluate | place B | 1024:one line (header room 207) | 1152:one line (header room 335) | 1280:one line (header room 265) | 1400:one line (header room 385) | 1536:one line (header room 521)
+Evaluate | place C | 1024:one line (header room 207) | 1152:one line (header room 335) | 1280:one line (header room 265) | 1400:one line (header room 385) | 1536:one line (header room 521)
+Explore | place none | 1024:room 335 | 1152:room 463 | 1280:room 392 | 1400:room 512 | 1536:room 648
+Explore | place A | 1024:one line (header room 274) | 1152:one line (header room 402) | 1280:one line (header room 331) | 1400:one line (header room 451) | 1536:one line (header room 587)
+Explore | place B | 1024:one line (header room 335) | 1152:one line (header room 463) | 1280:one line (header room 392) | 1400:one line (header room 512) | 1536:one line (header room 648)
+Explore | place C | 1024:one line (header room 335) | 1152:one line (header room 463) | 1280:one line (header room 392) | 1400:one line (header room 512) | 1536:one line (header room 648)
+WORST (2424 · 1000 rejected · not saved) | place none | 1024:room 54 | 1152:room 182 | 1280:room 111 | 1400:room 75 | 1536:room 211
+WORST (2424 · 1000 rejected · not saved) | place A | 1024:HEADER WRAPS COVERED (header room -409) | 1152:one line (header room 121) | 1280:one line (header room 50) | 1400:HEADER WRAPS COVERED (header room -548) | 1536:one line (header room 150)
+WORST (2424 · 1000 rejected · not saved) | place B | 1024:one line (header room 54) | 1152:one line (header room 182) | 1280:one line (header room 111) | 1400:one line (header room 75) | 1536:one line (header room 211)
+WORST (2424 · 1000 rejected · not saved) | place C | 1024:one line (header room 54) | 1152:one line (header room 182) | 1280:one line (header room 111) | 1400:one line (header room 75) | 1536:one line (header room 211)

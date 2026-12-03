@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang } from '@/components/language';
 import { useMemo, useState } from 'react';
 import {
   evaluateFrames,
@@ -89,6 +90,7 @@ export function useSampleCheck({
   records,
   selectedId,
 }: Options): SampleCheck {
+  const lang = useLang();
   const availability = useMemo<SampleAvailability>(() => {
     return sampleAvailability(
       sceneNames.map((name) => {
@@ -102,8 +104,9 @@ export function useSampleCheck({
             : 'pending';
         return { name, state };
       }),
+      lang,
     );
-  }, [sceneNames, loaded, failed]);
+  }, [sceneNames, loaded, failed, lang]);
   const ready = active && availability.status === 'ready';
 
   // The population in its fixed order, then the one seeded shuffle of it.

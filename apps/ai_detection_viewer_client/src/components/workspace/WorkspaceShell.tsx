@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanelHeaderActionContext } from './Panel';
+import { useTr } from '@/components/language';
 
 /** The two labels of the switch that folds the large photo away. */
 export const PHOTO_TOGGLE_LABELS = { hide: 'Hide photo', show: 'Show photo' } as const;
@@ -29,6 +30,7 @@ function PhotoToggle({ hidden, onToggle }: { hidden: boolean; onToggle: () => vo
   // photo and clicked into the panel. For 0.4 s after a mouse press a
   // transparent shield over the window takes that click instead. A keyboard
   // press needs none: the focus travels with the button.
+  const t = useTr();
   const [shielded, setShielded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -45,8 +47,11 @@ function PhotoToggle({ hidden, onToggle }: { hidden: boolean; onToggle: () => vo
         aria-expanded={!hidden}
         title={
           hidden
-            ? 'Show the large photo again.'
-            : 'Fold the large photo away: this panel gets its room. The thumbnails stay.'
+            ? t('Show the large photo again.', '큰 사진을 다시 봅니다.')
+            : t(
+                'Fold the large photo away: this panel gets its room. The thumbnails stay.',
+                '큰 사진을 접어 이 패널을 넓힙니다. 작은 사진은 그대로 있습니다.',
+              )
         }
         onClick={(event) => {
           onToggle();

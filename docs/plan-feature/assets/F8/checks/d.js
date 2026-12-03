@@ -152,7 +152,7 @@ const topBar = (page) => page.evaluate(() => {
 const key = (page, init) => page.evaluate((i) => { window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...i })); }, init);
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   let seedEdits = null;
   let seedReviews = null;
 

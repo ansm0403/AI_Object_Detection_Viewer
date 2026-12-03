@@ -1,5 +1,6 @@
 import { evidenceLevel, isWeakEvidence, type Verdict } from '@/lib/review';
 import { VERDICT_LABELS } from './labels';
+import { useTr } from '@/components/language';
 
 // Inline SVG (this project has no icon library). Both icons are sized for the
 // 32px object-list rows and carry a text label for screen readers / tooltips.
@@ -55,7 +56,8 @@ export function EvidenceBars({ points }: { points: number }) {
   const weak = isWeakEvidence(points);
   const on = weak ? WARN : UNSURE;
   const off = weak ? 'rgba(251,191,36,0.28)' : IDLE;
-  const label = `${points} LiDAR point${points === 1 ? '' : 's'} in box`;
+  const t = useTr();
+  const label = t(`${points} LiDAR point${points === 1 ? '' : 's'} in box`, `박스 안의 LiDAR 점 ${points}개`);
   const bars: [number, number][] = [
     [0, 5],
     [5, 8.5],

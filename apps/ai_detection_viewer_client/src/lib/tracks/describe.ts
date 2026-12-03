@@ -1,5 +1,6 @@
 import { isModelBoxId } from '@/lib/detection3d/ids';
 import { isPredictionId } from '@/lib/evaluation/parse';
+import { tr, type Lang } from '@/lib/i18n';
 import type { Track } from './track';
 
 /**
@@ -20,6 +21,14 @@ export const PATH_LEGEND = {
   point: 'box position in each frame (~0.5 s apart)',
   line: 'straight line between frames — not measured',
 } as const;
+
+/** (F12) The legend in the language on screen. Both languages say that the line is not measured. */
+export function pathLegend(lang: Lang): { point: string; line: string } {
+  return {
+    point: tr(lang, PATH_LEGEND.point, '프레임마다의 박스 위치 (약 0.5초 간격)'),
+    line: tr(lang, PATH_LEGEND.line, '프레임 사이를 이은 직선 — 잰 것이 아닙니다'),
+  };
+}
 
 /** Whether there is a path to draw for the selection, and if not, why. */
 export type PathStatus =
@@ -54,20 +63,24 @@ export function pathStatusOf(
 }
 
 /** The line shown instead of the legend when no path is drawn; `null` when one is. */
-export function describeNoPath(status: PathStatus): string | null {
+export function describeNoPath(status: PathStatus, lang: Lang = 'en'): string | null {
   switch (status.kind) {
     case 'shown':
       return null;
     case 'no-selection':
-      return 'select a box to see its path';
+      return tr(lang, 'select a box to see its path', '박스를 고르면 지나간 길이 보입니다');
     case 'model-box':
-      return 'model boxes have no path — they are not followed across frames';
+      return tr(
+        lang,
+        'model boxes have no path — they are not followed across frames',
+        '모델 박스는 프레임 사이를 이어서 추적하지 않아 길이 없습니다',
+      );
     case 'one-frame':
-      return 'this box is in one frame only — no path';
+      return tr(lang, 'this box is in one frame only — no path', '이 박스는 한 프레임에만 있어 길이 없습니다');
     case 'not-in-scene':
-      return 'no path — the selected box is not in this scene';
+      return tr(lang, 'no path — the selected box is not in this scene', '고른 박스가 이 장면에 없어 길이 없습니다');
     case 'hidden':
-      return 'the selected box is hidden by the filters — no path';
+      return tr(lang, 'the selected box is hidden by the filters — no path', '고른 박스가 필터에 가려져 길을 그리지 않습니다');
   }
 }
 
@@ -78,4 +91,6 @@ export const PATH_SWITCH = {
     'Path of the selected box through this scene: one dot per frame it is in, joined by straight lines. The dots are box positions; the lines are not measured. Bright = behind it, dim = ahead.',
   ariaOn: 'Hide the path of the selected box',
   ariaOff: 'Show the path of the selected box',
+  titleKo:
+    '고른 박스가 이 장면에서 지나간 길입니다. 박스가 있는 프레임마다 점 하나를 찍고 직선으로 이었습니다. 점은 박스의 자리이고, 선은 잰 것이 아닙니다. 밝은 쪽이 지나온 길, 어두운 쪽이 앞으로 갈 길입니다.',
 } as const;

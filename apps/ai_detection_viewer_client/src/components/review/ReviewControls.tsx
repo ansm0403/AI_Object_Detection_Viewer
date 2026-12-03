@@ -13,6 +13,7 @@ import {
 } from '@/lib/review';
 import { EvidenceStrip, type BoxEvidence } from './EvidenceStrip';
 import { REJECT_REASON_LABELS, REVIEW_BLOCK_MESSAGES, VERDICT_LABELS } from './labels';
+import { useLang, useTr } from '@/components/language';
 
 type Props = {
   /** The review of the selected box in the current frame, if it has one. */
@@ -70,6 +71,8 @@ export function ReviewControls({
   hiddenInFrame = 0,
   edit,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const verdict = record?.verdict;
   const disabled = blocked !== null;
   const needsReason = verdict === 'rejected' && record?.reasons.length === 0;
@@ -106,7 +109,7 @@ export function ReviewControls({
           dimmed={verdict !== undefined && verdict !== 'unsure'}
           disabled={disabled}
           shortcut={SHORTCUT_KEYS.unsure}
-          title="Looked at it, but this view cannot settle it"
+          title={t('Looked at it, but this view cannot settle it', '봤지만 이 화면만으로는 판단할 수 없습니다')}
           onClick={() => onVerdict('unsure')}
         >
           Unsure
@@ -119,14 +122,14 @@ export function ReviewControls({
       <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500 min-h-4">
         <span className="flex items-center gap-2 min-w-0">
           {blocked ? (
-            <span>{REVIEW_BLOCK_MESSAGES[blocked]}</span>
+            <span>{REVIEW_BLOCK_MESSAGES[blocked][lang]}</span>
           ) : (
             <span className={needsReason ? 'text-amber-300/90' : ''}>
               {verdict
                 ? needsReason
-                  ? 'Rejected · add a reason'
+                  ? t('Rejected · add a reason', '이유를 고르세요')
                   : VERDICT_LABELS[verdict]
-                : 'Not reviewed'}
+                : t('Not reviewed', '아직 검수하지 않았습니다')}
             </span>
           )}
           {/* (F8) Any box that can be judged can be edited — not only a rejected
@@ -137,8 +140,14 @@ export function ReviewControls({
               aria-keyshortcuts={SHORTCUT_KEYS.edit}
               title={
                 edit.edited
-                  ? 'This box has been edited. Open it in the top view to change or revert the edit.'
-                  : 'Change this box in the top view: position, size, heading; height by number'
+                  ? t(
+                      'This box has been edited. Open it in the top view to change or revert the edit.',
+                      '고친 박스입니다. 편집 화면에서 다시 고치거나 되돌릴 수 있습니다.',
+                    )
+                  : t(
+                      'Change this box in the top view: position, size, heading; height by number',
+                      '편집 화면에서 이 박스의 위치, 크기, 방향을 고칩니다.',
+                    )
               }
               onClick={(e) => {
                 edit.onEdit();
@@ -179,11 +188,14 @@ export function ReviewControls({
       {queueDone && (
         <div className="flex items-center justify-between gap-2 rounded-md bg-emerald-400/10 px-2.5 py-1.5 text-[11px] text-emerald-200 ring-1 ring-inset ring-emerald-400/25">
           <span>
-            {queueDoneText({
-              hasNextFrame: onNextFrame !== undefined,
-              hiddenInFrame,
-              hiddenInScene: hiddenUnreviewed,
-            })}
+            {queueDoneText(
+              {
+                hasNextFrame: onNextFrame !== undefined,
+                hiddenInFrame,
+                hiddenInScene: hiddenUnreviewed,
+              },
+              lang,
+            )}
           </span>
           {onNextFrame && (
             <button
@@ -229,6 +241,7 @@ type ReasonsProps = {
  * Renders nothing for a box that is not rejected or unsure. Stateless.
  */
 export function ReviewReasons({ record, blocked, onToggleReason, onNote }: ReasonsProps) {
+  const t = useTr();
   const verdict = record?.verdict;
   const disabled = blocked !== null;
   const showReasons = verdict === 'rejected';
@@ -276,7 +289,7 @@ export function ReviewReasons({ record, blocked, onToggleReason, onNote }: Reaso
         <input
           type="text"
           aria-label="Review note"
-          placeholder="Note (optional)"
+          placeholder={t('Note (optional)', '메모 (선택)')}
           value={record?.note ?? ''}
           maxLength={NOTE_MAX_LENGTH}
           disabled={disabled}

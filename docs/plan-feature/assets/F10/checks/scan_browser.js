@@ -107,7 +107,7 @@ const RUN = async ([mode, wanted, workerSource]) => {
 };
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'] });
+  const browser = await chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'] });
   say(`# F10 · reading a result file in the browser · ${new Date().toISOString()} · app frames ${wanted.length}`);
   const mb = (n) => (n === null || n === undefined ? 'n/a' : (n / 1024 / 1024).toFixed(0) + ' MB');
   for (const file of FILES) {

@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import { editKey, sanitizeEdits, type EditMap } from '@/lib/editing';
 import type { Frame } from '@/lib/types';
 import { REVIEW_EXPORT_FORMAT, REVIEW_EXPORT_FORMAT_SCENES } from './export';
@@ -45,7 +46,7 @@ export type JsonExport =
  * The text of a file → a JSON document that names its format. Says why when it
  * is not one (a CSV, another program's JSON, a truncated download).
  */
-export function readJsonExport(text: string): JsonExport {
+export function readJsonExport(text: string, lang: Lang = 'en'): JsonExport {
   let data: unknown;
   try {
     // A UTF-8 file may start with a byte-order mark (0xFEFF); JSON.parse rejects it.
@@ -53,12 +54,22 @@ export function readJsonExport(text: string): JsonExport {
   } catch {
     return {
       ok: false,
-      message:
+      message: tr(
+        lang,
         'This is not a JSON file. Only the JSON export can be read back — the CSV file is for spreadsheets and does not hold what a box was edited from.',
+        'JSON 파일이 아닙니다. JSON으로 내보낸 파일만 다시 불러올 수 있습니다. CSV는 표 프로그램용이라 고친 박스의 원래 값이 들어 있지 않습니다.',
+      ),
     };
   }
   if (!isObject(data) || typeof data.format !== 'string') {
-    return { ok: false, message: 'This JSON file is not an export of this app (it has no "format").' };
+    return {
+      ok: false,
+      message: tr(
+        lang,
+        'This JSON file is not an export of this app (it has no "format").',
+        '이 앱에서 내보낸 JSON 파일이 아닙니다("format" 칸이 없습니다).',
+      ),
+    };
   }
   return { ok: true, format: data.format, data };
 }
@@ -98,16 +109,30 @@ export type ReviewFileResult =
  * so an imported edit is within a thousandth of a millimetre of the one that
  * was exported.
  */
-export function parseReviewExport(data: Record<string, unknown>): ReviewFileResult {
+export function parseReviewExport(
+  data: Record<string, unknown>,
+  lang: Lang = 'en',
+): ReviewFileResult {
   const format = typeof data.format === 'string' ? data.format : '';
   if (!REVIEW_IMPORT_FORMATS.includes(format)) {
     return {
       ok: false,
-      message: `This file's format (${format || 'none'}) is not a review export this version can read (${REVIEW_IMPORT_FORMATS.join(', ')}).`,
+      message: tr(
+        lang,
+        `This file's format (${format || 'none'}) is not a review export this version can read (${REVIEW_IMPORT_FORMATS.join(', ')}).`,
+        `이 파일의 형식(${format || '없음'})은 이 버전이 읽을 수 있는 검수 기록(${REVIEW_IMPORT_FORMATS.join(', ')})이 아닙니다.`,
+      ),
     };
   }
   if (!Array.isArray(data.reviews)) {
-    return { ok: false, message: 'This review export has no list of reviews — the file may be cut off.' };
+    return {
+      ok: false,
+      message: tr(
+        lang,
+        'This review export has no list of reviews — the file may be cut off.',
+        '이 파일에는 검수 기록의 목록이 없습니다. 파일이 중간에 잘렸을 수 있습니다.',
+      ),
+    };
   }
 
   const reviewRows: Record<string, unknown> = {};
@@ -188,21 +213,41 @@ export type ImportContext = {
  * record set of its own kind, and only while that kind is on screen — so the
  * reviewer always sees the records the file is being added to.
  */
-export function reviewImportBlock(file: ParsedReviewFile, context: ImportContext): string | null {
+export function reviewImportBlock(
+  file: ParsedReviewFile,
+  context: ImportContext,
+  lang: Lang = 'en',
+): string | null {
   if (file.practice && !context.practice) {
-    return 'This file holds PRACTICE reviews (of labels that were deliberately modified). Turn Practice on to import it — it is never added to your real reviews.';
+    return tr(
+      lang,
+      'This file holds PRACTICE reviews (of labels that were deliberately modified). Turn Practice on to import it — it is never added to your real reviews.',
+      '연습 모드의 검수 기록입니다(일부러 바꾼 라벨에 대한 것). 불러오려면 Practice를 켜세요. 실제 검수 기록에는 섞이지 않습니다.',
+    );
   }
   if (!file.practice && context.practice) {
-    return 'This file holds reviews of the REAL annotations. Turn Practice off to import it — it is never added to the practice reviews.';
+    return tr(
+      lang,
+      'This file holds reviews of the REAL annotations. Turn Practice off to import it — it is never added to the practice reviews.',
+      '실제 라벨의 검수 기록입니다. 불러오려면 Practice를 끄세요. 연습 기록에는 섞이지 않습니다.',
+    );
   }
   if (file.practice) {
     if (file.scenes && context.sceneOnScreen && !file.scenes.includes(context.sceneOnScreen)) {
-      return `This practice file covers ${file.scenes.join(', ')}; the scene on screen is ${context.sceneOnScreen}. Open that scene (with Practice on) to import it.`;
+      return tr(
+        lang,
+        `This practice file covers ${file.scenes.join(', ')}; the scene on screen is ${context.sceneOnScreen}. Open that scene (with Practice on) to import it.`,
+        `파일의 장면(${file.scenes.join(', ')})과 지금 보이는 장면(${context.sceneOnScreen})이 다릅니다. Practice를 켠 채 파일의 장면을 열고 다시 불러오세요.`,
+      );
     }
     return null;
   }
   if (!context.allScenesLoaded) {
-    return 'The scenes are still loading — every row is checked against their boxes. Try again in a moment.';
+    return tr(
+      lang,
+      'The scenes are still loading — every row is checked against their boxes. Try again in a moment.',
+      '장면을 아직 불러오는 중입니다. 파일의 기록을 장면의 박스와 맞춰 봐야 하니, 잠시 뒤에 다시 해 보세요.',
+    );
   }
   return null;
 }

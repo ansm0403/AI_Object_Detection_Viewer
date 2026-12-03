@@ -5,6 +5,7 @@ import { Canvas } from '@react-three/fiber';
 import type { Frame } from '@/lib/types';
 import {
   EGO_MARKER_LEGEND,
+  EGO_MARKER_LEGEND_KO,
   egoMarkerOutline,
   frameBoxesForCamera,
   selectFollowTarget,
@@ -15,6 +16,7 @@ import type { ModelBoxView } from './ModelBoxes';
 import { EGO_MARKER_COLOR } from './EgoMarker';
 import { HintBox } from './HintBox';
 import { ViewerLabel } from '@/components/workspace';
+import { useTr } from '@/components/language';
 
 // The marker's outline, for its sample in the legend (x right, z backwards:
 // seen from above, the tip points up).
@@ -101,6 +103,7 @@ export function Viewer3D({
   selectedModelBoxId,
   framingKey,
 }: Viewer3DProps) {
+  const t = useTr();
   // Bumped by the "Reset view" button; the scene puts the camera back when it
   // changes. No remount, no new WebGL context — only the camera moves.
   const [viewResetKey, setViewResetKey] = useState(0);
@@ -226,7 +229,10 @@ export function Viewer3D({
         <button
           type="button"
           data-part="reset-view"
-          title="Back to the first view of this scene: where the camera stands, where it looks and the zoom. The frame, the selection and the filters stay as they are."
+          title={t(
+            'Back to the first view of this scene: where the camera stands, where it looks and the zoom. The frame, the selection and the filters stay as they are.',
+            '이 장면을 처음 열었을 때의 시점으로 돌아갑니다. 프레임, 고른 박스, 필터는 그대로입니다.',
+          )}
           onClick={(event) => {
             setViewResetKey((n) => n + 1);
             // A mouse click must not leave the focus here: Space / Enter would
@@ -262,12 +268,12 @@ export function Viewer3D({
               strokeWidth={0.35}
             />
           </svg>
-          {EGO_MARKER_LEGEND}
+          {t(EGO_MARKER_LEGEND, EGO_MARKER_LEGEND_KO)}
         </span>
       )}
       <HintBox escHint={escHint} />
       <span className="sr-only">
-        3D scene; drag to orbit, scroll to zoom.
+        {t('3D scene; drag to orbit, scroll to zoom.', '3D 화면입니다. 끌면 돌고, 휠을 굴리면 확대됩니다.')}
       </span>
     </div>
   );

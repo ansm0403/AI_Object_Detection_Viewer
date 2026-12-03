@@ -1,0 +1,38 @@
+text: Arrive at busy intersection, bus, wait at intersection, bicycle, peds
+text: Many peds right, wait for turning car, long bike rack left, cyclist
+text: Night, after rain, many peds, PMD, ped with bag, jaywalker, truck, scooter
+text: Night, big street, bus stop, high speed, construction vehicle
+text: Night, peds in sidewalk, peds cross crosswalk, scooter, PMD, difficult lighting
+text: Parked truck, construction, intersection, turn left, following a van
+text: Parking lot, bicycle rack, parked bicycles, bus, many peds, parked scooters, parked motorcycle
+text: Parking lot, parked cars, jaywalker, bendy bus, gardening vehicles
+text: Scooter, peds on sidewalk, bus, cars, truck, fake construction worker, bicycle, cross intersection, car overtaking us
+text: Wait at intersection, bicycle, large truck, peds crossing crosswalk, ped with stroller
+text: ca5b3ca5aea745ee8fe12b0f74d77f8e
+text: static_object.bicycle_rack
+title: 11a08ff383a6451bbda6b9af56cfa6e2
+title: 34daad97663c4e8ea00f842adc581ab5
+title: 44ee4e1d2c6448669ea481fe72517bd6
+title: 4b8ef2beabcf4121af0f287cd1a7fd55
+title: 65acd0cbce474d9cb2eef362a1b279be
+title: 6dafc154a9ef43ff8fd680620dc90433
+title: 7a770e392a814e7aa80e6eb74dfa91ef
+title: 8fba9861aa6d4d14b78c90fbb5372fb2
+title: Arrive at busy intersection, bus, wait at intersection, bicycle, peds
+title: Many peds right, wait for turning car, long bike rack left, cyclist
+title: Night, after rain, many peds, PMD, ped with bag, jaywalker, truck, scooter
+title: Night, big street, bus stop, high speed, construction vehicle
+title: Night, peds in sidewalk, peds cross crosswalk, scooter, PMD, difficult lighting
+title: Parked truck, construction, intersection, turn left, following a van
+title: Parking lot, bicycle rack, parked bicycles, bus, many peds, parked scooters, parked motorcycle
+title: Parking lot, parked cars, jaywalker, bendy bus, gardening vehicles
+title: Scooter, peds on sidewalk, bus, cars, truck, fake construction worker, bicycle, cross intersection, car overtaking us
+title: Wait at intersection, bicycle, large truck, peds crossing crosswalk, ped with stroller
+title: af7483c35ffa4ad193d14bbac3b0ab4e
+title: b8bbb0f8ce61468e93ff1d18c06ee663
+title: bbe3bc5ca1434a2ea802f5ed5062785e
+title: ca5b3ca5aea745ee8fe12b0f74d77f8e
+title: d71462c2ae74472bae3adbf7a41b2fc7
+title: de7bc639112c40ec9ebe406673f1487d
+title: fd4862434baa4c208cff8861f181feaa
+title: static_object.bicycle_rack

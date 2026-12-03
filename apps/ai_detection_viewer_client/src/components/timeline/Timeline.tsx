@@ -5,6 +5,7 @@ import type { Frame } from '@/lib/types';
 import type { ReviewCounts } from '@/lib/review';
 import { timelineBars, timelineTicks, type TimelineBar } from '@/lib/ui/timeline-bars';
 import { PATH_SWITCH } from '@/lib/tracks';
+import { useTr } from '@/components/language';
 import { PANEL_CLASS, PanelTitle } from '@/components/workspace';
 
 type TimelineProps = {
@@ -89,6 +90,7 @@ export function Timeline({
   variant = 'thumbnails',
   leading,
 }: TimelineProps) {
+  const t = useTr();
   if (frames.length === 0) return null;
 
   return (
@@ -169,7 +171,7 @@ export function Timeline({
               }}
               aria-pressed={showPath}
               aria-label={showPath ? PATH_SWITCH.ariaOn : PATH_SWITCH.ariaOff}
-              title={PATH_SWITCH.title}
+              title={t(PATH_SWITCH.title, PATH_SWITCH.titleKo)}
               className={[
                 'inline-flex items-center gap-1.5 rounded px-2.5 py-1',
                 'text-xs font-medium transition-colors',
@@ -187,7 +189,7 @@ export function Timeline({
               type="button"
               onClick={onReset}
               aria-label="Reset to first frame"
-              title="Reset to first frame"
+              title={t('Reset to first frame', '첫 프레임으로 돌아갑니다')}
               className={[
                 'inline-flex items-center gap-1.5 rounded px-2.5 py-1',
                 'text-xs font-medium transition-colors',
@@ -427,6 +429,7 @@ function Scrubber({ frames, selectedFrameId, onSelectFrame, reviewCounts, badges
 // "reviewed/total" — green once anything is reviewed, and a filled green badge
 // when the whole frame is done.
 function CountBadge({ total, reviewed }: { total: number; reviewed: number | undefined }) {
+  const t = useTr();
   const base = BADGE_BASE;
   if (reviewed === undefined) {
     return <span className={`${base} bg-zinc-950/80 text-zinc-300 ring-zinc-800`}>{total}</span>;
@@ -440,7 +443,7 @@ function CountBadge({ total, reviewed }: { total: number; reviewed: number | und
   return (
     <span
       className={`${base} ${tone}`}
-      title={`${reviewed} of ${total} boxes reviewed`}
+      title={t(`${reviewed} of ${total} boxes reviewed`, `박스 ${total}개 가운데 ${reviewed}개를 검수했습니다`)}
     >
       {reviewed}/{total}
     </span>

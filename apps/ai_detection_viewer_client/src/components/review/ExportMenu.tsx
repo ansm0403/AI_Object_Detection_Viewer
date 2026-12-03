@@ -2,6 +2,7 @@
 
 import type { ResetWording, ReviewExportFileType } from '@/lib/review';
 import { RecordsMenu } from './RecordsMenu';
+import { useTr } from '@/components/language';
 
 type Props = {
   /**
@@ -62,13 +63,18 @@ export function ExportMenu({
   reset,
   onReset,
 }: Props) {
+  const t = useTr();
   const noReviews = reviewedCount === 0;
   // Nothing to write into a file: no review and no edit.
   const empty = noReviews && editedCount === 0;
-  const editedText = editedCount > 0 ? `${editedCount} box${editedCount === 1 ? '' : 'es'} edited` : '';
+  const editedText =
+    editedCount > 0 ? t(`${editedCount} box${editedCount === 1 ? '' : 'es'} edited`, `고친 박스 ${editedCount}개`) : '';
   const head = noReviews
-    ? `Nothing reviewed yet${editedText ? ` · ${editedText}` : ''}`
-    : `${reviewedCount} reviewed box${reviewedCount === 1 ? '' : 'es'}${scope ? ` ${scope}` : ''}${editedText ? ` · ${editedText}` : ''} · saved in this browser`;
+    ? `${t('Nothing reviewed yet', '아직 검수한 것이 없습니다')}${editedText ? ` · ${editedText}` : ''}`
+    : t(
+        `${reviewedCount} reviewed box${reviewedCount === 1 ? '' : 'es'}${scope ? ` ${scope}` : ''}${editedText ? ` · ${editedText}` : ''} · saved in this browser`,
+        `${scope ? `${scope} ` : ''}검수한 박스 ${reviewedCount}개${editedText ? ` · ${editedText}` : ''} · 이 브라우저에 저장됨`,
+      );
 
   const withReach = (purpose: string) => (reach ? `${reach} · ${purpose}` : purpose);
 
@@ -79,10 +85,10 @@ export function ExportMenu({
       head={head}
       note={exportNote && !empty ? exportNote : undefined}
       downloads={[
-        { label: 'Download JSON', hint: withReach('for tools'), disabled: empty, onSelect: () => onExport('json') },
-        { label: 'Download CSV', hint: withReach('for spreadsheets'), disabled: empty, onSelect: () => onExport('csv') },
+        { label: 'Download JSON', hint: withReach(t('for tools', '프로그램용')), disabled: empty, onSelect: () => onExport('json') },
+        { label: 'Download CSV', hint: withReach(t('for spreadsheets', '표 프로그램용')), disabled: empty, onSelect: () => onExport('csv') },
       ]}
-      importItem={{ hint: 'a file exported here', onFile: onImportFile }}
+      importItem={{ hint: t('a file exported here', '여기서 내보낸 파일'), onFile: onImportFile }}
       reset={reset}
       resetDisabled={noReviews}
       onReset={onReset}

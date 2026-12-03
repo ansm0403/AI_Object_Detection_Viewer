@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import type { ImportMode, ImportOutcome, ParsedReviewFile, ReviewImportPlan } from './import';
 
 /**
@@ -57,6 +58,8 @@ export const shortFormat = (format: string): string => format.replace(/^ai-detec
 const records = (reviews: number, edits: number) =>
   `${countOf(reviews, 'review')} and ${countOf(edits, 'box edit')}`;
 
+const recordsKo = (reviews: number, edits: number) => `검수 기록 ${reviews}개와 고친 박스 ${edits}개`;
+
 /**
  * The dialog for a label-review file.
  *
@@ -66,16 +69,22 @@ export function describeReviewImport(
   file: ParsedReviewFile,
   plan: ReviewImportPlan,
   sceneTotal: number,
+  lang: Lang = 'en',
 ): ImportDialogModel {
   const partial = plan.scenes.length < sceneTotal;
   const covers = partial
     ? `${plan.scenes.length} of ${sceneTotal} scenes`
     : countOf(plan.scenes.length, 'scene');
+  const coversKo = partial
+    ? `장면 ${sceneTotal}개 중 ${plan.scenes.length}개`
+    : `장면 ${plan.scenes.length}개`;
   const meta = [
     shortFormat(file.format),
-    `exported ${localMinute(file.exportedAt)}`,
-    covers,
-    file.practice ? 'PRACTICE set (labels deliberately modified)' : 'real annotations (not practice)',
+    tr(lang, `exported ${localMinute(file.exportedAt)}`, `내보낸 때 ${file.exportedAt ? localMinute(file.exportedAt) : '모름'}`),
+    tr(lang, covers, coversKo),
+    file.practice
+      ? tr(lang, 'PRACTICE set (labels deliberately modified)', '연습 기록(일부러 바꾼 라벨)')
+      : tr(lang, 'real annotations (not practice)', '실제 라벨의 기록(연습 아님)'),
   ].join(' · ');
 
   const { verdicts } = plan.file;
@@ -85,19 +94,31 @@ export function describeReviewImport(
       label: 'Reviews',
       here: String(plan.here.reviews),
       file: String(plan.file.reviews),
-      note: `${verdicts.approved} approved · ${verdicts.rejected} rejected · ${verdicts.unsure} unsure`,
+      note: tr(
+        lang,
+        `${verdicts.approved} approved · ${verdicts.rejected} rejected · ${verdicts.unsure} unsure`,
+        `승인 ${verdicts.approved} · 반려 ${verdicts.rejected} · 판단 불가 ${verdicts.unsure}`,
+      ),
     },
     { label: 'Box edits', here: String(plan.here.edits), file: String(plan.file.edits), note: '' },
-    { label: 'On the same box', here: '', file: String(both), note: 'in this browser AND in the file' },
+    { label: 'On the same box', here: '', file: String(both), note: tr(lang, 'in this browser AND in the file', '이 브라우저와 파일에 모두 있는 것') },
     {
       label: 'Cannot be used',
       here: '',
       file: String(plan.unusable),
-      note: 'rows that are unreadable or whose box is not in this data',
+      note: tr(
+        lang,
+        'rows that are unreadable or whose box is not in this data',
+        '읽을 수 없거나 이 데이터에 없는 박스의 기록',
+      ),
     },
   ];
   const footnote = partial
-    ? `"In this browser" counts the ${covers} the file covers. Records of the other scenes are not touched either way.`
+    ? tr(
+        lang,
+        `"In this browser" counts the ${covers} the file covers. Records of the other scenes are not touched either way.`,
+        `"In this browser" 칸은 파일에 든 장면(${coversKo})의 기록만 센 것입니다. 다른 장면의 기록은 무엇을 골라도 바뀌지 않습니다.`,
+      )
     : null;
 
   const inFile = plan.file.reviews + plan.file.edits;
@@ -110,8 +131,16 @@ export function describeReviewImport(
       choices: [],
       nothing:
         plan.unusable > 0
-          ? `Nothing can be imported: none of the file's ${countOf(plan.unusable, 'row')} is about a box of this data.`
-          : 'Nothing can be imported: the file holds no review and no box edit.',
+          ? tr(
+              lang,
+              `Nothing can be imported: none of the file's ${countOf(plan.unusable, 'row')} is about a box of this data.`,
+              `불러올 것이 없습니다. 파일의 기록 ${plan.unusable}줄을 모두 쓸 수 없습니다.`,
+            )
+          : tr(
+              lang,
+              'Nothing can be imported: the file holds no review and no box edit.',
+              '불러올 것이 없습니다. 파일에 검수 기록도 고친 박스도 없습니다.',
+            ),
     };
   }
 
@@ -122,30 +151,44 @@ export function describeReviewImport(
       ? [
           {
             mode: 'add',
-            title: 'Load the file',
-            body: `This browser holds nothing${partial ? ' in these scenes' : ''} yet. Loads the ${records(plan.file.reviews, plan.file.edits)} of the file.`,
+            title: tr(lang, 'Load the file', '파일을 불러오기'),
+            body: tr(
+              lang,
+              `This browser holds nothing${partial ? ' in these scenes' : ''} yet. Loads the ${records(plan.file.reviews, plan.file.edits)} of the file.`,
+              `이 브라우저에는 ${partial ? '이 장면들의 ' : ''}기록이 아직 없습니다. 파일의 ${recordsKo(plan.file.reviews, plan.file.edits)}를 불러옵니다.`,
+            ),
             danger: false,
           },
         ]
       : [
           {
             mode: 'add',
-            title: 'Add what is missing',
-            body:
+            title: tr(lang, 'Add what is missing', '없는 것만 더하기'),
+            body: tr(
+              lang,
               `Keeps the ${records(plan.here.reviews, plan.here.edits)} in this browser. ` +
-              `Adds the ${records(add.added.reviews, add.added.edits)} that are only in the file.` +
-              (both > 0
-                ? ` On the ${both === 1 ? '1 box that is' : `${both} boxes that are`} in both, this browser’s record stays.`
-                : ''),
+                `Adds the ${records(add.added.reviews, add.added.edits)} that are only in the file.` +
+                (both > 0
+                  ? ` On the ${both === 1 ? '1 record that is' : `${both} records that are`} in both, this browser’s record stays.`
+                  : ''),
+              `이 브라우저의 ${recordsKo(plan.here.reviews, plan.here.edits)}는 그대로 둡니다. ` +
+                `파일에만 있는 ${recordsKo(add.added.reviews, add.added.edits)}를 더합니다.` +
+                (both > 0 ? ` 양쪽에 다 있는 기록 ${both}개는 이 브라우저의 것이 남습니다.` : ''),
+            ),
             danger: false,
           },
           {
             mode: 'replace',
-            title: 'Replace with the file',
-            body:
+            title: tr(lang, 'Replace with the file', '파일로 바꾸기'),
+            body: tr(
+              lang,
               `Deletes the ${records(plan.here.reviews, plan.here.edits)} in this browser${partial ? ' (in the file’s scenes)' : ''}, ` +
-              `then loads the ${records(plan.file.reviews, plan.file.edits)} of the file. ` +
-              'No undo — download this browser’s reviews first if you may want them back.',
+                `then loads the ${records(plan.file.reviews, plan.file.edits)} of the file. ` +
+                'No undo — download this browser’s reviews first if you may want them back.',
+              `이 브라우저의 ${recordsKo(plan.here.reviews, plan.here.edits)}를 지우고${partial ? '(파일에 든 장면만)' : ''}, ` +
+                `파일의 ${recordsKo(plan.file.reviews, plan.file.edits)}를 불러옵니다. ` +
+                '되돌릴 수 없습니다. 다시 필요할 수 있으면 먼저 이 브라우저의 기록을 내려받으세요.',
+            ),
             danger: true,
           },
         ];
@@ -158,6 +201,7 @@ export function describeReviewImportDone(
   outcome: ImportOutcome,
   after: { reviews: number; edits: number },
   practice: boolean,
+  lang: Lang = 'en',
 ): string {
   const did =
     mode === 'replace' && outcome.removed.reviews + outcome.removed.edits > 0
@@ -166,5 +210,16 @@ export function describeReviewImportDone(
   const untouched = practice
     ? 'Your real reviews and the sample-check verdicts were not touched.'
     : 'Practice reviews and sample-check verdicts were not touched.';
-  return `${did} ${practice ? 'The practice set' : 'This browser'} now holds ${records(after.reviews, after.edits)}. ${untouched}`;
+  const didKo =
+    mode === 'replace' && outcome.removed.reviews + outcome.removed.edits > 0
+      ? `${recordsKo(outcome.removed.reviews, outcome.removed.edits)}를 지우고 파일을 불러왔습니다.`
+      : `${recordsKo(outcome.added.reviews, outcome.added.edits)}를 더했습니다.`;
+  const untouchedKo = practice
+    ? '실제 검수 기록과 표본 검수 판정은 건드리지 않았습니다.'
+    : '연습 기록과 표본 검수 판정은 건드리지 않았습니다.';
+  return tr(
+    lang,
+    `${did} ${practice ? 'The practice set' : 'This browser'} now holds ${records(after.reviews, after.edits)}. ${untouched}`,
+    `${didKo} 지금 ${practice ? '연습 기록' : '이 브라우저'}에는 ${recordsKo(after.reviews, after.edits)}가 있습니다. ${untouchedKo}`,
+  );
 }

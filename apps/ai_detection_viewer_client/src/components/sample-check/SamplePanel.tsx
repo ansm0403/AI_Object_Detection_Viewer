@@ -1,13 +1,16 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import type { MouseEvent } from 'react';
 import type { UnlabelledFalseAlarm } from '@/lib/evaluation';
 import { cameraShortName } from '@/lib/cameras';
 import {
   SAMPLE_VERDICTS,
   SAMPLE_VERDICT_HINT,
+  SAMPLE_VERDICT_HINT_KO,
   SAMPLE_VERDICT_LABEL,
   SAMPLE_VERDICT_NAME,
+  SAMPLE_VERDICT_NAME_KO,
   describeEstimate,
   describeProgress,
   type SampleSummary,
@@ -81,6 +84,7 @@ export function SamplePanel({
   storageFailed = false,
   keys,
 }: Props) {
+  const t = useTr();
   const canJudge = status === 'ready' && item !== null && !blocked;
   // Looking at the box's frame through another camera (for context).
   const elsewhere =
@@ -90,8 +94,16 @@ export function SamplePanel({
       <PanelHeader title="Sample check">
         {item && position !== null && summary && (
           <span className="text-[11px] text-zinc-500 tabular-nums truncate" title={`${item.scene} · frame ${item.frameIndex + 1} · ${item.camera}`}>
-            box {position} of {summary.size} · {item.scene} · frame {item.frameIndex + 1} ·{' '}
-            {cameraShortName(item.camera)}
+            {t(
+              <>
+                box {position} of {summary.size} · {item.scene} · frame {item.frameIndex + 1} ·{' '}
+                {cameraShortName(item.camera)}
+              </>,
+              <>
+                {summary.size}개 중 {position}번째 · {item.scene} · 프레임 {item.frameIndex + 1} ·{' '}
+                {cameraShortName(item.camera)}
+              </>,
+            )}
           </span>
         )}
       </PanelHeader>
@@ -99,7 +111,9 @@ export function SamplePanel({
       {status !== 'ready' ? (
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-1.5 px-6 text-center">
           <p className={`text-sm ${status === 'loading' ? 'text-zinc-400' : 'text-amber-300'}`}>
-            {status === 'loading' ? 'Preparing the sample…' : 'The sample cannot be drawn'}
+            {status === 'loading'
+              ? t('Preparing the sample…', '표본을 준비하는 중…')
+              : t('The sample cannot be drawn', '표본을 뽑을 수 없습니다')}
           </p>
           {message && <p className="text-xs text-zinc-500">{message}</p>}
         </div>
@@ -110,9 +124,18 @@ export function SamplePanel({
               <>
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="min-w-0 text-xs text-zinc-200 tabular-nums truncate">
-                    The model says{' '}
-                    <span className="font-semibold text-zinc-100">{classLabel(item.class)}</span>, score{' '}
-                    {item.score.toFixed(2)}
+                    {t(
+                      <>
+                        The model says{' '}
+                        <span className="font-semibold text-zinc-100">{classLabel(item.class)}</span>, score{' '}
+                        {item.score.toFixed(2)}
+                      </>,
+                      <>
+                        모델 예측:{' '}
+                        <span className="font-semibold text-zinc-100">{classLabel(item.class)}</span>, 점수{' '}
+                        {item.score.toFixed(2)}
+                      </>,
+                    )}
                     {item.bbox && (
                       <span className="text-zinc-500">
                         {' '}
@@ -124,7 +147,7 @@ export function SamplePanel({
                     <button
                       type="button"
                       disabled={!canJudge}
-                      title="Back to “not judged”"
+                      title={t('Back to “not judged”', '판정하지 않은 상태로 되돌립니다')}
                       onClick={(event) => {
                         blurAfterMouse(event);
                         onClear();
@@ -140,8 +163,16 @@ export function SamplePanel({
                     <span className="text-amber-300/90">{blocked}</span>
                   ) : elsewhere ? (
                     <span className="text-amber-300/90">
-                      Showing {cameraShortName(viewingCamera ?? '')} — the box is in the{' '}
-                      {cameraShortName(item.camera)} photo.{' '}
+                      {t(
+                        <>
+                          Showing {cameraShortName(viewingCamera ?? '')} — the box is in the{' '}
+                          {cameraShortName(item.camera)} photo.{' '}
+                        </>,
+                        <>
+                          지금 보이는 것은 {cameraShortName(viewingCamera ?? '')} 사진이고, 박스는 {cameraShortName(item.camera)} 사진에
+                          있습니다.{' '}
+                        </>,
+                      )}
                       <button
                         type="button"
                         onClick={onShowBox}
@@ -152,18 +183,31 @@ export function SamplePanel({
                     </span>
                   ) : verdict ? (
                     <>
-                      Judged: <span className="text-zinc-200">{SAMPLE_VERDICT_NAME[verdict]}</span>
+                      {t('Judged:', '판정:')}{' '}
+                      <span className="text-zinc-200">
+                        {t(SAMPLE_VERDICT_NAME[verdict], SAMPLE_VERDICT_NAME_KO[verdict])}
+                      </span>
                     </>
                   ) : (
-                    'No label of any class is under this box. Is the object really there?'
+                    t(
+                      'No label of any class is under this box. Is the object really there?',
+                      '이 박스와 겹치는 라벨이 없습니다. 실제로 물체가 있나요?',
+                    )
                   )}
                 </p>
               </>
             ) : (
               <>
-                <p className="text-xs text-zinc-400">No sampled box is selected.</p>
+                <p className="text-xs text-zinc-400">{t('No sampled box is selected.', '고른 표본 박스가 없습니다.')}</p>
                 <p className="mt-0.5 text-[11px] text-zinc-500">
-                  Pick a row in the list, or press {keys.step} for the next box without a verdict.
+                  {t(
+                    <>
+                      Pick a row in the list, or press {keys.step} for the next box without a verdict.
+                    </>,
+                    <>
+                      목록에서 줄을 고르거나, {keys.step}를 누르면 아직 판정하지 않은 다음 박스로 갑니다.
+                    </>,
+                  )}
                 </p>
               </>
             )}
@@ -176,7 +220,7 @@ export function SamplePanel({
                     type="button"
                     disabled={!canJudge}
                     aria-pressed={active}
-                    title={SAMPLE_VERDICT_HINT[option]}
+                    title={t(SAMPLE_VERDICT_HINT[option], SAMPLE_VERDICT_HINT_KO[option])}
                     onClick={(event) => {
                       blurAfterMouse(event);
                       onVerdict(option);
@@ -196,7 +240,14 @@ export function SamplePanel({
             </div>
             {storageFailed && (
               <p className="mt-1 text-[11px] text-amber-300/90">
-                Saving to this browser is failing — verdicts will be lost on reload. Export them.
+                {t(
+                  <>
+                    Saving to this browser is failing — verdicts will be lost on reload. Export them.
+                  </>,
+                  <>
+                    이 브라우저에 저장하지 못하고 있습니다. 새로 고치면 판정이 사라지니 먼저 내보내세요.
+                  </>,
+                )}
               </p>
             )}
           </section>
@@ -210,13 +261,15 @@ export function SamplePanel({
 
 /** What the verdicts so far say about the whole population. */
 function Estimate({ summary }: { summary: SampleSummary }) {
+  const lang = useLang();
+  const t = useTr();
   const real = summary.estimates['real-object'];
   return (
     <section className="px-3 py-2" aria-label="Estimate">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className={SECTION_TITLE_CLASS}>{summary.complete ? 'Estimate' : 'Estimate so far'}</h3>
         <span className={`text-[11px] tabular-nums ${summary.complete ? 'text-zinc-400' : 'text-amber-300'}`}>
-          {describeProgress(summary)}
+          {describeProgress(summary, lang)}
         </span>
       </div>
       <div className="mt-1.5 flex h-1.5 rounded bg-zinc-800 overflow-hidden" aria-hidden="true">
@@ -232,19 +285,27 @@ function Estimate({ summary }: { summary: SampleSummary }) {
           ))}
       </div>
       <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">
-        <span className="text-zinc-500">Real objects without a label:</span>{' '}
-        <span className="text-zinc-200">{describeEstimate(real, summary.population)}</span>
+        <span className="text-zinc-500">{t('Real objects without a label:', '라벨이 없는 진짜 물체:')}</span>{' '}
+        <span className="text-zinc-200">{describeEstimate(real, summary.population, lang)}</span>
         {real && '.'}
       </p>
       <p className="mt-1 text-[10px] leading-snug text-zinc-500">
-        A sample estimate, not a count of all {summary.population.toLocaleString('en-US')} boxes. Per box: the
-        same object is often boxed again in the next frame, so the true range is somewhat wider.
+        {t(
+          <>
+            A sample estimate, not a count of all {summary.population.toLocaleString('en-US')} boxes. Per box: the
+            same object is often boxed again in the next frame, so the true range is somewhat wider.
+          </>,
+          <>
+            표본으로 추정한 값이지 박스 {summary.population.toLocaleString('en-US')}개를 모두 확인한 것이 아닙니다. 같은
+            물체가 다음 프레임에도 나오는 일이 많아서, 실제 범위는 이보다 조금 더 넓습니다.
+          </>,
+        )}
       </p>
       <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-zinc-500 tabular-nums">
         {SAMPLE_VERDICTS.map((verdict) => (
           <div key={verdict} className="inline-flex items-baseline gap-1">
             <dd className="font-semibold text-zinc-300">{summary.counts[verdict]}</dd>
-            <dt>{SAMPLE_VERDICT_NAME[verdict].toLowerCase()}</dt>
+            <dt>{t(SAMPLE_VERDICT_NAME[verdict].toLowerCase(), SAMPLE_VERDICT_NAME_KO[verdict])}</dt>
           </div>
         ))}
       </dl>

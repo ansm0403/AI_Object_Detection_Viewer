@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import { Fragment, type ReactNode } from 'react';
 import { describeRow, type CountSummary, type ErrorName, type Scores } from '@/lib/detection3d';
 import { OUTCOME_COLOR, OUTCOME_LABEL, formatPercent } from '@/lib/evaluation';
@@ -53,15 +54,18 @@ const score3 = (value: number | null) => (value === null || Number.isNaN(value) 
  * file against this app's labels — the panel never calls them a model's quality.
  */
 export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScene, onOpenScene, classFilterOn = false }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const { summary } = loaded;
   const { rules, threshold, minScore, selectedRow } = scoring;
-  const inputs = describeInputs(summary.inputs);
-  const leftOut = describeLeftOut(summary);
+  const inputs = describeInputs(summary.inputs, lang);
+  const leftOut = describeLeftOut(summary, lang);
   // (step C) Which split the covered scenes belong to — the scene's split comes
   // from the data (`scenes.json`), never from a list in the code.
   const splitNote = describeSplits(
     summary,
     (name) => scoring.scenes.find((scene) => scene.scene === name)?.split ?? null,
+    lang,
   );
 
   let headline: ReactNode;
@@ -74,23 +78,28 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
           {OUTCOME_LABEL[selectedRow.kind]}
         </span>
         <span className="text-zinc-200">
-          {selectedRow.labelId === null ? 'model box: ' : ''}
+          {selectedRow.labelId === null ? t('model box: ', '모델 박스: ') : ''}
           {classLabel(selectedRow.class)} · {Math.round(selectedRow.distance)} m
-          {selectedRow.score !== null ? ` · score ${selectedRow.score.toFixed(2)}` : ''}
+          {selectedRow.score !== null ? ` · ${t('score', '점수')} ${selectedRow.score.toFixed(2)}` : ''}
         </span>
       </>
     );
-    detail = describeRow(selectedRow, rules, threshold, minScore);
+    detail = describeRow(selectedRow, rules, threshold, minScore, lang);
   } else {
-    headline = <span className="text-zinc-500">No result selected</span>;
-    detail = 'Select a row, or a box in the 3D view, to see why it was scored that way.';
+    headline = <span className="text-zinc-500">{t('No result selected', '고른 결과가 없습니다')}</span>;
+    detail = t(
+      'Select a row, or a box in the 3D view, to see why it was scored that way.',
+      '목록의 줄이나 3D 화면의 박스를 고르면 왜 그렇게 채점됐는지 나옵니다.',
+    );
   }
 
   return (
     <aside className={`flex flex-col h-full ${PANEL_CLASS}`}>
       <PanelHeader title="Evaluation">
         <span className="text-[11px] text-zinc-500 tabular-nums truncate">
-          {scoring.scene ? `${scoring.scene.counts.frames} frames · 3D boxes` : 'this scene is not in the file'}
+          {scoring.scene
+            ? t(`${scoring.scene.counts.frames} frames · 3D boxes`, `프레임 ${scoring.scene.counts.frames}개 · 3D 박스`)
+            : t('this scene is not in the file', '이 장면은 파일에 없습니다')}
         </span>
       </PanelHeader>
 
@@ -108,13 +117,16 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
 
       <p
         aria-label="Conditions"
-        title="What every number below was computed from: this file, compared with this app's labels by the nuScenes detection benchmark's rules. The counts use the minimum score and the match distance; AP, mAP, the errors and NDS use every score in the file and all four distances."
+        title={t(
+          "What every number below was computed from: this file, compared with this app's labels by the nuScenes detection benchmark's rules. The counts use the minimum score and the match distance; AP, mAP, the errors and NDS use every score in the file and all four distances.",
+          '아래 숫자는 모두 이 파일을 이 앱의 라벨과 비교해 nuScenes 벤치마크 규칙으로 채점한 값입니다. 찾음, 놓침, 헛짚음의 개수는 Min score와 Match within을 따릅니다. AP, mAP, 오차, NDS는 두 설정과 상관없이 모든 점수와 네 거리를 씁니다.',
+        )}
         className="shrink-0 px-3 py-1.5 border-b border-zinc-800 text-[11px] leading-4 text-zinc-400 tabular-nums"
       >
         <span className="break-all font-mono text-zinc-300">{loaded.fileName}</span>
         {summary.synthetic && (
           <span
-            title={SYNTHETIC_RESULT.title}
+            title={t(SYNTHETIC_RESULT.title, SYNTHETIC_RESULT.titleKo)}
             className="ml-1.5 rounded-[3px] px-1 text-[9px] font-semibold uppercase leading-[14px] tracking-wider text-amber-300 ring-1 ring-inset ring-amber-400/40"
           >
             {SYNTHETIC_RESULT.tag}
@@ -128,14 +140,28 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
       <div className="flex-1 min-h-0 overflow-y-auto">
         {summary.synthetic && (
           <p data-part="synthetic-note" className="px-3 pt-2 text-[11px] leading-4 text-amber-300">
-            This file is synthetic — made from the labels, not a model’s output. Its numbers say nothing about any detector.
+            {t(
+              <>
+                This file is synthetic — made from the labels, not a model’s output. Its numbers say nothing about any detector.
+              </>,
+              <>
+                합성 파일입니다. 라벨로 만든 것이지 모델의 결과가 아닙니다. 이 숫자로 모델의 성능을 알 수 없습니다.
+              </>,
+            )}
           </p>
         )}
         {scoring.scene ? (
           <SceneScores name={currentScene ?? 'this scene'} counts={scoring.scene.counts} scores={scoring.scene.scores} classFilterOn={classFilterOn} threshold={threshold} />
         ) : (
           <p className="px-3 py-2 text-xs text-zinc-500">
-            The file has no entry for any frame of this scene: nothing was compared here.
+            {t(
+              <>
+                The file has no entry for any frame of this scene: nothing was compared here.
+              </>,
+              <>
+                파일에 이 장면의 프레임이 없어 비교하지 않았습니다.
+              </>,
+            )}
           </p>
         )}
         <FrameLine scoring={scoring} frameIndex={frameIndex} />
@@ -144,7 +170,7 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
         <section className="px-3 py-2 border-t border-zinc-800">
           <div className="flex items-baseline justify-between gap-2 mb-1">
             <h3 className={SECTION_TITLE_CLASS}>Scenes in this file</h3>
-            <span className="text-[11px] text-zinc-600 tabular-nums">recall · labels found</span>
+            <span className="text-[11px] text-zinc-600 tabular-nums">{t('recall · labels found', 'Recall · 찾은 라벨')}</span>
           </div>
           {scoring.splits.length === 0 ? (
             <Totals part="file-scores" counts={scoring.file.counts} scores={scoring.file.scores} />
@@ -185,8 +211,14 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
                     onClick={() => onOpenScene?.(scene.scene)}
                     title={
                       counts
-                        ? `Open ${scene.scene}: ${number(counts.found)} of ${number(counts.labels)} scored labels found in ${counts.frames} frames, ${number(counts.falseAlarm)} false alarms`
-                        : `Open ${scene.scene}: the file has no entry for any of its frames`
+                        ? t(
+                            `Open ${scene.scene}: ${number(counts.found)} of ${number(counts.labels)} scored labels found in ${counts.frames} frames, ${number(counts.falseAlarm)} false alarms`,
+                            `${scene.scene} 열기 · 라벨 ${number(counts.labels)}개 중 ${number(counts.found)}개 찾음 · 헛짚음 ${number(counts.falseAlarm)}개 (프레임 ${counts.frames}개)`,
+                          )
+                        : t(
+                            `Open ${scene.scene}: the file has no entry for any of its frames`,
+                            `${scene.scene} 열기: 파일에 이 장면의 프레임이 없습니다`,
+                          )
                     }
                     className={`w-full flex items-center gap-2 rounded px-1 text-left text-[11px] leading-5 tabular-nums enabled:hover:bg-zinc-800/60 ${current ? 'bg-zinc-800/40' : ''}`}
                   >
@@ -203,7 +235,7 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
                         </span>
                       </>
                     ) : (
-                      <span className="flex-1 text-right text-zinc-600">not in the file</span>
+                      <span className="flex-1 text-right text-zinc-600">{t('not in the file', '파일에 없음')}</span>
                     )}
                   </button>
                 </li>
@@ -216,21 +248,25 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
           <div className="flex items-baseline justify-between gap-2 mb-1">
             <h3 className={SECTION_TITLE_CLASS}>File</h3>
             <span className="text-[11px] text-zinc-600 tabular-nums whitespace-nowrap">
-              {formatFileSize(loaded.fileSize)} · read in {formatReadTime(loaded.readMs)}
+              {formatFileSize(loaded.fileSize)} ·{' '}
+              {t(`read in ${formatReadTime(loaded.readMs)}`, `읽는 데 ${formatReadTime(loaded.readMs)}`)}
             </span>
           </div>
           <dl className="grid grid-cols-[auto_auto_1fr] gap-x-3 gap-y-0.5 text-[11px] leading-4 tabular-nums">
             <Row term="Frames in the file" value={number(summary.framesInFile)} />
-            <Row term="Used" value={number(summary.framesUsed)} note="frames of this app" tone="strong" />
-            <Row term="Skipped" value={number(summary.framesSkipped)} note="frames of scenes this app does not hold" />
-            <Row term="Not covered" value={number(summary.framesNotCovered)} note="frames of this app the file has no entry for" />
+            <Row term="Used" value={number(summary.framesUsed)} note={t('frames of this app', '이 앱에 있는 프레임')} tone="strong" />
+            <Row term="Skipped" value={number(summary.framesSkipped)} note={t('frames of scenes this app does not hold', '이 앱에 없는 장면의 프레임')} />
+            <Row term="Not covered" value={number(summary.framesNotCovered)} note={t('frames of this app the file has no entry for', '이 앱에는 있지만 파일에 없는 프레임')} />
             {summary.framesUnreadable > 0 && (
-              <Row term="Unreadable" value={number(summary.framesUnreadable)} note="frames of this app whose entry is not a list of boxes" tone="warn" />
+              <Row term="Unreadable" value={number(summary.framesUnreadable)} note={t('frames of this app whose entry is not a list of boxes', '박스 목록을 읽을 수 없는 프레임')} tone="warn" />
             )}
             <Row
               term="Boxes read"
               value={number(summary.boxesRead)}
-              note={`score ${describeScoreRange(summary)} · ${summary.classes.length} class${summary.classes.length === 1 ? '' : 'es'}`}
+              note={t(
+                `score ${describeScoreRange(summary)} · ${summary.classes.length} class${summary.classes.length === 1 ? '' : 'es'}`,
+                `점수 ${describeScoreRange(summary)} · 클래스 ${summary.classes.length}개`,
+              )}
               tone="strong"
             />
             {leftOut && <Row term="Left out" value={number(summary.boxesLeftOut)} note={leftOut} tone="warn" />}
@@ -238,9 +274,9 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
           {/* (step C) What is odd about the file stays next to its numbers for
               as long as they are on screen — the dialog said it once. */}
           {[
-            ['partial-note', describePartialRead(summary)] as const,
-            ['box-limit-note', describeBoxLimit(summary)] as const,
-            ['score-range-note', describeScoreOutliers(summary)] as const,
+            ['partial-note', describePartialRead(summary, lang)] as const,
+            ['box-limit-note', describeBoxLimit(summary, lang)] as const,
+            ['score-range-note', describeScoreOutliers(summary, lang)] as const,
           ].map(
             ([part, text]) =>
               text && (
@@ -250,9 +286,17 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
               ),
           )}
           <p className="mt-1.5 text-[11px] leading-4 text-zinc-500">
-            {inputs ? `The file says: ${inputs}. ` : 'The file does not say what the model used. '}
-            It names no model. {RESULT_KEPT.charAt(0).toUpperCase() + RESULT_KEPT.slice(1)}; nothing was sent to a
-            server.
+            {t(
+              <>
+                {inputs ? `The file says: ${inputs}. ` : 'The file does not say what the model used. '}
+                It names no model. {RESULT_KEPT.charAt(0).toUpperCase() + RESULT_KEPT.slice(1)}; nothing was sent to a
+                server.
+              </>,
+              <>
+                {inputs ? `모델이 쓴 입력(파일에 적힌 것): ${inputs}. ` : '모델이 쓴 입력은 파일에 적혀 있지 않습니다. '}
+                모델 이름은 파일에 없습니다. 이 결과는 새로 고치면 사라지고, 서버로 보내지 않았습니다.
+              </>,
+            )}
           </p>
         </section>
       </div>
@@ -262,11 +306,12 @@ export function DetectionResultsPanel({ loaded, scoring, frameIndex, currentScen
 
 /** `val` / `train` next to a scene — the dataset split the scene belongs to. Amber for the training split. */
 function SplitTag({ split, dim = false }: { split: 'train' | 'val'; dim?: boolean }) {
+  const t = useTr();
   const text = SPLIT_TEXT[split];
   return (
     <span
       data-split={split}
-      title={text.title}
+      title={t(text.title, text.titleKo)}
       className={`mr-1.5 inline-block rounded-[3px] px-1 text-[9px] font-semibold leading-[14px] ring-1 ring-inset ${
         dim
           ? 'text-zinc-600 ring-zinc-800'
@@ -300,7 +345,8 @@ function Totals({
   counts: CountSummary;
   scores: Scores;
 }) {
-  const frames = `${number(counts.frames)} frames`;
+  const t = useTr();
+  const frames = t(`${number(counts.frames)} frames`, `프레임 ${number(counts.frames)}개`);
   const pairs: [string, string][] = [
     ['Precision', formatPercent(counts.precision)],
     ['Recall', formatPercent(counts.recall)],
@@ -313,7 +359,7 @@ function Totals({
         <span className="block">
           <SplitTag split={split.split} />
           <span className="text-[11px] text-zinc-500">
-            {split.scenes} scene{split.scenes === 1 ? '' : 's'}
+            {t(`${split.scenes} scene${split.scenes === 1 ? '' : 's'}`, `장면 ${split.scenes}개`)}
             <span className="mx-1.5 text-zinc-700">·</span>
             {frames}
           </span>
@@ -348,6 +394,7 @@ function SceneScores({
   classFilterOn: boolean;
   threshold: number;
 }) {
+  const t = useTr();
   const unlabelled = scores.classes.filter((c) => c.labels === 0).map((c) => c.class);
   return (
     <section className="px-3 pt-2 pb-1.5" data-part="scene-scores">
@@ -355,39 +402,63 @@ function SceneScores({
         This scene <span className="text-zinc-300 tabular-nums">{name}</span>
         <span data-part="score-scope" className={classFilterOn ? 'text-amber-300' : undefined}>
           {' '}
-          · all classes{classFilterOn ? ' — not filtered' : ''}
+          · {t('all classes', '모든 클래스')}
+          {classFilterOn ? t(' — not filtered', ' — 클래스 필터와 무관') : ''}
         </span>
       </p>
       <dl className="grid grid-cols-[auto_auto_1fr] items-baseline gap-x-3 gap-y-0.5">
-        <dt className={SECTION_TITLE_CLASS} title="Precision = found ÷ (found + false alarms): of the model boxes at or above the minimum score, how many matched a label">
+        <dt className={SECTION_TITLE_CLASS} title={t(
+            'Precision = found ÷ (found + false alarms): of the model boxes at or above the minimum score, how many matched a label',
+            'Precision(정밀도): 모델 박스 중 라벨과 맞은 비율입니다. 찾음 ÷ (찾음 + 헛짚음). Min score 이상인 박스만 셉니다.',
+          )}>
           Precision
         </dt>
         <dd className="text-base font-semibold text-zinc-100 tabular-nums text-right">{formatPercent(counts.precision)}</dd>
         <dd className="min-w-0 text-[11px] leading-4 text-zinc-500 tabular-nums">
-          {counts.boxes > 0 ? `${number(counts.found)} of ${number(counts.boxes)} model boxes matched a label` : 'no model box at this score'}
+          {counts.boxes > 0
+            ? t(
+                `${number(counts.found)} of ${number(counts.boxes)} model boxes matched a label`,
+                `모델 박스 ${number(counts.boxes)}개 중 ${number(counts.found)}개가 라벨과 맞음`,
+              )
+            : t('no model box at this score', '이 점수에서는 모델 박스가 없음')}
         </dd>
-        <dt className={SECTION_TITLE_CLASS} title="Recall = found ÷ (found + missed): of the scored labels, how many a model box matched">
+        <dt className={SECTION_TITLE_CLASS} title={t(
+            'Recall = found ÷ (found + missed): of the scored labels, how many a model box matched',
+            'Recall(재현율): 채점 대상 라벨 중 모델이 찾은 비율입니다. 찾음 ÷ (찾음 + 놓침).',
+          )}>
           Recall
         </dt>
         <dd className="text-base font-semibold text-zinc-100 tabular-nums text-right">{formatPercent(counts.recall)}</dd>
         <dd className="min-w-0 text-[11px] leading-4 text-zinc-500 tabular-nums">
-          {number(counts.found)} of {number(counts.labels)} labels in {counts.frames} frames were found
+          {t(
+            `${number(counts.found)} of ${number(counts.labels)} labels in ${counts.frames} frames were found`,
+            `프레임 ${counts.frames}개의 라벨 ${number(counts.labels)}개 중 ${number(counts.found)}개를 찾음`,
+          )}
         </dd>
         <dt
           className={SECTION_TITLE_CLASS}
-          title={`mAP by the benchmark's rule: AP averaged over the four match distances, then over all ${scores.classes.length} classes. A class with no scored label here counts as 0. It uses every score in the file — the minimum score and the ${threshold} m choice do not move it.`}
+          title={t(
+            `mAP by the benchmark's rule: AP averaged over the four match distances, then over all ${scores.classes.length} classes. A class with no scored label here counts as 0. It uses every score in the file — the minimum score and the ${threshold} m choice do not move it.`,
+            `벤치마크 방식의 mAP입니다. 네 거리의 AP를 평균하고, 다시 클래스 ${scores.classes.length}개로 평균합니다. 이 장면에 채점 대상 라벨이 없는 클래스는 0으로 들어갑니다. Min score나 Match within(지금 ${threshold} m)을 바꿔도 이 값은 그대로입니다.`,
+          )}
         >
           mAP
         </dt>
         <dd className="text-base font-semibold text-zinc-100 tabular-nums text-right">{score3(scores.meanAp)}</dd>
-        <dd className="min-w-0 text-[11px] leading-4 text-zinc-500 tabular-nums" title={unlabelled.length > 0 ? `No scored label here: ${unlabelled.join(', ')} — each counts as 0 in mAP.` : undefined}>
+        <dd className="min-w-0 text-[11px] leading-4 text-zinc-500 tabular-nums" title={unlabelled.length > 0 ? t(`No scored label here: ${unlabelled.join(', ')} — each counts as 0 in mAP.`, `이 장면에 채점 대상 라벨이 없는 클래스: ${unlabelled.join(', ')}. mAP에 0으로 들어갑니다.`) : undefined}>
           {scores.labelledClasses < scores.classes.length
-            ? `${score3(scores.meanApLabelled)} over the ${scores.labelledClasses} classes labelled here`
-            : `all ${scores.classes.length} classes are labelled here`}
+            ? t(
+                `${score3(scores.meanApLabelled)} over the ${scores.labelledClasses} classes labelled here`,
+                `라벨이 있는 클래스 ${scores.labelledClasses}개만 평균하면 ${score3(scores.meanApLabelled)}`,
+              )
+            : t(`all ${scores.classes.length} classes are labelled here`, `클래스 ${scores.classes.length}개 모두 라벨이 있음`)}
         </dd>
         <dt
           className={SECTION_TITLE_CLASS}
-          title={`${NUSCENES_COMBINED_SCORE} = (5 × mAP + the five error scores) ÷ 10, where an error score is 1 − error, not below 0. The benchmark's combined score.`}
+          title={t(
+            `${NUSCENES_COMBINED_SCORE} = (5 × mAP + the five error scores) ÷ 10, where an error score is 1 − error, not below 0. The benchmark's combined score.`,
+            `${NUSCENES_COMBINED_SCORE} 는 벤치마크의 종합 점수입니다. (5 × mAP + 오차 점수 5개) ÷ 10. 오차 점수는 1 − 오차이고, 가장 낮으면 0입니다.`,
+          )}
         >
           {NUSCENES_COMBINED_SCORE}
         </dt>
@@ -405,6 +476,7 @@ function SceneScores({
 
 /** The frame on screen: its four counts. */
 function FrameLine({ scoring, frameIndex }: { scoring: DetectionScoring; frameIndex: number }) {
+  const t = useTr();
   const frame = scoring.frame;
   return (
     <section className="px-3 py-1.5 border-t border-zinc-800" data-part="frame-counts">
@@ -426,7 +498,7 @@ function FrameLine({ scoring, frameIndex }: { scoring: DetectionScoring; frameIn
           ))}
         </p>
       ) : (
-        <p className="text-xs text-zinc-500">Frame {frameIndex} · not in the file</p>
+        <p className="text-xs text-zinc-500">Frame {frameIndex} · {t('not in the file', '파일에 없음')}</p>
       )}
     </section>
   );
@@ -435,13 +507,17 @@ function FrameLine({ scoring, frameIndex }: { scoring: DetectionScoring; frameIn
 /** AP and the errors per class, with the label count next to every number. */
 function ClassTable({ scores, threshold }: { scores: Scores; threshold: number }) {
   const error = (value: number, digits = 2) => (Number.isNaN(value) ? '—' : value.toFixed(digits));
+  const t = useTr();
   const unlabelled = scores.classes.filter((c) => c.labels === 0);
   return (
     <section className="px-3 py-2 border-t border-zinc-800" data-part="class-table">
       <div className="flex items-baseline justify-between gap-2 mb-1">
         <h3 className={SECTION_TITLE_CLASS}>AP by class</h3>
-        <span className="text-[11px] text-zinc-600" title={`AP: mean over the four match distances. Centre error (ATE), size error (ASE) and heading error (AOE) are measured on the pairs matched within ${threshold} m. Labels: scored labels of the class in this scene.`}>
-          AP · centre · size · heading · labels
+        <span className="text-[11px] text-zinc-600" title={t(
+            `AP: mean over the four match distances. Centre error (ATE), size error (ASE) and heading error (AOE) are measured on the pairs matched within ${threshold} m. Labels: scored labels of the class in this scene.`,
+            `AP는 네 거리의 평균입니다. 중심(ATE), 크기(ASE), 방향(AOE) 오차는 ${threshold} m 안에서 짝지은 박스로 잽니다. 라벨은 이 장면의 채점 대상 개수입니다.`,
+          )}>
+          {t('AP · centre · size · heading · labels', 'AP · 중심 · 크기 · 방향 · 라벨')}
         </span>
       </div>
       <ul className="space-y-0.5">
@@ -456,16 +532,16 @@ function ClassTable({ scores, threshold }: { scores: Scores; threshold: number }
                 <span className="block h-full rounded" style={{ width: `${c.meanAp * 100}%`, backgroundColor: getClassColor(c.class) }} />
               </span>
               <span className="w-9 shrink-0 text-right text-zinc-100">{c.meanAp.toFixed(3)}</span>
-              <span className="w-10 shrink-0 text-right text-[11px] text-zinc-400" title="Centre error (ATE), metres">
+              <span className="w-10 shrink-0 text-right text-[11px] text-zinc-400" title={t('Centre error (ATE), metres', '중심 오차(ATE), m')}>
                 {error(c.errors.trans)} m
               </span>
-              <span className="w-7 shrink-0 text-right text-[11px] text-zinc-500" title="Size error (ASE), 1 − IoU">
+              <span className="w-7 shrink-0 text-right text-[11px] text-zinc-500" title={t('Size error (ASE), 1 − IoU', '크기 오차(ASE), 1 − IoU')}>
                 {error(c.errors.scale)}
               </span>
-              <span className="w-7 shrink-0 text-right text-[11px] text-zinc-500" title="Heading error (AOE), radians">
+              <span className="w-7 shrink-0 text-right text-[11px] text-zinc-500" title={t('Heading error (AOE), radians', '방향 오차(AOE), 라디안')}>
                 {error(c.errors.orient)}
               </span>
-              <span className="w-9 shrink-0 text-right text-[11px] text-zinc-500" title="Scored labels of this class in this scene">
+              <span className="w-9 shrink-0 text-right text-[11px] text-zinc-500" title={t('Scored labels of this class in this scene', '이 장면에서 채점 대상인 이 클래스의 라벨 수입니다')}>
                 {number(c.labels)}
               </span>
             </li>
@@ -473,8 +549,16 @@ function ClassTable({ scores, threshold }: { scores: Scores; threshold: number }
       </ul>
       {unlabelled.length > 0 && (
         <p className="mt-1 text-[11px] leading-4 text-zinc-500" data-part="unlabelled-classes">
-          No scored label in this scene: {unlabelled.map((c) => c.class).join(', ')}. The benchmark counts each as AP 0, which is
-          why mAP is below every bar above.
+          {t(
+            <>
+              No scored label in this scene: {unlabelled.map((c) => c.class).join(', ')}. The benchmark counts each as AP 0, which is
+              why mAP is below every bar above.
+            </>,
+            <>
+              이 장면에 채점 대상 라벨이 없는 클래스: {unlabelled.map((c) => c.class).join(', ')}.
+              벤치마크는 AP를 0으로 계산합니다. 그래서 mAP가 위의 막대보다 낮습니다.
+            </>,
+          )}
         </p>
       )}
     </section>

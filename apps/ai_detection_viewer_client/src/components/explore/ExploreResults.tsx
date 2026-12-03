@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import { useEffect, useRef } from 'react';
 import {
   describeFolded,
@@ -59,6 +60,8 @@ export function ExploreResults({
   scenesPending,
   stepHint,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const selectedRef = useScrollSelectedIntoView(currentFrameId, `${order}:${hits.length}`);
   // When the result set changes and the frame on screen is not in it, start at
   // the top: the list keeps its scroll position otherwise, which after a search
@@ -94,7 +97,14 @@ export function ExploreResults({
           scored boxes; this one holds frames (usage finding #12). */}
       <PanelHeader title="Matches" count={hits.length}>
         <span className="text-[11px] text-zinc-500 tabular-nums">
-          {scenesWithMatches} of {scenesSearched} scene{scenesSearched === 1 ? '' : 's'}
+          {t(
+            <>
+              {scenesWithMatches} of {scenesSearched} scene{scenesSearched === 1 ? '' : 's'}
+            </>,
+            <>
+              장면 {scenesSearched}개 중 {scenesWithMatches}개
+            </>,
+          )}
         </span>
       </PanelHeader>
       <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-zinc-800 px-3">
@@ -117,7 +127,14 @@ export function ExploreResults({
       </div>
       {scenesPending > 0 && (
         <p className="shrink-0 border-b border-zinc-800 bg-sky-500/10 px-3 py-1 text-[11px] text-sky-200">
-          Loading {scenesPending} more scene{scenesPending === 1 ? '' : 's'} — the list is not complete yet.
+          {t(
+            <>
+              Loading {scenesPending} more scene{scenesPending === 1 ? '' : 's'} — the list is not complete yet.
+            </>,
+            <>
+              장면 {scenesPending}개를 더 불러오는 중입니다. 목록이 더 늘어날 수 있습니다.
+            </>,
+          )}
         </p>
       )}
       {/* (usage finding #42) Value order: the rows are moments, and the list
@@ -125,22 +142,24 @@ export function ExploreResults({
       {moments && moments.length > 0 && (
         <p
           data-part="moments-note"
-          title={momentsTitle()}
+          title={momentsTitle(undefined, lang)}
           className="shrink-0 border-b border-zinc-800 px-3 py-1 text-[11px] leading-4 text-zinc-400 tabular-nums"
         >
-          {describeMoments(moments.length)}
+          {describeMoments(moments.length, undefined, lang)}
         </p>
       )}
       {hits.length === 0 ? (
         <p className="p-4 text-xs text-zinc-500">
-          {scenesPending > 0 ? 'No frames match so far.' : 'No frames match.'}
+          {scenesPending > 0
+            ? t('No frames match so far.', '아직 조건에 맞는 프레임이 없습니다.')
+            : t('No frames match.', '조건에 맞는 프레임이 없습니다.')}
         </p>
       ) : (
         <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto" aria-label="Matching frames">
           {rows.map(({ hit, moment, isCurrent }, index) => {
             const startsScene = order === 'scene' && (index === 0 || rows[index - 1].hit.scene !== hit.scene);
             const value = hit.values[0] ?? null;
-            const folded = moment ? describeFolded(moment) : null;
+            const folded = moment ? describeFolded(moment, lang) : null;
             return (
               <li key={hit.frameId} ref={isCurrent ? selectedRef : undefined}>
                 {startsScene && (
@@ -180,7 +199,7 @@ export function ExploreResults({
                         )}
                       </span>
                       {first && (
-                        <span className="truncate text-amber-300" title={describeValue(first, value)}>
+                        <span className="truncate text-amber-300" title={describeValue(first, value, undefined, lang)}>
                           {first.kind === 'time' ? '' : (value ?? '–')}
                         </span>
                       )}

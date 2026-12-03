@@ -20,6 +20,7 @@ import {
 } from '@/lib/editing';
 import type { Point3D } from '@/lib/types';
 import { ViewerLabel } from '@/components/workspace';
+import { useLang, useTr } from '@/components/language';
 import { INSIDE_COLOR } from './BevPoints';
 import { SIZE_EDGE_COLOR } from './BevEditor';
 import type { EditTarget } from './useBoxEditor';
@@ -65,16 +66,30 @@ const ARIA: Record<ElevationKind, string> = {
   side: 'Side view of the box',
   front: 'Front view of the box',
 };
-const TITLES: Record<ElevationHandle, string> = {
-  top: 'Drag: the height of the box. Its bottom stays where it is.',
-  bottom: 'Drag: the bottom of the box. Its top stays where it is.',
-  lift: 'Drag: the whole box up or down. Its size stays.',
+const TITLES: Record<ElevationHandle, { en: string; ko: string }> = {
+  top: {
+    en: 'Drag: the height of the box. Its bottom stays where it is.',
+    ko: '끌면 박스의 높이가 바뀝니다. 바닥은 그대로입니다.',
+  },
+  bottom: {
+    en: 'Drag: the bottom of the box. Its top stays where it is.',
+    ko: '끌면 박스의 바닥이 움직입니다. 윗면은 그대로입니다.',
+  },
+  lift: {
+    en: 'Drag: the whole box up or down. Its size stays.',
+    ko: '끌면 박스 전체가 위아래로 움직입니다. 크기는 그대로입니다.',
+  },
 };
 /** (#25) What the arrow keys do while the pointer is over the view — said in the tooltip of the box. */
-const KEY_TITLES: Record<ElevationKind, string> = {
-  side: 'Arrow keys, while the pointer is here: ← → the box\'s back / front, ↑ ↓ up / down (Shift: 50 cm).',
-  front:
-    'Arrow keys, while the pointer is here: ← → the box\'s right / left (this view faces the box, so its right side is on your left), ↑ ↓ up / down (Shift: 50 cm).',
+const KEY_TITLES: Record<ElevationKind, { en: string; ko: string }> = {
+  side: {
+    en: 'Arrow keys, while the pointer is here: ← → the box\'s back / front, ↑ ↓ up / down (Shift: 50 cm).',
+    ko: '포인터가 여기 있으면 화살표 키로 움직입니다. ← → 박스의 뒤 / 앞, ↑ ↓ 위 / 아래. Shift를 함께 누르면 50 cm씩 움직입니다.',
+  },
+  front: {
+    en: 'Arrow keys, while the pointer is here: ← → the box\'s right / left (this view faces the box, so its right side is on your left), ↑ ↓ up / down (Shift: 50 cm).',
+    ko: '포인터가 여기 있으면 화살표 키로 움직입니다. ← → 박스의 오른쪽 / 왼쪽, ↑ ↓ 위 / 아래. 박스를 마주 보는 화면이라 좌우가 반대입니다. Shift를 함께 누르면 50 cm씩 움직입니다.',
+  },
 };
 
 /** The square drawn in the middle of the top and of the bottom edge, px. */
@@ -113,6 +128,8 @@ export function ElevationView({
   onPointerHere,
   sizeLit = false,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const rootRef = useRef<HTMLDivElement>(null);
 
   // (#25) A view that goes away under the pointer (the arrangement flipped)
@@ -343,7 +360,7 @@ export function ElevationView({
               vectorEffect="non-scaling-stroke"
               style={{ cursor: locked ? 'not-allowed' : 'ns-resize' }}
             >
-              <title>{locked ?? `${TITLES.lift} ${KEY_TITLES[kind]}`}</title>
+              <title>{locked ?? `${TITLES.lift[lang]} ${KEY_TITLES[kind][lang]}`}</title>
             </rect>
             {/* The front of the box: its right edge in the side view. (The front
                 view looks AT the front — the whole rectangle is the front face.) */}
@@ -405,7 +422,7 @@ export function ElevationView({
                         fill="transparent"
                         style={{ cursor: locked ? 'not-allowed' : 'row-resize' }}
                       >
-                        <title>{locked ?? TITLES[edge]}</title>
+                        <title>{locked ?? TITLES[edge][lang]}</title>
                       </rect>
                     </g>
                   );
@@ -422,7 +439,7 @@ export function ElevationView({
           data-part="elevation-note"
           className="absolute top-2 right-2 z-10 pointer-events-none rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 bg-zinc-950/70 ring-1 ring-zinc-700 whitespace-nowrap"
         >
-          front of the box →
+          {t('front of the box →', '박스의 앞쪽 →')}
         </span>
       )}
       {target && !locked && view && !handlesShown && (
@@ -430,16 +447,16 @@ export function ElevationView({
           data-part="elevation-zoom-hint"
           className="absolute top-9 left-2 z-10 max-w-[calc(100%-1rem)] pointer-events-none rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 bg-zinc-950/80 ring-1 ring-zinc-700 whitespace-nowrap"
         >
-          Zoom in for the edges
+          {t('Zoom in for the edges', '확대하면 변이 나옵니다')}
         </span>
       )}
       {keysShown && (
         <span
           data-part="elevation-keys"
-          title={KEY_TITLES[kind]}
+          title={KEY_TITLES[kind][lang]}
           className="absolute bottom-8 left-2 z-10 max-w-[calc(100%-1rem)] pointer-events-none rounded px-1.5 py-0.5 text-[10px] leading-4 text-sky-200 bg-zinc-950/80 ring-1 ring-sky-400/45 whitespace-nowrap"
         >
-          {elevationKeysLine(kind, size.width)}
+          {elevationKeysLine(kind, size.width, lang)}
         </span>
       )}
       {target && (

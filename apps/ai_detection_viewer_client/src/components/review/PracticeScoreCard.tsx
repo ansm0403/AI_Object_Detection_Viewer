@@ -9,6 +9,7 @@ import {
 } from '@/lib/review';
 import { displayId } from '@/lib/ui/display-id';
 import { SECTION_TITLE_CLASS } from '@/components/workspace';
+import { useTr } from '@/components/language';
 
 const KIND_LABELS: Record<PracticeErrorKind, string> = {
   position: 'position',
@@ -59,6 +60,7 @@ export function PracticeScoreCard({
   closeness = [],
   onSelect,
 }: Props) {
+  const t = useTr();
   return (
     <section className="px-3 py-2.5 border-b border-zinc-800 bg-amber-500/[0.06]">
       <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -82,15 +84,18 @@ export function PracticeScoreCard({
         <div data-part="score-frame" className="flex items-baseline gap-x-3">
           <span className={SCORE_ROW_LABEL}>This frame</span>
           <dl className="flex flex-wrap gap-x-4 gap-y-0.5">
-            <Stat label="Found" title="Planted errors of this frame that you rejected">
+            <Stat label="Found" title={t('Planted errors of this frame that you rejected', '이 프레임에 심어 둔 오류 중 반려해서 찾아낸 개수입니다')}>
               {frameScore.found} / {frameScore.planted}
             </Stat>
-            <Stat label="Missed" title="Planted errors of this frame that you approved">
+            <Stat label="Missed" title={t('Planted errors of this frame that you approved', '이 프레임에 심어 둔 오류 중 승인해서 놓친 개수입니다')}>
               {frameScore.missed}
             </Stat>
             <Stat
               label="False alarms"
-              title="Boxes of this frame you rejected that were not planted errors"
+              title={t(
+                'Boxes of this frame you rejected that were not planted errors',
+                '이 프레임에서 반려했지만 심어 둔 오류가 아닌 박스의 개수입니다',
+              )}
             >
               {frameScore.falseAlarms}
             </Stat>
@@ -99,30 +104,36 @@ export function PracticeScoreCard({
         <div data-part="score-scene" className="flex items-baseline gap-x-3">
           <span className={SCORE_ROW_LABEL}>All frames</span>
           <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-            <Stat label="Found" title="Planted errors you rejected, in every frame of this scene">
+            <Stat label="Found" title={t('Planted errors you rejected, in every frame of this scene', '이 장면 전체에 심어 둔 오류 중 반려해서 찾아낸 개수입니다')}>
               {overallScore.found} / {overallScore.planted}
             </Stat>
           </dl>
           {overallScore.found > 0 && (
             <span className="text-[11px] text-zinc-500">
-              {overallScore.foundWithReason} with the matching reason
+              {t(
+                `${overallScore.foundWithReason} with the matching reason`,
+                `그중 ${overallScore.foundWithReason}개는 이유도 맞음`,
+              )}
             </span>
           )}
         </div>
       </div>
       <p className="mt-0.5 text-[11px] text-zinc-600">
-        LiDAR and visibility values still describe the original labels.
+        {t(
+          'LiDAR and visibility values still describe the original labels.',
+          'LiDAR와 Visible 값은 원래 라벨 기준입니다.',
+        )}
       </p>
       {revealed && (
         <ul className="mt-1.5 flex flex-wrap gap-1.5">
           {plantedInFrame.length === 0 && (
-            <li className="text-[11px] text-zinc-500">No planted errors in this frame.</li>
+            <li className="text-[11px] text-zinc-500">{t('No planted errors in this frame.', '이 프레임에는 심은 오류가 없습니다.')}</li>
           )}
           {plantedInFrame.map((error) => (
             <li key={error.objectId}>
               <button
                 type="button"
-                title={`${error.detail} — click to select`}
+                title={`${error.detail} — ${t('click to select', '누르면 고릅니다')}`}
                 onClick={(e) => {
                   onSelect(error.objectId);
                   if (e.detail > 0) e.currentTarget.blur();
@@ -140,13 +151,19 @@ export function PracticeScoreCard({
         <div data-part="closeness" className="mt-2">
           <h4
             className="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90"
-            title="How far each box you edited is from the nuScenes label it was made from: as the practice set showed it → with your edit. 0 = the same as the nuScenes label."
+            title={t(
+              'How far each box you edited is from the nuScenes label it was made from: as the practice set showed it → with your edit. 0 = the same as the nuScenes label.',
+              '고친 박스와 진짜 nuScenes 라벨의 차이입니다. 화살표 왼쪽은 고치기 전, 오른쪽은 고친 뒤입니다. 0이면 라벨과 같습니다.',
+            )}
           >
-            Your edits · distance to the real label
+            {t('Your edits · distance to the real label', '고친 박스 · 진짜 라벨까지의 거리')}
           </h4>
           {closeness.length === 0 ? (
             <p className="mt-0.5 text-[11px] text-zinc-500">
-              No box of this frame has been edited. Select one and press E.
+              {t(
+                'No box of this frame has been edited. Select one and press E.',
+                '이 프레임에는 고친 박스가 없습니다. 박스를 고르고 E를 누르세요.',
+              )}
             </p>
           ) : (
             <table className="mt-0.5 w-full text-[11px] tabular-nums">
@@ -164,7 +181,7 @@ export function PracticeScoreCard({
                     <td className="py-0.5 pr-1 whitespace-nowrap">
                       <button
                         type="button"
-                        title="Click to select"
+                        title={t('Click to select', '누르면 고릅니다')}
                         onClick={(e) => {
                           onSelect(row.objectId);
                           if (e.detail > 0) e.currentTarget.blur();

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/language';
 import { formatPercent, ratio, type GroupScore, type ScenesEvaluation } from '@/lib/evaluation';
 import { SECTION_TITLE_CLASS } from '@/components/workspace';
 
@@ -32,6 +33,7 @@ export function SceneScores({
   onOpenScene,
   onOpenReport,
 }: Props) {
+  const t = useTr();
   const { total, scenes, day, night, notEvaluated } = evaluation;
   const labels = total.counts.found + total.counts.missed;
   const pending = scenesTotal - scenes.length - notEvaluated.length;
@@ -43,8 +45,16 @@ export function SceneScores({
       <div className="flex items-baseline justify-between gap-2 mb-1">
         <h3 className={SECTION_TITLE_CLASS}>All scenes</h3>
         <span className="text-[11px] text-zinc-600 tabular-nums">
-          {pending > 0 ? `${scenes.length} of ${scenesTotal} scenes loaded · ` : `${scenes.length} scenes · `}
-          {number(total.photos)} photos
+          {t(
+            <>
+              {pending > 0 ? `${scenes.length} of ${scenesTotal} scenes loaded · ` : `${scenes.length} scenes · `}
+              {number(total.photos)} photos
+            </>,
+            <>
+              {pending > 0 ? `장면 ${scenesTotal}개 중 ${scenes.length}개를 불러옴 · ` : `장면 ${scenes.length}개 · `}
+              사진 {number(total.photos)}장
+            </>,
+          )}
         </span>
       </div>
       <p className="text-xs tabular-nums text-zinc-300">
@@ -52,7 +62,10 @@ export function SceneScores({
         <span className="mx-1.5 text-zinc-700">·</span>
         Recall <span className="font-semibold text-zinc-100">{formatPercent(total.recall)}</span>
         <span className="ml-2 text-[11px] text-zinc-500">
-          {number(total.counts.found)} of {number(labels)} labels found
+          {t(
+            `${number(total.counts.found)} of ${number(labels)} labels found`,
+            `라벨 ${number(labels)}개 중 ${number(total.counts.found)}개를 찾음`,
+          )}
         </span>
       </p>
 
@@ -69,8 +82,11 @@ export function SceneScores({
                 disabled={!onOpenScene || isCurrent}
                 title={
                   isCurrent
-                    ? 'The scene on screen'
-                    : `Open ${score.scene}${score.drive ? ` (drive ${score.drive})` : ''}`
+                    ? t('The scene on screen', '지금 보이는 장면입니다')
+                    : t(
+                        `Open ${score.scene}${score.drive ? ` (drive ${score.drive})` : ''}`,
+                        `${score.scene} 열기${score.drive ? ` (주행 ${score.drive})` : ''}`,
+                      )
                 }
                 className={[
                   'flex w-full items-center gap-2 rounded px-1 text-left text-xs tabular-nums',
@@ -82,7 +98,10 @@ export function SceneScores({
                 </span>
                 <span
                   className={`w-8 shrink-0 text-[10px] ${score.night ? 'text-amber-300' : 'text-transparent'}`}
-                  title="From the scene description — nuScenes has no day/night field"
+                  title={t(
+                    'From the scene description — nuScenes has no day/night field',
+                    '장면 설명에서 읽은 것입니다. nuScenes에는 낮과 밤을 적는 칸이 없습니다',
+                  )}
                 >
                   night
                 </span>
@@ -112,40 +131,68 @@ export function SceneScores({
           onClick={onOpenReport}
           className="mt-1.5 text-[11px] text-sky-300 hover:text-sky-200"
         >
-          By drive, by distance, false alarms → open the report
+          {t('By drive, by distance, false alarms → open the report', '주행별, 거리별, 헛짚음 → 보고서 열기')}
         </button>
       )}
       {notEvaluated.length > 0 && (
         <p className="mt-1 text-[11px] text-amber-300/90">
-          Not evaluated (no predictions): {notEvaluated.join(', ')}
+          {t('Not evaluated (no predictions):', '채점하지 않음(모델 예측이 없음):')} {notEvaluated.join(', ')}
         </p>
       )}
       {pending > 0 && (
         <p className="mt-1 text-[11px] text-sky-200">
-          {pending} scene{pending === 1 ? ' is' : 's are'} still loading — these totals are not complete yet.
+          {t(
+            <>
+              {pending} scene{pending === 1 ? ' is' : 's are'} still loading — these totals are not complete yet.
+            </>,
+            <>
+              장면 {pending}개를 아직 불러오는 중이라, 이 합계는 완성된 값이 아닙니다.
+            </>,
+          )}
         </p>
       )}
       <p className="mt-1.5 text-[10px] leading-snug text-zinc-500">
-        What was observed on this data under these rules — not a general property of the model. Frames
-        0.5 s apart show the same objects again (about 20 times each), so the independent units are
-        the drives{night.scenes > 0 && night.drives === 1 ? `, and all ${night.scenes} night scenes are one drive (one evening, one place)` : ''}.
-        The cause of a day / night difference is not established by this.
+        {t(
+          <>
+            What was observed on this data under these rules — not a general property of the model. Frames
+            0.5 s apart show the same objects again (about 20 times each), so the independent units are
+            the drives{night.scenes > 0 && night.drives === 1 ? `, and all ${night.scenes} night scenes are one drive (one evening, one place)` : ''}.
+            The cause of a day / night difference is not established by this.
+          </>,
+          <>
+            이 데이터와 이 규칙에서 나온 값이지 모델의 일반적인 성능이 아닙니다. 프레임이 0.5초 간격이라 같은 물체가 약
+            20번씩 나옵니다. 그래서 자료가 몇 개인지는 주행 횟수로 봐야 합니다.
+            {night.scenes > 0 && night.drives === 1 ? ` 밤 장면 ${night.scenes}개는 모두 주행 한 번에서 나왔습니다(하룻밤, 한 곳).` : ''}{' '}
+            낮과 밤의 차이가 왜 생겼는지는 이 값으로 알 수 없습니다.
+          </>,
+        )}
       </p>
     </section>
   );
 }
 
 function GroupRow({ label, group, tone }: { label: string; group: GroupScore; tone?: 'night' }) {
+  const t = useTr();
   if (group.scenes === 0) return null;
   const scored = group.counts.found + group.counts.missed;
   return (
     <>
       <dt className={tone === 'night' ? 'text-amber-300' : 'text-zinc-300'}>{label}</dt>
       <dd className="text-[11px] text-zinc-500">
-        {group.scenes} scene{group.scenes === 1 ? '' : 's'} ·{' '}
-        <span className={group.drives === 1 && group.scenes > 1 ? 'text-amber-300' : undefined}>
-          {group.drives} drive{group.drives === 1 ? '' : 's'}
-        </span>
+        {t(
+          <>
+            {group.scenes} scene{group.scenes === 1 ? '' : 's'} ·{' '}
+            <span className={group.drives === 1 && group.scenes > 1 ? 'text-amber-300' : undefined}>
+              {group.drives} drive{group.drives === 1 ? '' : 's'}
+            </span>
+          </>,
+          <>
+            장면 {group.scenes}개 ·{' '}
+            <span className={group.drives === 1 && group.scenes > 1 ? 'text-amber-300' : undefined}>
+            주행 {group.drives}번
+            </span>
+          </>,
+        )}
       </dd>
       <dd className="text-right font-semibold text-zinc-100">{formatPercent(group.recall)}</dd>
       <dd className="text-right text-[11px] text-zinc-500">

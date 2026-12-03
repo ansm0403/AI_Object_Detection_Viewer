@@ -125,7 +125,7 @@ async function jsPerSecond(client, page, ms = 4000) {
   const args = GL === 'gpu'
     ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
     : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-  const browser = await chromium.launch({ args });
+  const browser = await chromium.launch({ args: ['--lang=en-US', ...args] });
   say(`# trajectory draw cost · ${GL} · ${new Date().toISOString()}`);
 
   // 0. the floor, as recorded: scene-0916 frame 1 (40 boxes) → 41 calls at 1440×900, 42 at 1536×700

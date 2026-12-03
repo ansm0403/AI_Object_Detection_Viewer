@@ -75,7 +75,7 @@ const shot = (page, name, clip) => page.screenshot({ path: path.join(OUT, 'shots
 const barClip = (w) => ({ x: 0, y: 0, width: w, height: 88 });
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
   // ---- 1. the bar at the supported widths (review mode, as the app opens) ----------------
   for (const [w, h] of [[1024, 768], [1100, 700], [1279, 720], [1280, 720], [1400, 800], [1536, 700], [1920, 1080]]) {

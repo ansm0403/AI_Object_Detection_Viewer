@@ -120,7 +120,7 @@ const drawCalls = (page) => page.evaluate(async () => {
 const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
   // =====================================================================
   // 1. dragging, and what follows it

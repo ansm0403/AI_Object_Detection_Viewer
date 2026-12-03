@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SceneInfo } from '@/lib/nuscenes';
 import type { SceneLoadState } from '@/lib/scenes';
 import { SECTION_TITLE_CLASS } from '@/components/workspace';
+import { useTr } from '@/components/language';
 
 /** A per-scene number shown in the list (review progress, recall, …). */
 export type SceneStat = { text: string; title?: string; tone?: 'default' | 'good' | 'alert' };
@@ -61,6 +62,7 @@ export function ScenePicker({
   stat,
   mark,
 }: ScenePickerProps) {
+  const t = useTr();
   const [menu, setMenu] = useState<{ left: number; bottom: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -129,7 +131,13 @@ export function ScenePicker({
         aria-haspopup="listbox"
         aria-expanded={menu !== null}
         aria-label={`Scene: ${current ?? 'none'}. Choose a scene`}
-        title={loading ? `Loading ${loading}…` : pending?.error ? `Could not load ${pending.name}` : undefined}
+        title={
+          loading
+            ? t(`Loading ${loading}…`, `불러오는 중입니다: ${loading}`)
+            : pending?.error
+              ? t(`Could not load ${pending.name}`, `불러오지 못했습니다: ${pending.name}`)
+              : undefined
+        }
         className="inline-flex h-6 items-center gap-1.5 rounded px-2 text-xs font-medium text-zinc-100 bg-zinc-800 ring-1 ring-zinc-700 hover:bg-zinc-700"
       >
         <span className="tabular-nums">{current ?? '—'}</span>
@@ -151,7 +159,7 @@ export function ScenePicker({
         onClick={() => onStep(-1)}
         disabled={scenes.length < 2}
         aria-label="Previous scene"
-        title="Previous scene"
+        title={t('Previous scene', '이전 장면으로 갑니다')}
         className={stepClass}
       >
         <span aria-hidden="true">‹</span>
@@ -161,7 +169,7 @@ export function ScenePicker({
         onClick={() => onStep(1)}
         disabled={scenes.length < 2}
         aria-label="Next scene"
-        title="Next scene"
+        title={t('Next scene', '다음 장면으로 갑니다')}
         className={stepClass}
       >
         <span aria-hidden="true">›</span>
@@ -210,7 +218,10 @@ export function ScenePicker({
                       </span>
                       <span
                         className={`text-[10px] ${scene.night ? 'text-amber-300' : 'text-zinc-500'}`}
-                        title="From the scene description — nuScenes has no day/night field"
+                        title={t(
+                          'From the scene description — nuScenes has no day/night field',
+                          '장면 설명에서 읽은 것입니다. nuScenes에는 낮과 밤을 적는 칸이 없습니다',
+                        )}
                       >
                         {scene.night ? 'night' : 'day'}
                       </span>
@@ -237,7 +248,10 @@ export function ScenePicker({
                         {shared > 1 && (
                           <span
                             className="shrink-0 rounded px-1 text-[10px] text-amber-300 ring-1 ring-amber-400/30"
-                            title={`${shared} scenes in this list were cut from this one drive (same day, same place, same car). They are not independent samples.`}
+                            title={t(
+                              `${shared} scenes in this list were cut from this one drive (same day, same place, same car). They are not independent samples.`,
+                              `이 목록의 장면 ${shared}개는 주행 한 번을 나눈 것입니다(같은 날, 같은 곳, 같은 차). 서로 독립된 자료가 아닙니다.`,
+                            )}
                           >
                             1 drive · {shared} scenes
                           </span>
@@ -260,7 +274,11 @@ export function ScenePicker({
                               ? STAT_TONE[value.tone ?? 'default']
                               : 'text-zinc-600'
                         }`}
-                        title={state === 'failed' ? 'This scene could not be loaded. Select it to try again.' : value?.title}
+                        title={
+                          state === 'failed'
+                            ? t('This scene could not be loaded. Select it to try again.', '이 장면을 불러오지 못했습니다. 고르면 다시 시도합니다.')
+                            : value?.title
+                        }
                       >
                         {state === 'failed' ? 'failed' : value ? value.text : state === 'ready' ? '—' : 'loading…'}
                       </span>

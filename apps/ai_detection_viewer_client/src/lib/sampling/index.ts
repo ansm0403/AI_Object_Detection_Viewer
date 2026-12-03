@@ -19,8 +19,10 @@ export {
 export { sampleAvailability, type SampleAvailability, type SceneSampleState } from './availability';
 export {
   SAMPLE_VERDICT_HINT,
+  SAMPLE_VERDICT_HINT_KO,
   SAMPLE_VERDICT_LABEL,
   SAMPLE_VERDICT_NAME,
+  SAMPLE_VERDICT_NAME_KO,
   describeEstimate,
   describeProgress,
   describeSampleCount,

@@ -1,6 +1,7 @@
 'use client';
 
-import { describeNoPath, PATH_LEGEND, type PathStatus } from '@/lib/tracks';
+import { describeNoPath, pathLegend, type PathStatus } from '@/lib/tracks';
+import { useLang } from '@/components/language';
 
 const CHIP =
   'inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[10px] text-zinc-300 bg-zinc-950/70 ring-1 ring-zinc-700 whitespace-nowrap';
@@ -18,7 +19,8 @@ const CHIP =
  * look broken.
  */
 export function PathLegend({ status }: { status: PathStatus }) {
-  const none = describeNoPath(status);
+  const lang = useLang();
+  const none = describeNoPath(status, lang);
   if (none !== null) {
     return (
       <span
@@ -29,15 +31,16 @@ export function PathLegend({ status }: { status: PathStatus }) {
       </span>
     );
   }
+  const legend = pathLegend(lang);
   return (
     <span data-part="path-legend" className="flex flex-wrap gap-1">
       <span className={CHIP}>
         <span aria-hidden="true" className="inline-block h-[5px] w-[5px] bg-white" />
-        {PATH_LEGEND.point}
+        {legend.point}
       </span>
       <span className={CHIP}>
         <span aria-hidden="true" className="inline-block h-px w-3.5 bg-white" />
-        {PATH_LEGEND.line}
+        {legend.line}
       </span>
     </span>
   );

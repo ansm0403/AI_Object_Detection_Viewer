@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/language';
 import { useCallback, useEffect, useRef } from 'react';
 import { NEAREST_MIN_IOU, type EvaluationRules, type UnlabelledFalseAlarm } from '@/lib/evaluation';
 import { lookedLongEnough, type ReviewScope } from '@/lib/review';
@@ -148,7 +149,8 @@ export function useSampleCheckController({
 
   // A verdict is about a photo standing still; while the sequence plays the
   // photo changes under the reviewer.
-  const blocked = playing ? 'Stop playback to judge.' : undefined;
+  const t = useTr();
+  const blocked = playing ? t('Stop playback to judge.', '재생을 멈추면 판정할 수 있습니다.') : undefined;
   const judge = useCallback(
     (verdict: SampleVerdict) => {
       if (!current || playing) return;
@@ -209,7 +211,10 @@ export function useSampleCheckController({
 
   const message =
     availability.status === 'loading'
-      ? `The sample is drawn from all scenes: ${availability.loaded} of ${availability.total} are loaded…`
+      ? t(
+          `The sample is drawn from all scenes: ${availability.loaded} of ${availability.total} are loaded…`,
+          `표본은 모든 장면에서 뽑습니다: 장면 ${availability.total}개 중 ${availability.loaded}개를 불러왔습니다…`,
+        )
       : availability.status === 'unavailable'
         ? availability.reason
         : undefined;

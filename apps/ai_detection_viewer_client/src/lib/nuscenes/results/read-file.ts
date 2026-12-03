@@ -1,3 +1,4 @@
+import type { Lang } from '@/lib/i18n';
 import type { DetectionResults, ModelBox3D } from '@/lib/detection3d/types';
 import { DETECTION_CLASS_SET } from './classes';
 import { NUSCENES_MAX_BOXES_PER_FRAME, NUSCENES_SCORE_RANGE } from './limits';
@@ -110,7 +111,7 @@ export type ResultFileOutcome =
   | {
       status: 'rejected';
       reason: RejectReason;
-      /** One sentence for the screen (English, like every text on it). */
+      /** One sentence for the screen, in the language the read was asked for (F12). */
       message: string;
       /** What was counted before the file was given up on. */
       framesInFile: number;
@@ -129,11 +130,12 @@ export function buildResultFile(
   scan: ScanOutput,
   known: KnownFrames,
   classes: ReadonlySet<string> = DETECTION_CLASS_SET,
+  lang: Lang = 'en',
 ): ResultFileOutcome {
   const reject = (reason: RejectReason): ResultFileOutcome => ({
     status: 'rejected',
     reason,
-    message: describeRejection(reason, scan, known),
+    message: describeRejection(reason, scan, known, lang),
     framesInFile: scan.framesInFile,
   });
 
@@ -267,7 +269,13 @@ const count = (n: number, noun: string) =>
   `${n.toLocaleString('en-US')} ${noun}${n === 1 ? '' : 's'}`;
 
 /** The sentence shown for a rejected file. Wording as data, so it is tested. */
-export function describeRejection(reason: RejectReason, scan: ScanOutput, known: KnownFrames): string {
+export function describeRejection(
+  reason: RejectReason,
+  scan: ScanOutput,
+  known: KnownFrames,
+  lang: Lang = 'en',
+): string {
+  if (lang === 'ko') return describeRejectionKo(reason, scan, known);
   switch (reason) {
     case 'empty':
       return 'The file is empty.';
@@ -290,6 +298,30 @@ export function describeRejection(reason: RejectReason, scan: ScanOutput, known:
   }
 }
 
+function describeRejectionKo(reason: RejectReason, scan: ScanOutput, known: KnownFrames): string {
+  const n = (value: number) => value.toLocaleString('en-US');
+  switch (reason) {
+    case 'empty':
+      return '빈 파일입니다.';
+    case 'not-json':
+      return 'JSON 결과 파일이 아닙니다. “{”로 시작하지 않습니다.';
+    case 'incomplete':
+      return '파일이 중간에 잘렸거나 괄호의 짝이 맞지 않습니다. 내려받다 끊겼을 수 있습니다.';
+    case 'own-file':
+      return `이 앱의 파일(${scan.topStrings.format})이지 탐지 결과가 아닙니다. 검수와 표본 검수에서 내보낸 파일은 각자의 메뉴에서 불러옵니다.`;
+    case 'no-results':
+      return `파일에 “results”가 없습니다${scan.topKeys.length > 0 ? `(있는 것: ${scan.topKeys.slice(0, 6).join(', ')})` : ''}. nuScenes 탐지 결과의 모양은 {"meta": …, "results": {sample_token: [boxes]}}입니다.`;
+    case 'results-not-map':
+      return '“results”의 모양이 다릅니다. sample_token마다 박스 목록이 있어야 합니다.';
+    case 'no-frames':
+      return '“results”가 비어 있습니다. 파일에 프레임이 없습니다.';
+    case 'no-known-frame':
+      return `파일의 프레임 ${n(scan.framesInFile)}개가 모두 이 앱에 없는 프레임입니다. 이 앱에는 nuScenes 프레임 ${n(known.size)}개가 있고, 다른 장면이나 데이터셋의 결과는 볼 수 없습니다.`;
+    case 'no-readable-box':
+      return '이 앱의 프레임은 있지만 읽을 수 있는 박스가 없습니다. 박스마다 translation, size, rotation, detection_name, detection_score가 있어야 합니다.';
+  }
+}
+
 /** How far a read has come. */
 export type ReadProgress = { bytesRead: number; bytesTotal: number | null };
 
@@ -307,6 +339,8 @@ export async function readResultStream(
     bytesTotal?: number;
     onProgress?: (progress: ReadProgress) => void;
     classes?: ReadonlySet<string>;
+    /** The language of the sentence a refused file is answered with. */
+    lang?: Lang;
   } = {},
 ): Promise<ResultFileOutcome> {
   const scanner = createResultScanner(new Set(known.keys()), { boxLimit: NUSCENES_MAX_BOXES_PER_FRAME });
@@ -324,5 +358,5 @@ export async function readResultStream(
   } finally {
     reader.releaseLock();
   }
-  return buildResultFile(scanner.end(), known, options.classes);
+  return buildResultFile(scanner.end(), known, options.classes, options.lang);
 }

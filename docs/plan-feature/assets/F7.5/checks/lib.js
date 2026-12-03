@@ -31,7 +31,7 @@ function makeChecker(name) {
 }
 
 async function launch() {
-  return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  return chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 }
 
 async function openApp(context, { width = 1536, height = 700 } = {}) {

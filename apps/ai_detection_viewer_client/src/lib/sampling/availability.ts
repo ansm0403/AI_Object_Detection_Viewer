@@ -1,3 +1,5 @@
+import { tr, type Lang } from '@/lib/i18n';
+
 /**
  * (F7.5) Whether the sample can be drawn yet.
  *
@@ -25,8 +27,14 @@ export type SampleAvailability =
 
 export function sampleAvailability(
   scenes: readonly { name: string; state: SceneSampleState }[],
+  lang: Lang = 'en',
 ): SampleAvailability {
-  if (scenes.length === 0) return { status: 'unavailable', reason: 'There are no scenes to sample from.' };
+  if (scenes.length === 0) {
+    return {
+      status: 'unavailable',
+      reason: tr(lang, 'There are no scenes to sample from.', '표본을 뽑을 장면이 없습니다.'),
+    };
+  }
   const names = (state: SceneSampleState) =>
     scenes.filter((scene) => scene.state === state).map((scene) => scene.name);
 
@@ -35,14 +43,22 @@ export function sampleAvailability(
   if (failed.length > 0) {
     return {
       status: 'unavailable',
-      reason: `${failed.join(', ')} could not be loaded. The sample is drawn from all ${scenes.length} scenes, so it is not drawn from the rest.`,
+      reason: tr(
+        lang,
+        `${failed.join(', ')} could not be loaded. The sample is drawn from all ${scenes.length} scenes, so it is not drawn from the rest.`,
+        `불러오지 못한 장면: ${failed.join(', ')}. 표본은 장면 ${scenes.length}개 전체에서 뽑아야 하므로 지금은 뽑을 수 없습니다.`,
+      ),
     };
   }
   const withoutPredictions = names('no-predictions');
   if (withoutPredictions.length > 0) {
     return {
       status: 'unavailable',
-      reason: `${withoutPredictions.join(', ')} ${withoutPredictions.length === 1 ? 'has' : 'have'} no model predictions, so the false alarms of all ${scenes.length} scenes cannot be listed.`,
+      reason: tr(
+        lang,
+        `${withoutPredictions.join(', ')} ${withoutPredictions.length === 1 ? 'has' : 'have'} no model predictions, so the false alarms of all ${scenes.length} scenes cannot be listed.`,
+        `모델 예측이 없는 장면: ${withoutPredictions.join(', ')}. 장면 ${scenes.length}개 전체의 헛짚음이 있어야 표본을 뽑을 수 있습니다.`,
+      ),
     };
   }
   const loaded = names('loaded').length;

@@ -1,5 +1,6 @@
 'use client';
 
+import { tr } from '@/lib/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pickCamera } from '@/lib/cameras';
 import {
@@ -44,6 +45,7 @@ import type { ReviewBlock } from '@/lib/review';
 import type { Detection3D, Frame, Point3D } from '@/lib/types';
 import { useEditStore } from '@/store';
 import { EDIT_BLOCK_MESSAGES } from './labels';
+import { useLang } from '@/components/language';
 import type { BoxDraft } from './useBoxDraft';
 
 /** How the editor shares the room with the 3D view (decision 1 of the F8 design). */
@@ -262,6 +264,7 @@ export function useBoxEditor({
     since.current = performance.now();
   }, [sessionKey]);
 
+  const lang = useLang();
   // Why the box cannot be changed right now, in words; null = it can. The
   // points are what a box is checked against, so nothing is changed while they
   // are still on their way (a moment); if they could not be fetched at all,
@@ -269,11 +272,11 @@ export function useBoxEditor({
   const locked: string | null = !editing
     ? null
     : block !== null
-      ? EDIT_BLOCK_MESSAGES[block]
+      ? EDIT_BLOCK_MESSAGES[block][lang]
       : !target
-        ? EDIT_BLOCK_MESSAGES['not-in-frame']
+        ? EDIT_BLOCK_MESSAGES['not-in-frame'][lang]
         : pointsLoading
-          ? 'Loading the LiDAR points…'
+          ? tr(lang, 'Loading the LiDAR points…', 'LiDAR 점을 불러오는 중입니다…')
           : null;
 
   /** Store `next` as the state of the box (or remove the edit when it is the label again). */

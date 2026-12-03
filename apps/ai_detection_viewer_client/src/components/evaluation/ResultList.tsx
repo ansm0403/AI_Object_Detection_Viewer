@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import {
   EVAL_KINDS,
   OUTCOME_LABEL,
@@ -71,6 +72,8 @@ export function ResultList({
   unavailable,
   stepHint,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const rows = results.filter((result) => passesKindFilter(result, filter.kinds));
   // Keep the selected row in view — also when it MOVES without the selection
   // changing: the score slider can turn a found label into a missed one (the row
@@ -89,7 +92,10 @@ export function ResultList({
               // The list is ONE photo's results: the camera on screen.
               <span
                 className="mr-1.5 rounded px-1 py-px font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700"
-                title={`Results of the ${scopeTitle ?? scope} photo. Pick another camera in the thumbnail row to see its results.`}
+                title={t(
+                  `Results of the ${scopeTitle ?? scope} photo. Pick another camera in the thumbnail row to see its results.`,
+                  `${scopeTitle ?? scope} 사진의 결과입니다. 작은 사진의 줄에서 다른 카메라를 고르면 그 결과가 나옵니다.`,
+                )}
               >
                 {/* "BR photo", not "BR": the tag is the one thing that says
                     the list is a single photo while the panel's "Frame" row
@@ -119,7 +125,7 @@ export function ResultList({
                   type="button"
                   aria-pressed={active}
                   aria-label={`${OUTCOME_LABEL[kind]}: ${countOf(counts, kind)}`}
-                  title={outcomeChipTitle(OUTCOME_LABEL[kind], { allShown: allKinds, active })}
+                  title={outcomeChipTitle(OUTCOME_LABEL[kind], { allShown: allKinds, active }, lang)}
                   onClick={(e) => {
                     onToggleKind(kind);
                     if (e.detail > 0) e.currentTarget.blur();
@@ -149,9 +155,9 @@ export function ResultList({
           <p className="text-sm text-zinc-500">
             {results.length === 0
               ? scope
-                ? 'Nothing to evaluate in this photo.'
-                : 'Nothing to evaluate in this frame.'
-              : 'No result of the chosen kind.'}
+                ? t('Nothing to evaluate in this photo.', '이 사진에는 채점할 것이 없습니다.')
+                : t('Nothing to evaluate in this frame.', '이 프레임에는 채점할 것이 없습니다.')
+              : t('No result of the chosen kind.', '고른 종류의 결과가 없습니다.')}
           </p>
         </div>
       ) : (
@@ -186,7 +192,7 @@ export function ResultList({
                   style={{ backgroundColor: getClassColor(result.class) }}
                 />
                 <span
-                  title={isModelBox ? `Model box: ${result.class}` : result.class}
+                  title={isModelBox ? t(`Model box: ${result.class}`, `모델 박스: ${result.class}`) : result.class}
                   className="flex-1 min-w-0 text-sm text-zinc-100 truncate"
                 >
                   {classLabel(result.class)}
@@ -195,21 +201,25 @@ export function ResultList({
                   // A model box is 2D only: it has no measured position, and
                   // none is made up for it (Immutable Rule #6).
                   <span
-                    title="A model box is 2D only — it has no 3D position"
+                    title={t('A model box is 2D only — it has no 3D position', '모델 박스는 2D라서 3D 위치가 없습니다')}
                     className="text-[11px] text-zinc-600 tabular-nums w-9 text-right shrink-0"
                   >
                     —
                   </span>
                 ) : (
                   <span
-                    title="Measured distance from the ego vehicle"
+                    title={t('Measured distance from the ego vehicle', '우리 차에서 잰 거리입니다')}
                     className="text-[11px] text-zinc-500 tabular-nums w-9 text-right shrink-0"
                   >
                     {Math.round(result.distance)} m
                   </span>
                 )}
                 <span
-                  title={score === null ? 'No model box matched this label' : 'Score of the model box'}
+                  title={
+                    score === null
+                      ? t('No model box matched this label', '이 라벨과 짝지어진 모델 박스가 없습니다')
+                      : t('Score of the model box', '모델 박스의 점수입니다')
+                  }
                   className={`text-[11px] tabular-nums w-7 text-right shrink-0 ${score === null ? 'text-zinc-600' : 'text-zinc-300'}`}
                 >
                   {score === null ? '—' : score.toFixed(2)}
@@ -235,18 +245,28 @@ export function ResultList({
         >
           <span
             className="min-w-0 truncate"
-            title="3D boxes that are not in this photo (another camera may show them), or of a class the model cannot name. They are still in the 3D view and in Review mode."
+            title={t(
+              '3D boxes that are not in this photo (another camera may show them), or of a class the model cannot name. They are still in the 3D view and in Review mode.',
+              '이 사진에 없는 3D 박스이거나 모델이 모르는 클래스입니다. 다른 카메라에는 보일 수 있고, 3D 화면과 Review 모드에는 그대로 있습니다.',
+            )}
           >
             {notEvaluated > 0 && (
               <>
-                + {notEvaluated}{' '}
-                {/* Below 1400px the column is 240px and the line shares it with
-                    the step hint: "+ 29 boxes not in this photo" was cut to
-                    "…this pho…" (seen in the capture). The noun gives way. */}
-                <span className="hidden min-[1400px]:inline">
-                  box{notEvaluated === 1 ? '' : 'es'}{' '}
-                </span>
-                {scope ? 'not in this photo' : 'not evaluated'}
+                {t(
+                  <>
+                    + {notEvaluated}{' '}
+                    {/* Below 1400px the column is 240px and the line shares it with
+                        the step hint: "+ 29 boxes not in this photo" was cut to
+                        "…this pho…" (seen in the capture). The noun gives way. */}
+                    <span className="hidden min-[1400px]:inline">
+                      box{notEvaluated === 1 ? '' : 'es'}{' '}
+                    </span>
+                    {scope ? 'not in this photo' : 'not evaluated'}
+                  </>,
+                  <>
+                    + {notEvaluated}개 {scope ? '이 사진에 없음' : '채점 안 함'}
+                  </>,
+                )}
               </>
             )}
           </span>

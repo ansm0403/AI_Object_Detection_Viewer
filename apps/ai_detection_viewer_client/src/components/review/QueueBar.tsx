@@ -1,6 +1,7 @@
 'use client';
 
 import { QUEUE_ORDERS, queueRemainingText, type QueueOrder } from '@/lib/review';
+import { useLang } from '@/components/language';
 
 const ORDER_LABELS: Record<QueueOrder, string> = {
   scene: 'Scene order',
@@ -28,7 +29,7 @@ type Props = {
  * the review queue walked by J / K — is ordered, and how many boxes are left.
  */
 export function QueueBar({ order, onChangeOrder, remaining, hiddenInFrame = 0 }: Props) {
-  const wording = queueRemainingText({ remaining, hiddenInFrame });
+  const wording = queueRemainingText({ remaining, hiddenInFrame }, useLang());
   return (
     <div className="shrink-0 flex items-center justify-between gap-2 h-7 px-3 border-b border-zinc-800 text-[11px] text-zinc-500">
       <label className="flex items-center gap-1.5 min-w-0">
