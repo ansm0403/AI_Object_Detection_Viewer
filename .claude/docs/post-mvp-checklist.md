@@ -3499,6 +3499,120 @@ New checks: **146 / 146** on the last build (`a.js` 99, `b.js` 27, `edge.js` 20)
   박스의 것이고, 위에서 본 화면만 우리 차를 따른다.
 -->
 
+## Usage findings fixed — fourth round: box editing (#24, #28, #25, #26) (not a feature) ✅ Done (2026-12-02 – 03)
+- **What it is:** not a feature, no F number. The four box-editing findings of the usage session
+  (HANDOFF ch.10 "사. 박스 수정"), in the order 24 → 28 → 25 → 26. No design doc: reproduce in the
+  real app → table and recommendation → mock-up on the real app at five window sizes
+  (`assets/fix-usage-4/compare.html`) → the user chose ("전부 추천대로 진행하자") → build → new check,
+  captures, "넘어가자" for each → one full regression at the end. Branch `fix/box-edit-four`.
+- **Reproduced (`2026-12-02_repro_*.txt`):**
+  - #24: as written. After an edit, "Rejected 1 / 1" and the top bar's "1 rejected" stay; the panel
+    says "The verdict stays Rejected"; A pressed in the editor does nothing to the stored verdict.
+  - #28: as written. "Reveal answers", then the editor → back: "Reveal answers" again, and the
+    editor itself shows no distance at all.
+  - #25: as written. On the oblique bus (32.6°) one ↑ moved the box 4.21 cm forward and 2.69 cm
+    sideways (in the box's axes); no tooltip names the arrow keys.
+  - #26: as written. The bicycle rack 44ee4e: Width 4.74, Length 1.34; the tooltips said only
+    "Length of the box, metres."
+- **What was built**
+  - **#24 — "left".** A rejected box with an edit is done: `3 rejected · 2 left` in the top bar
+    and `Rejected 2 / 3 · 2 left` in the edit bar, green at `· 0 left` (the button and ‹ › turn
+    off); "(2 not edited yet)" in the tooltip; the edit panel says "The verdict stays Rejected ·
+    edited, so not counted as left". N / P, ‹ › and the top bar's button walk only the boxes left.
+    **The verdict stays `rejected`** and nothing new is stored: "left" is worked out from "has an
+    edit". "Revert to label" makes the box left again. `lib/review/rejected.ts`.
+  - **#28 — the answer key across the editor.** The reveal is held by the page for the frame, so it
+    survives the editor; another frame hides it, as before. While revealed, the editor shows
+    "To the real label · centre 1.29 → 1.44 m · size 0.00 m · heading 0.0°" under the view's name
+    (short form "Real label · …" when the top view is under 420 px), live while dragging, the
+    measure tinted green / rose / plain against the practice set. `boxCloseness`, `closenessParts`,
+    `distanceTone` in `lib/review/closeness.ts`.
+  - **#25 — arrow keys follow the view under the pointer.** Over the side view: ← → the box's back /
+    front, ↑ ↓ up / down; over the front view: ← → the box's right / left (the view faces the box).
+    Over the top view or elsewhere: as before. The view in charge has a sky border and
+    "← → back / front · ↑ ↓ up / down" ("← → · ↑ ↓" below 200 px), and its box's tooltip names
+    the keys. Same 5 cm / 50 cm steps, same undo grouping, same 0.4 s guard, heading never changes.
+    `nudgeInElevation` (`lib/editing/elevation.ts`), `elevationKeysLine` (`arrange.ts`).
+  - **#26 — lit size edges.** Pointing at or focusing Length / Width lights, in amber, the edges
+    whose length it is — Width: the front (sky) and back edges; Length: the two side edges — plus
+    the matching side / front view's top and bottom edges and size line, and a name such as
+    `Width 4.74 m` placed where it covers nothing. The pointer wins over the focus; the edges follow
+    a typed preview. Tooltips: "Width … from its left side to its right — as long as the sky (front)
+    edge"; "Length … from its back to its front". `lib/editing/size-edges.ts`.
+- **Decisions (the user, 2026-12-02: "전부 추천대로 진행하자"):** #24 derived "left", not a "Mark done"
+  the user presses (that would change the stored format and `review@3`) / #28 kept per frame visit,
+  plus the line in the editor / #25 the view under the pointer, the top view unchanged / #26 lit
+  edges and a name, plus the tooltips.
+- **Deviations from the mock-ups, and why:**
+  - #25's line reads "↑ ↓ up / down" and the front view "right / left" — the mock-up had "down / up"
+    and "left / right"; the front view looks at the box, so its → is the box's left
+    (Edge_usage-fixes-4 Case 2). Reported when #25 was shown.
+  - #26's name is not at one fixed place: four candidate places, measured keep-outs (the first build
+    put it on the legend at 1536 split — Case 1).
+  - #24's `· N left` in the edit bar sits 4 px after the count (`-ml-0.5`), measured against the
+    bar's gap.
+- **Numbers that did not move:** the edit store and the review store are v1; the export is
+  `review@3`; edited boxes stay out of evaluation, search and the sample check; the 2D evaluation,
+  the locked numbers and F10's scores were not touched; no 3D object was added. MIN_LOOK_MS (0.4 s)
+  and the fast-repeat guard are unchanged.
+- **Done when — all met on the production build (:3100), final build:**
+  - New checks **214 / 214**: `a` 59 (#24), `b` 35 (#28), `c` 54 (#25), `d` 66 (#26; 64 / 66 on its
+    first run — the name on the legend, fixed). `assets/fix-usage-4/2026-12-02_result/`.
+  - Full regression: 43 scripts, one at a time: 2,111 passed / 12 failed on the first run (1 did not finish). 11 failures were old scripts made stale by #24 / #28 (fix-usage `c.js` C-21, C-44; F8 `d.js` ×2, `e.js` ×1, `f.js` ×4 plus a timeout, `f2.js` ×2) — their expectations were updated and each was rerun alone: 50/50, 85/85, 68/68, 53/53, 14/14. The 12th, F10 `c.js` C-62 (a 1.07 GB file read with no drawing gap of 100 ms or more), failed twice (133 ms, 150 ms): every file read on this machine was about 13× slower that night (225 MB: 1.0 s → 13–14 s; 1.07 GB: 4.3 s → 60–66 s) with 2 GB of 16 GB RAM free, and the reading code was not touched. Counted as the machine — not verified against a build of `main`. Summary: `docs/plan-feature/assets/fix-usage-4/2026-12-02_result/regression_summary.txt`
+  - Tests 1,715 passed (43 new: the new file `lib/editing/size-edges` 11, the rest added to `lib/review/rejected`, `closeness`, `progress` and `lib/editing/elevation`, `arrange`), `tsc --noEmit` 0 errors, lint 0 errors.
+- **Found while building (Edge_usage-fixes-4.md):** the name on the legend (Case 1); the mock-up's
+  front-view directions (Case 2); a "nothing happened" check that could pass without trying
+  (Case 3); hover / focus that disappears (Case 4).
+- **Not checked:** the user's own browser; a real GPU; a touch device; the Vercel deployment;
+  tooltips as they look on hover; a side view removed by `V` while the pointer is over it (only
+  the code path — C-23 ended over the top view).
+- **Known limits:** while Width is lit the sky front edge is under the amber one; the name can sit
+  next to another edge when its own places are blocked (bus, 1536 split); the arrow keys follow
+  the POINTER, so a keyboard-only user has the top view's keys only; an edited box is still
+  `rejected` in the export.
+- **Not done:** #11 (a reload resets everything) is the last usage finding that needs design; the 4
+  recommended against (#6, #13, #14, #49); the 4 left alone (#23, #36, #18, #48). The usage page
+  (`docs/learning/usage/`) was not touched and is out of date where it shows the edit screen
+  (bundle 4) and the rejected count (bundle 3).
+- **Captures:** `docs/plan-feature/assets/fix-usage-4/` (`compare.html`: now ↔ mock-up at five window
+  sizes; `2026-12-02_result/`: the checks' captures).
+- **Edge refs:** `docs/edgecases/Edge_usage-fixes-4.md`.
+
+<!-- KO (move to a localized file)
+## 사용법 세션에서 찾은 것 고치기 — 네 번째: 박스 수정 (24, 28, 25, 26) (기능이 아님) ✅ 완료 (2026-12-02 ~ 03)
+- **무엇인가:** 기능이 아니고 F 번호가 없다. 10장 "사. 박스 수정"의 네 가지를 24 → 28 → 25 → 26 순서로. 설계 문서 없이: 실제 앱에서
+  재현 → 표와 추천 → 실제 앱 위의 시안(창 다섯 가지, `assets/fix-usage-4/compare.html`) → 사용자가 고름("전부 추천대로 진행하자") →
+  만듦 → 번호마다 새 확인과 캡처를 보이고 "넘어가자" → 맨 끝에 전체 회귀 한 번. 브랜치 `fix/box-edit-four`.
+- **재현:** 네 가지 모두 적힌 대로였다. 24번: 고친 뒤에도 `Rejected 1 / 1`, `1 rejected` 그대로 / 28번: 편집 화면을 다녀오면 다시
+  `Reveal answers`, 편집 화면에는 거리가 아예 없다 / 25번: 비스듬한 버스(32.6°)에서 ↑ 한 번이 박스 기준 앞 4.21cm, 옆 2.69cm /
+  26번: 거치대 44ee4e는 Width 4.74, Length 1.34, 툴팁은 "Length of the box, metres."뿐.
+- **만든 것:** ① 24번: 반려했고 고친 박스는 끝난 것. `3 rejected · 2 left`, `Rejected 2 / 3 · 2 left`, 0이면 초록(버튼과 ‹ › 꺼짐),
+  툴팁 "(2 not edited yet)", 패널 "The verdict stays Rejected · edited, so not counted as left". N / P, ‹ ›, 맨 위 줄 버튼은 남은
+  박스만. **판정은 `rejected` 그대로, 새로 저장하는 것 없음**("수정이 있다"에서 계산). `Revert to label`이면 다시 남음 ② 28번: 펼친
+  답을 page가 프레임 단위로 들고 있어 편집 화면을 지나도 남는다. 펼친 동안 편집 화면에 "To the real label · centre 1.29 → 1.44 m ·
+  …"(420px 미만 짧은 꼴), 끄는 중에도 바로, 가까워지면 초록 ③ 25번: 화살표 키는 포인터 아래 화면을 따른다. 옆: ← → 박스의 뒤 /
+  앞, ↑ ↓ 위 / 아래. 앞: ← → 박스의 오른쪽 / 왼쪽. 그 밖은 전과 같다. 하늘색 테두리와 안내 한 줄, 박스 툴팁. 5cm / 50cm, 실행 취소
+  묶음, 0.4초 지킴은 같다 ④ 26번: Length / Width 칸을 가리키거나 칸에 들어가면 그 길이의 변이 호박색으로(Width = 앞(하늘색)·뒤 변,
+  Length = 두 옆 변), 옆 / 앞 화면의 위아래 변과 크기 줄도, `Width 4.74 m` 이름표는 아무것도 덮지 않는 자리에. 포인터가 커서를 이긴다.
+  툴팁에 "left side to its right — as long as the sky (front) edge" / "back to its front".
+- **정한 것(사용자: "전부 추천대로 진행하자"):** 24번은 계산한 left(직접 누르는 `Mark done`은 저장 형식과 `review@3`가 바뀐다) /
+  28번은 프레임 단위 + 편집 화면의 줄 / 25번은 포인터 아래 화면, 위에서 본 화면은 그대로 / 26번은 켜지는 변과 이름표, 툴팁.
+- **시안과 달라진 점:** 25번 안내는 "↑ ↓ up / down", 앞 화면 "right / left"(시안은 거꾸로였다. 앞 화면은 박스를 마주 본다) / 26번
+  이름표는 한 자리가 아니라 후보 넷과 잰 피할 자리(첫 빌드에서 1536 나란히 보기의 범례 위에 놓였다) / 24번 편집 줄의 `· N left`는
+  개수 뒤 4px.
+- **움직이지 않은 것:** 두 store v1, 내보내기 `review@3`, 고친 박스는 평가·검색·표본 검수 밖, 2D 평가·잠긴 숫자·F10 채점 그대로,
+  3D 물체 없음, MIN_LOOK_MS(0.4초)와 빠른 반복 지킴 그대로.
+- **완료 기준(마지막 빌드, 3100번):** 새 확인 214 / 214(`a` 59, `b` 35, `c` 54, `d` 66. `d`는 첫 실행 64 / 66 → 고침) / 전체 회귀:
+  스크립트 43개를 하나씩 돌려 첫 실행 2,111 통과 / 12 실패(1개는 끝나지 못함). 11개는 24 · 28번 때문에 낡은 옛 스크립트였다(fix-usage `c.js` 2, F8 `d.js` 2 · `e.js` 1 · `f.js` 4와 시간 초과 · `f2.js` 2). 기대값을 고쳐 하나씩 다시 돌려 모두 통과(50, 85, 68, 53, 14). 남은 1개는 F10 `c.js` C-62(1.07GB 파일을 읽는 동안 화면이 100ms 넘게 멈추지 않는다): 두 번 다 실패(133ms, 150ms). 그날 밤 이 컴퓨터의 파일 읽기가 모두 약 13배 느렸다(225MB 1.0초 → 13~14초, 1.07GB 4.3초 → 60~66초, 남은 메모리 2GB / 16GB). 읽는 코드는 건드리지 않았다. 컴퓨터 탓으로 보았고, `main`의 빌드와 견주어 확인하지는 않았다. 요약: `assets/fix-usage-4/2026-12-02_result/regression_summary.txt` / 테스트 1,715개 통과(새 43개), 타입 오류 0, 린트 오류 0.
+- **만들다 찾은 것(Edge_usage-fixes-4.md):** 범례 위의 이름표 / 시안의 앞 화면 방향 / 시도 없이 통과할 수 있던 확인 / 사라지는 요소의
+  포인터·커서.
+- **확인하지 않은 것:** 사용자의 브라우저, 실제 GPU, 터치, Vercel, 툴팁이 뜨는 모습, 포인터가 올라간 옆 화면이 `V`로 지워지는 경우(코드로만).
+- **알려진 한계:** Width가 켜진 동안 하늘색 앞 변이 덮인다 / 이름표가 다른 변 옆에 붙을 수 있다 / 키는 포인터를 따르므로 키보드만으로는
+  위에서 본 화면의 키뿐 / 내보내기에서 고친 박스는 여전히 `rejected`.
+- **하지 않은 것:** 설계가 필요한 마지막 하나 11번, 권하지 않은 넷, 그대로 둔 넷. 사용법 페이지는 건드리지 않았고 편집 화면(묶음 4)과
+  반려 개수(묶음 3)가 낡았다.
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

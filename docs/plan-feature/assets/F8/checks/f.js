@@ -217,7 +217,15 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     check('F · holding N (6 key repeats) goes ONE box further, not six', w.frame === 12 && w.id === ids.f12, short(w));
 
     // ---- the undo history belongs to the visit of a box ---------------------------------------
+    // usage fixes 4 (#24): the car now carries an edit, so the walk passes it by — P from frame 12
+    // lands on the person, and the car is reached from the list instead
     await press(page, 'p');
+    w = await where(page);
+    check('F · (#24) P from frame 12 passes the edited car by and lands on the person', w.frame === 9 && w.id === ids.person, short(w));
+    await leaveEditor(page);
+    await row(page, '527702').click();
+    await page.waitForTimeout(300);
+    await enterEditor(page);
     w = await where(page);
     check('F · back on the car: its edit is still there (Revert enabled), its undo steps are not (Undo disabled)', w.id === ids.car && w.revert === true && w.undo === false && Object.keys(await storedEdits(page)).length === 1, JSON.stringify({ undo: w.undo, revert: w.revert }));
 
@@ -265,10 +273,12 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     await enterEditor(page);
     await press(page, 'p');
     w = await where(page);
-    check('F · … P goes to the nearest one before it (frame 9, the car — the last rejected box of that frame)', w.frame === 9 && w.id === ids.car, short(w));
+    check('F · … P goes to the nearest one before it that is not edited yet (frame 9, the person — the car is edited, #24)', w.frame === 9 && w.id === ids.person, short(w));
 
     // ---- un-rejecting a box takes it out of the walk -------------------------------------------------
     await leaveEditor(page);
+    await row(page, '527702').click();
+    await page.waitForTimeout(300);
     await page.keyboard.press('a'); // the car: approved now
     await page.waitForTimeout(500);
     await row(page, '527702').click();
@@ -295,7 +305,9 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
       const at = await where(page);
       seen.push(at);
     }
-    check(`F · with only the class "car" shown, the rejected person is not counted and not visited (the walk has ${cars.length} boxes; P ${cars.length} times comes back to the car without stopping on the person)`, total === cars.length && seen.every((at) => at.id !== ids.person && at.locked === null && at.editor) && seen[seen.length - 1].id === ids.car, `${short(w)} → ${seen.map(short).join(' → ')}`);
+    // (#24) the car is edited, so P visits only the other cars; with none, it stays on the car
+    const leftCars = cars.filter((id) => id !== ids.car);
+    check(`F · with only the class "car" shown, the rejected person is not counted and not visited (the walk has ${cars.length} boxes; P ${cars.length} times stays on the cars not edited yet, never on the person)`, total === cars.length && seen.every((at) => at.id !== ids.person && at.locked === null && at.editor && (leftCars.length === 0 ? at.id === ids.car : leftCars.includes(at.id))), `${short(w)} → ${seen.map(short).join(' → ')}`);
     check('F · the stored reviews were not changed by walking (4 rejected, 1 unsure)', (() => { const all = Object.values(JSON.parse(seed[0][1]).state.reviews.nuscenes); return all.filter((r) => r.verdict === 'rejected').length === 4; })());
     check('F · no page errors (walk)', page.__errors.length === 0, page.__errors.join(' | '));
     await context.close();

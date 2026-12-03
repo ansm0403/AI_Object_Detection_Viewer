@@ -6,6 +6,7 @@ import {
   ELEVATION_KINDS,
   arrangeEditViews,
   type ElevationHandle,
+  type ElevationKind,
 } from '@/lib/editing';
 import { BevEditor } from './BevEditor';
 import { ElevationView } from './ElevationView';
@@ -16,6 +17,10 @@ type Props = Omit<ComponentProps<typeof BevEditor>, 'embedded'> & {
   /** The pointer is now this many metres above where it grabbed. */
   onElevationDrag: (metresUp: number) => void;
   onElevationDragEnd: () => void;
+  /** (usage finding #25) The side / front view the arrow keys work in; null = the top view. */
+  keyView?: ElevationKind | null;
+  /** The pointer came into / left a side or front view. */
+  onPointerInView?: (kind: ElevationKind, here: boolean) => void;
 };
 
 /**
@@ -36,6 +41,8 @@ export function EditViews({
   onElevationDragStart,
   onElevationDrag,
   onElevationDragEnd,
+  keyView = null,
+  onPointerInView,
   ...bev
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -93,6 +100,9 @@ export function EditViews({
                   onDrag={onElevationDrag}
                   onDragEnd={onElevationDragEnd}
                   onDragCancel={bev.onDragCancel}
+                  keysHere={keyView === kind}
+                  sizeLit={bev.sizeShown === (kind === 'side' ? 'length' : 'width')}
+                  onPointerHere={onPointerInView}
                 />
               </div>
             ))}

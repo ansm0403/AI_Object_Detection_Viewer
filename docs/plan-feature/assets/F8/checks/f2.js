@@ -82,7 +82,7 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     ids.other = await rejectRow(page, page.locator(`${LIST} li`).nth(1));
     seed = [[REVIEW_KEY, await page.evaluate((k) => localStorage.getItem(k), REVIEW_KEY)]];
     w = await where(page);
-    check('F2 · four rejected (one in this scene, scene-0061): the count "1 rejected" is now a button, and its tooltip says "1 rejected in this scene, 4 in all scenes"', w.button === '1 rejected' && w.buttonShown && /^1 rejected in this scene, 4 in all scenes\. Click: go to the next rejected box/.test(w.title), JSON.stringify({ button: w.button, shown: w.buttonShown, title: String(w.title).slice(0, 60) }));
+    check('F2 · four rejected (one in this scene, scene-0061): the count "1 rejected" is now a button, and its tooltip says "1 rejected in this scene, 4 in all scenes"', w.button === '1 rejected' && w.buttonShown && /^1 rejected in this scene, 4 in all scenes; 4 of them not edited yet\. Click: go to the next rejected box/.test(w.title), JSON.stringify({ button: w.button, shown: w.buttonShown, title: String(w.title).slice(0, 60) }));
     await shot(page, 'f5_count_is_a_button', { x: 0, y: 0, width: 1536, height: 110 });
 
     // ---- the walk from the review screen ---------------------------------------------
@@ -181,7 +181,9 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     // every width of the fixed layout) and "40 boxes" instead of "40 detections" (25 px less, from
     // 1280 px, where the box count is shown). So below 1280 px every value reads 66 px less and from
     // 1280 px 41 px less: 1024:153 1279:408 1280:93 1300:113 1320:133 1400:213 1440:253 1536:349.
-    check('F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280) — 93 px at 1280, 349 px at 1536', out.includes('1280:93') && out.includes('1536:349') && out.includes('1024:153(hidden)'), out.join(' '));
+    // (2026-12-03, usage finding #24) "· 1 left" now follows "1 rejected" (39 px, measured, from 1280 px
+    // where the counts are shown; below 1280 they are hidden, so nothing changes there): 1280:54 1536:310.
+    check('F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280), minus "· 1 left" (39 px from 1280) — 54 px at 1280, 310 px at 1536', out.includes('1280:54') && out.includes('1536:310') && out.includes('1024:153(hidden)'), out.join(' '));
     await context.close();
   }
 

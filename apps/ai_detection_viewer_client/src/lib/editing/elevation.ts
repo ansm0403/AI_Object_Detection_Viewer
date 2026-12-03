@@ -259,3 +259,32 @@ export function dragElevation(
   };
   return isValidBoxValues(next) ? next : start;
 }
+
+/**
+ * (usage finding #25) The box moved by an arrow key pressed while the pointer
+ * is over a side / front view: `delta` is AS THAT VIEW SHOWS IT (metres; x
+ * right, y down), the way `nudgeBox` takes a step as the top view shows it.
+ *
+ *  - across: the side view's right is the box's FRONT; the front view's right
+ *    is the box's LEFT (it faces the box, as an oncoming car is seen).
+ *  - up / down: the whole box, within the same ±20 m band as dragging it
+ *    (`dragElevation` with `lift`).
+ *
+ * Size and heading never change; a step that would leave the band is not taken.
+ */
+export function nudgeInElevation(
+  values: BoxValues,
+  kind: ElevationKind,
+  delta: BevPoint,
+  label: BoxValues,
+): BoxValues {
+  const [across, down] = delta;
+  if (!Number.isFinite(across) || !Number.isFinite(down)) return values;
+  const ax = Math.cos(values.yaw);
+  const ay = Math.sin(values.yaw);
+  // The view's "right" in the world: the box's front, or its left.
+  const [ux, uy] = kind === 'side' ? [ax, ay] : [-ay, ax];
+  const [x, y, z] = values.translation;
+  const moved: BoxValues = { ...values, translation: [x + across * ux, y + across * uy, z] };
+  return down === 0 ? moved : dragElevation(moved, 'lift', -down, label);
+}

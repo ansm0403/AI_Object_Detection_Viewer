@@ -10,6 +10,7 @@ import {
   stepFieldValue,
   type BevProjector,
   type BoxField,
+  type SizeField,
 } from '@/lib/editing';
 import type { ReviewRecord } from '@/lib/review';
 import { REJECT_REASON_LABELS, VERDICT_LABELS } from '@/components/review/labels';
@@ -42,6 +43,11 @@ type Props = {
   notSaved?: boolean;
   /** The boxes are the practice set's (deliberately modified), not the dataset's. */
   practice?: boolean;
+  /**
+   * (usage finding #26) The Length / Width field was hovered or focused
+   * (`field`), or left (`null`): the views light the edges of that size.
+   */
+  onShowSize?: (source: 'hover' | 'focus', field: SizeField | null) => void;
 };
 
 const FIELD_LABELS: Record<BoxField, string> = {
@@ -58,9 +64,13 @@ const FIELD_UNITS: Record<BoxField, string> = {
   heading: '°',
   lift: 'm',
 };
+// (usage finding #26) Length and Width are the box's own: front to back and
+// left to right, whichever way it faces — the top view lights their edges.
 const FIELD_TITLES: Record<BoxField, string> = {
-  length: 'Length of the box, metres. Typing a number keeps the centre where it is.',
-  width: 'Width of the box, metres. Typing a number keeps the centre where it is.',
+  length:
+    'Length of the box, metres: from its back to its front — the edges that run back from the sky (front) edge. Typing a number keeps the centre where it is.',
+  width:
+    'Width of the box, metres: from its left side to its right — as long as the sky (front) edge. Typing a number keeps the centre where it is.',
   height: 'Height of the box, metres. Changing it keeps the bottom of the box where it is.',
   heading:
     'Where the front of the box points, in degrees from the front of the car (0° = the same way as the car, +90° = to its left)',
@@ -105,6 +115,7 @@ export function EditPanel({
   onPreviewField,
   notSaved = false,
   practice = false,
+  onShowSize,
 }: Props) {
   const verdictText = record
     ? [VERDICT_LABELS[record.verdict], ...record.reasons.map((r) => REJECT_REASON_LABELS[r].toLowerCase())].join(' · ')
@@ -179,6 +190,7 @@ export function EditPanel({
                     disabled={locked !== null}
                     onCommit={(next) => onSetField(field, next)}
                     onPreview={(next) => onPreviewField(field, next)}
+                    onShowSize={field === 'length' || field === 'width' ? onShowSize : undefined}
                   />
                 );
               })}
@@ -198,6 +210,11 @@ export function EditPanel({
               {verdictText ? (
                 <>
                   The verdict stays <span className="text-zinc-300">{verdictText}</span>
+                  {/* (usage finding #24) A corrected box stays rejected, but it is
+                      no longer counted as work left. */}
+                  {record?.verdict === 'rejected' && target.edited && (
+                    <span data-part="verdict-done"> · edited, so not counted as left</span>
+                  )}
                 </>
               ) : (
                 'Not reviewed yet — an edit does not set a verdict'
@@ -235,6 +252,7 @@ function NumberField({
   disabled,
   onCommit,
   onPreview,
+  onShowSize,
 }: {
   field: BoxField;
   /** The box's value, formatted. */
@@ -244,8 +262,28 @@ function NumberField({
   disabled: boolean;
   onCommit: (value: number) => void;
   onPreview: (value: number | null) => number | null;
+  /** (#26) Only for Length / Width: report hover / focus so the views light the edges. */
+  onShowSize?: (source: 'hover' | 'focus', field: SizeField | null) => void;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
+  // (#26) A field that goes away while hovered or focused (the box left the
+  // frame) sends no "leave": it takes back what it reported itself.
+  const shownRef = useRef<{ hover: boolean; focus: boolean; report?: typeof onShowSize }>({ hover: false, focus: false });
+  useEffect(() => {
+    shownRef.current.report = onShowSize;
+  });
+  useEffect(() => {
+    const state = shownRef.current;
+    return () => {
+      if (state.hover) state.report?.('hover', null);
+      if (state.focus) state.report?.('focus', null);
+    };
+  }, []);
+  const reportSize = (source: 'hover' | 'focus', on: boolean) => {
+    if (!onShowSize || (field !== 'length' && field !== 'width')) return;
+    shownRef.current[source] = on;
+    onShowSize(source, on ? field : null);
+  };
   // Escape leaves the field too (blur) — and that leave must not take the text.
   const discard = useRef(false);
   // What the field showed when it was entered. `text` follows the preview
@@ -280,7 +318,12 @@ function NumberField({
   };
 
   return (
-    <label className="flex items-center gap-1.5 min-w-0" title={FIELD_TITLES[field] + stepHint(field)}>
+    <label
+      className="flex items-center gap-1.5 min-w-0"
+      title={FIELD_TITLES[field] + stepHint(field)}
+      onPointerEnter={() => reportSize('hover', true)}
+      onPointerLeave={() => reportSize('hover', false)}
+    >
       <span className="shrink-0 w-12 text-[11px] text-zinc-500">{FIELD_LABELS[field]}</span>
       <input
         type="text"
@@ -304,8 +347,12 @@ function NumberField({
         onFocus={(event) => {
           shownAtFocus.current = text;
           event.currentTarget.select();
+          reportSize('focus', true);
         }}
-        onBlur={finish}
+        onBlur={() => {
+          reportSize('focus', false);
+          finish();
+        }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             // One step from the number in the field, shown on the box at once.

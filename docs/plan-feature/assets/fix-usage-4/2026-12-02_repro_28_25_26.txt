@@ -1,0 +1,82 @@
+#28 1536x700 planted in frame 1  ["93d56d 93d56d position :: moved 1.3 m — click to select","a99167 a99167 heading :: turned -32° — click to select","65acd0 65acd0 position :: moved 1.3 m — click to select","44ee4e 44ee4e size :: size ×1.53 — click to select"," car 15 :: null"," person 20 :: null"," bicycle 2 :: null"," static_object.bicycle_rack 1 :: null"," truck 1 :: null"," bus 1 :: null"]
+#28 1536x700 selected  93d56d9b01754c99861f6bceb5874c9e
+#28 1536x700 editor opened after Reveal: closeness on screen?  {"closeness":null,"reveal":null,"panelTitle":"EDIT BOX"}
+#28 1536x700   panel  {"details":{"left":1128,"top":368,"right":1528,"bottom":600,"width":400,"height":232},"scroller":{"client":170,"content":170,"free":0},"photo":"Hide photo","camera":{"left":1128,"top":92,"right":1528,"bottom":317,"width":400,"height":225},"top":{"left":9,"top":93,"right":800,"bottom":599,"width":791,"height":506},"elevations":["side 311x250","front 311x250"]}
+#28 1536x700   with the photo hidden  {"details":{"left":1128,"top":135,"right":1528,"bottom":600,"width":400,"height":465},"scroller":{"client":403,"content":403,"free":0}}
+#28 1536x700   split view  {"details":{"left":1128,"top":368,"right":1528,"bottom":600,"width":400,"height":232},"scroller":{"client":170,"content":170,"free":0},"top":{"left":9,"top":93,"right":559,"bottom":408,"width":550,"height":315},"elevations":["side 272x183","front 272x183"],"room":399}
+#28 1536x700 back in review after one edit  {"reveal":"Reveal answers","closeness":null}
+#28 1536x700   Reveal again  YOUR EDITS · DISTANCE TO THE REAL LABEL shown → edited centre m size m heading ° 93d56d position 1.29 → 1.33 0.00 → 0.00 0.0 → 0.0
+#28 1536x700 after a second visit to the editor  {"reveal":"Reveal answers","closeness":null}
+#28 1536x700   revealed, then another box selected  {"reveal":"Hide answers"}
+#28 1536x700   then another frame  {"reveal":"Reveal answers"}
+#28 1536x700 errors  []
+#28 1280x720 planted in frame 1  ["93d56d 93d56d position :: moved 1.3 m — click to select","a99167 a99167 heading :: turned -32° — click to select","65acd0 65acd0 position :: moved 1.3 m — click to select","44ee4e 44ee4e size :: size ×1.53 — click to select"," car 15 :: null"," person 20 :: null"," bicycle 2 :: null"," static_object.bicycle_rack 1 :: null"," truck 1 :: null"," bus 1 :: null"]
+#28 1280x720 selected  93d56d9b01754c99861f6bceb5874c9e
+#28 1280x720 editor opened after Reveal: closeness on screen?  {"closeness":null,"reveal":null,"panelTitle":"EDIT BOX"}
+#28 1280x720   panel  {"details":{"left":912,"top":342,"right":1272,"bottom":620,"width":360,"height":278},"scroller":{"client":216,"content":216,"free":0},"photo":"Hide photo","camera":{"left":912,"top":92,"right":1272,"bottom":295,"width":360,"height":203},"top":{"left":9,"top":93,"right":644,"bottom":619,"width":635,"height":526},"elevations":["side 251x260","front 251x260"]}
+#28 1280x720   with the photo hidden  {"details":{"left":912,"top":132,"right":1272,"bottom":620,"width":360,"height":489},"scroller":{"client":427,"content":427,"free":0}}
+#28 1280x720   split view  {"details":{"left":912,"top":342,"right":1272,"bottom":620,"width":360,"height":278},"scroller":{"client":216,"content":216,"free":0},"top":{"left":9,"top":93,"right":451,"bottom":421,"width":442,"height":328},"elevations":["side 218x190","front 218x190"],"room":560}
+#28 1280x720 back in review after one edit  {"reveal":"Reveal answers","closeness":null}
+#28 1280x720   Reveal again  YOUR EDITS · DISTANCE TO THE REAL LABEL shown → edited centre m size m heading ° 93d56d position 1.29 → 1.33 0.00 → 0.00 0.0 → 0.0
+#28 1280x720 after a second visit to the editor  {"reveal":"Reveal answers","closeness":null}
+#28 1280x720   revealed, then another box selected  {"reveal":"Hide answers"}
+#28 1280x720   then another frame  {"reveal":"Reveal answers"}
+#28 1280x720 errors  []
+#28 1024x768 planted in frame 1  ["93d56d 93d56d position :: moved 1.3 m — click to select","a99167 a99167 heading :: turned -32° — click to select","65acd0 65acd0 position :: moved 1.3 m — click to select","44ee4e 44ee4e size :: size ×1.53 — click to select"," car 15 :: null"," person 20 :: null"," bicycle 2 :: null"," static_object.bicycle_rack 1 :: null"," truck 1 :: null"," bus 1 :: null"]
+#28 1024x768 selected  93d56d9b01754c99861f6bceb5874c9e
+#28 1024x768 editor opened after Reveal: closeness on screen?  {"closeness":null,"reveal":null,"panelTitle":"EDIT BOX"}
+#28 1024x768   panel  {"details":{"left":656,"top":342,"right":1016,"bottom":668,"width":360,"height":326},"scroller":{"client":264,"content":264,"free":0},"photo":"Hide photo","camera":{"left":656,"top":92,"right":1016,"bottom":295,"width":360,"height":203},"top":{"left":9,"top":93,"right":399,"bottom":667,"width":390,"height":574},"elevations":["side 240x284","front 240x284"]}
+#28 1024x768   with the photo hidden  {"details":{"left":656,"top":132,"right":1016,"bottom":668,"width":360,"height":537},"scroller":{"client":475,"content":475,"free":0}}
+#28 1024x768   split view  {"details":{"left":656,"top":342,"right":1016,"bottom":668,"width":360,"height":326},"scroller":{"client":264,"content":264,"free":0},"top":{"left":9,"top":93,"right":323,"bottom":452,"width":314,"height":359},"elevations":["side 154x207","front 154x207"],"room":421}
+#28 1024x768 back in review after one edit  {"reveal":"Reveal answers","closeness":null}
+#28 1024x768   Reveal again  YOUR EDITS · DISTANCE TO THE REAL LABEL shown → edited centre m size m heading ° 93d56d position 1.29 → 1.33 0.00 → 0.00 0.0 → 0.0
+#28 1024x768 after a second visit to the editor  {"reveal":"Reveal answers","closeness":null}
+#28 1024x768   revealed, then another box selected  {"reveal":"Hide answers"}
+#28 1024x768   then another frame  {"reveal":"Reveal answers"}
+#28 1024x768 errors  []
+#25 most oblique boxes of frame 1 (heading vs the car, °)  ["8a26f7 vehicle.bus.rigid 32.6","d71462 vehicle.car -58.7","6786ac vehicle.car -60.1","0cfdfb vehicle.car -60.4","e2878e vehicle.car -61.5"]
+#25 1536x700 box 8a26f7 heading 32.6° · focus: top view / legend  {"top":{"left":9,"top":93,"right":800,"bottom":599,"width":791,"height":506},"legendKeys":"Arrow keys: move 5 cm · with Shift: 50 cm","legend":"■ points inside the box Drag the box: move · squares: resize · knob: turn · wheel: zoom · background: pan Arrow keys: move 5 cm · with Shift: 50 cm"}
+#25 1536x700 one press moved the box by (m)  {"ArrowUp":{"box":{"front":0.0421,"left":-0.0269},"car":{"front":0.05,"left":0}},"ArrowRight":{"box":{"front":-0.0269,"left":-0.0421},"car":{"front":0,"left":-0.05}}}
+#25 1536x700 split: top view / legend  {"top":{"left":9,"top":93,"right":559,"bottom":408,"width":550,"height":315},"legendKeys":"Arrow keys: move 5 cm · with Shift: 50 cm"}
+#25 1536x700 tooltips that mention the arrow keys  []
+#25 1536x700 errors  []
+#25 1280x720 box 8a26f7 heading 32.6° · focus: top view / legend  {"top":{"left":9,"top":93,"right":644,"bottom":619,"width":635,"height":526},"legendKeys":"Arrow keys: move 5 cm · with Shift: 50 cm","legend":"■ points inside the box Drag the box: move · squares: resize · knob: turn · wheel: zoom · background: pan Arrow keys: move 5 cm · with Shift: 50 cm"}
+#25 1280x720 one press moved the box by (m)  {"ArrowUp":{"box":{"front":0.0421,"left":-0.0269},"car":{"front":0.05,"left":0}},"ArrowRight":{"box":{"front":-0.0269,"left":-0.0421},"car":{"front":0,"left":-0.05}}}
+#25 1280x720 split: top view / legend  {"top":{"left":9,"top":93,"right":451,"bottom":421,"width":442,"height":328},"legendKeys":null}
+#25 1280x720 tooltips that mention the arrow keys  []
+#25 1280x720 errors  []
+#25 1024x768 box 8a26f7 heading 32.6° · focus: top view / legend  {"top":{"left":9,"top":93,"right":399,"bottom":667,"width":390,"height":574},"legendKeys":null,"legend":"■ points inside the box"}
+#25 1024x768 one press moved the box by (m)  {"ArrowUp":{"box":{"front":0.0421,"left":-0.0269},"car":{"front":0.05,"left":0}},"ArrowRight":{"box":{"front":-0.0269,"left":-0.0421},"car":{"front":0,"left":-0.05}}}
+#25 1024x768 split: top view / legend  {"top":{"left":9,"top":93,"right":323,"bottom":452,"width":314,"height":359},"legendKeys":null}
+#25 1024x768 tooltips that mention the arrow keys  []
+#25 1024x768 errors  []
+#26 boxes of frame 1 that are wider than long  ["4591a9 human.pedestrian.adult w 0.58 × l 0.48 heading -158°","c8fcea human.pedestrian.adult w 0.64 × l 0.58 heading -163°","cb5fdf human.pedestrian.adult w 0.64 × l 0.58 heading -163°","44ee4e static_object.bicycle_rack w 4.74 × l 1.34 heading 114°","de7bc6 human.pedestrian.adult w 0.64 × l 0.58 heading -163°","9256b7 human.pedestrian.adult w 0.64 × l 0.58 heading -160°","eeabbd human.pedestrian.adult w 0.64 × l 0.58 heading -163°","54ca01 human.pedestrian.adult w 0.64 × l 0.58 heading -163°","b82555 human.pedestrian.adult w 0.65 × l 0.55 heading 117°","b7ff98 human.pedestrian.adult w 0.64 × l 0.58 heading -163°","4b8ef2 human.pedestrian.adult w 0.64 × l 0.58 heading -163°","e5a06b human.pedestrian.adult w 0.64 × l 0.58 heading 111°","93d56d human.pedestrian.adult w 0.51 × l 0.47 heading 24°"]
+#26 1536x700 44ee4e fields  {"length":"1.34","width":"4.74","height":"1.40","heading":"113.9","lift":"0.00"}
+#26 1536x700 44ee4e top view: box on screen / front (sky) edge on screen  {"box":{"w":123,"h":191},"frontEdge":{"w":75,"h":170},"frontStroke":"rgb(56, 189, 248)","texts":[],"handles":["move: ","rotate: ","front: ","right: ","back: ","left: ","front-left: ","front-right: ","back-right: ","back-left: "]}
+#26 1536x700 44ee4e side / front views  ["SIDE VIEW: length 1.34 × height 1.40 m · box 107x112px · front of the box →","FRONT VIEW: width 4.74 × height 1.40 m · box 193x57px · null"]
+#26 1536x700 44ee4e field tooltips  ["Length of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).","Width of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm)."]
+#26 1536x700 7a770e fields  {"length":"5.79","width":"2.29","height":"2.98","heading":"-63.4","lift":"0.00"}
+#26 1536x700 7a770e top view: box on screen / front (sky) edge on screen  {"box":{"w":221,"h":165},"frontEdge":{"w":36,"h":73},"frontStroke":"rgb(56, 189, 248)","texts":[],"handles":["move: ","rotate: ","front: ","right: ","back: ","left: ","front-left: ","front-right: ","back-right: ","back-left: "]}
+#26 1536x700 7a770e side / front views  ["SIDE VIEW: length 5.79 × height 2.98 m · box 186x96px · front of the box →","FRONT VIEW: width 2.29 × height 2.98 m · box 92x120px · null"]
+#26 1536x700 7a770e field tooltips  ["Length of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).","Width of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm)."]
+#26 1536x700 errors  []
+#26 1280x720 44ee4e fields  {"length":"1.34","width":"4.74","height":"1.40","heading":"113.9","lift":"0.00"}
+#26 1280x720 44ee4e top view: box on screen / front (sky) edge on screen  {"box":{"w":128,"h":198},"frontEdge":{"w":78,"h":176},"frontStroke":"rgb(56, 189, 248)","texts":[],"handles":["move: ","rotate: ","front: ","right: ","back: ","left: ","front-left: ","front-right: ","back-right: ","back-left: "]}
+#26 1280x720 44ee4e side / front views  ["SIDE VIEW: length 1.34 × height 1.40 m · box 113x118px · front of the box →","FRONT VIEW: width 4.74 × height 1.40 m · box 156x46px · null"]
+#26 1280x720 44ee4e field tooltips  ["Length of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).","Width of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm)."]
+#26 1280x720 7a770e fields  {"length":"5.79","width":"2.29","height":"2.98","heading":"-63.4","lift":"0.00"}
+#26 1280x720 7a770e top view: box on screen / front (sky) edge on screen  {"box":{"w":229,"h":171},"frontEdge":{"w":38,"h":76},"frontStroke":"rgb(56, 189, 248)","texts":[],"handles":["move: ","rotate: ","front: ","right: ","back: ","left: ","front-left: ","front-right: ","back-right: ","back-left: "]}
+#26 1280x720 7a770e side / front views  ["SIDE VIEW: length 5.79 × height 2.98 m · box 164x84px · front of the box →","FRONT VIEW: width 2.29 × height 2.98 m · box 97x126px · null"]
+#26 1280x720 7a770e field tooltips  ["Length of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).","Width of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm)."]
+#26 1280x720 errors  []
+#26 1024x768 44ee4e fields  {"length":"1.34","width":"4.74","height":"1.40","heading":"113.9","lift":"0.00"}
+#26 1024x768 44ee4e top view: box on screen / front (sky) edge on screen  {"box":{"w":95,"h":147},"frontEdge":{"w":58,"h":131},"frontStroke":"rgb(56, 189, 248)","texts":[],"handles":["move: ","rotate: ","front: ","right: ","back: ","left: ","front-left: ","front-right: ","back-right: ","back-left: "]}
+#26 1024x768 44ee4e side / front views  ["SIDE VIEW: length 1.34 × height 1.40 m · box 126x132px · front of the box →","FRONT VIEW: width 4.74 × height 1.40 m · box 149x44px · null"]
+#26 1024x768 44ee4e field tooltips  ["Length of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).","Width of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm)."]
+#26 1024x768 7a770e fields  {"length":"5.79","width":"2.29","height":"2.98","heading":"-63.4","lift":"0.00"}
+#26 1024x768 7a770e top view: box on screen / front (sky) edge on screen  {"box":{"w":170,"h":127},"frontEdge":{"w":28,"h":56},"frontStroke":"rgb(56, 189, 248)","texts":[],"handles":["move: ","rotate: ","front: ","right: ","back: ","left: ","front-left: ","front-right: ","back-right: ","back-left: "]}
+#26 1024x768 7a770e side / front views  ["SIDE VIEW: length 5.79 × height 2.98 m · box 157x81px · front of the box →","FRONT VIEW: width 2.29 × height 2.98 m · box 109x141px · null"]
+#26 1024x768 7a770e field tooltips  ["Length of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).","Width of the box, metres. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm)."]
+#26 1024x768 errors  []
+
+repro → C:\Users\kiria\Desktop\fullstack\ai_detection_viewer\docs\plan-feature\assets\fix-usage-4\2026-12-02_repro

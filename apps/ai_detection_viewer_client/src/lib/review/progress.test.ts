@@ -96,6 +96,14 @@ describe('describeProgress', () => {
     expect(describeProgress(counts, 2)).toMatch(/ · 2 boxes edited in this scene$/);
   });
 
+  it('(#24) with the left count: says how many rejected boxes have no edit yet', () => {
+    expect(describeProgress(counts, 0, 0)).toBe(
+      'Reviewed boxes in this scene (all its frames): 3 of 909 — 1 approved, 1 rejected (0 not edited yet), 1 unsure',
+    );
+    // nothing rejected: nothing to say
+    expect(describeProgress({ ...counts, rejected: 0 }, 0, 0)).not.toMatch(/not edited/);
+  });
+
   it('does not say "all frames" on its own or "all scenes" (the bar counts one scene)', () => {
     expect(describeProgress(counts)).not.toMatch(/across all frames|all scenes/);
   });

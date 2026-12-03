@@ -166,6 +166,8 @@ import {
   scorePractice,
   stepInQueue,
   summarizeProgress,
+  countRejectedLeft,
+  boxCloseness,
   verdictsOfFrame,
   type QueueOrder,
   type RejectReason,
@@ -318,6 +320,11 @@ export default function Index() {
         ? (sceneOnScreen?.frames ?? NO_FRAMES)
         : null;
   const plantedErrors = sceneOnScreen?.plantedErrors ?? null;
+  // (usage finding #28) Practice: the frame whose answers were revealed. Kept
+  // here, not in the practice card: the card is not mounted while the editor
+  // is open, and the answers must stay revealed across the editor. A new frame
+  // hides them again (as before); so does leaving practice mode.
+  const [answersFrameId, setAnswersFrameId] = useState<string | null>(null);
   const error = datasetId === 'coco' ? coco.error : scenes.error;
   // Every scene whose boxes are in memory (the one on screen first, the others
   // as they arrive in the background).
@@ -1038,6 +1045,11 @@ export default function Index() {
     () => (reviewEnabled && frames ? summarizeProgress(frames, reviews) : null),
     [reviewEnabled, frames, reviews],
   );
+  // (usage finding #24) Rejected boxes of the scene that have no edit yet.
+  const rejectedLeftInScene = useMemo(
+    () => (reviewEnabled && frames ? countRejectedLeft(frames, reviews, storedEdits.edits) : 0),
+    [reviewEnabled, frames, reviews, storedEdits.edits],
+  );
   const frameVerdicts = useMemo(
     () => (reviewEnabled && currentFrame ? verdictsOfFrame(currentFrame, reviews) : undefined),
     [reviewEnabled, currentFrame, reviews],
@@ -1638,6 +1650,7 @@ export default function Index() {
     on: reviewEnabled && mode === 'review',
     scenes: loadedScenes,
     reviews,
+    edits: storedEdits.edits,
     visibleIdsOf: visibleIds3DOf,
     frameId: currentFrameId,
     objectId: selectedObjectId,
@@ -1960,6 +1973,7 @@ export default function Index() {
     setPractice(!practice);
     setSelectedObject(null);
     setIsPlaying(false);
+    setAnswersFrameId(null);
   }, [practice, setPractice, setSelectedObject]);
   const practiceScores = useMemo(
     () =>
@@ -1981,6 +1995,26 @@ export default function Index() {
     sceneOnScreen ? sceneLibrary.get(sceneOnScreen.info.name)?.frames : undefined,
     storedEdits.edits,
   );
+  // Leaving the frame forgets the reveal (adjusted while rendering, React's
+  // pattern for state that follows a prop): coming back shows them hidden, as
+  // the card that used to hold this state did when it was re-created.
+  if (answersFrameId !== null && answersFrameId !== currentFrameId) setAnswersFrameId(null);
+  const answersShown = plantedErrors !== null && currentFrameId !== null && answersFrameId === currentFrameId;
+  const handleToggleAnswers = useCallback(
+    () => setAnswersFrameId((shown) => (shown === currentFrameId ? null : currentFrameId)),
+    [currentFrameId],
+  );
+  // (#28) While the answers are revealed, the editor shows how far the box ON
+  // SCREEN is from the real label — the dragged box too, before it is stored.
+  const editorCloseness = useMemo(() => {
+    if (!answersShown || !editing || !plantedErrors || !labelFrame || !editor.target) return null;
+    const realFrame = sceneOnScreen
+      ? sceneLibrary.get(sceneOnScreen.info.name)?.frames.find((frame) => frame.id === labelFrame.id)
+      : undefined;
+    return realFrame
+      ? boxCloseness(realFrame, labelFrame, editor.target.objectId, editor.target.values, plantedErrors)
+      : null;
+  }, [answersShown, editing, plantedErrors, labelFrame, editor.target, sceneOnScreen, sceneLibrary]);
 
   // (F3) Every state — loading, error, empty, loaded — renders inside the same
   // WorkspaceShell, so the panes sit in the same place before and after the
@@ -2143,6 +2177,8 @@ export default function Index() {
             tight={plantedErrors !== null}
             onNextRejected={rejectedWalk.onNext}
             rejectedEverywhere={rejectedWalk.count}
+            rejectedLeft={rejectedLeftInScene}
+            rejectedLeftEverywhere={rejectedWalk.left}
           />
           <ExportMenu
             // (F7) Export and reset act on EVERY scene's records, so the menu
@@ -2790,6 +2826,7 @@ export default function Index() {
             onPreviewField={editor.previewField}
             notSaved={storedEdits.storageFailed}
             practice={plantedErrors !== null}
+            onShowSize={editor.showSize}
           />
         ) : sampleCheckOn ? (
           <SamplePanel
@@ -2940,8 +2977,10 @@ export default function Index() {
                     : null,
                 bodyTop: practiceScores ? (
                   <PracticeScoreCard
-                    // Keyed on the frame: "Reveal answers" resets per frame.
-                    key={currentFrame.id}
+                    // (#28) Whether the answers are revealed is the page's: it
+                    // outlives the editor and resets per frame.
+                    revealed={answersShown}
+                    onToggleReveal={handleToggleAnswers}
                     frameScore={practiceScores.frame}
                     overallScore={practiceScores.overall}
                     plantedInFrame={practiceScores.plantedInFrame}
@@ -3001,6 +3040,7 @@ export default function Index() {
             growFrom={editor.growFrom}
             locked={editor.locked}
             practice={plantedErrors !== null}
+            closeness={editorCloseness}
             // (F9) The same path the 3D view draws, seen from above.
             path={selectedPath.path}
             pathNote={selectedPath.note}
@@ -3011,6 +3051,9 @@ export default function Index() {
             onElevationDragStart={editor.beginElevationDrag}
             onElevationDrag={editor.dragElevationTo}
             onElevationDragEnd={editor.endElevationDrag}
+            keyView={editor.keyView}
+            onPointerInView={editor.pointerInView}
+            sizeShown={editor.sizeShown}
           />
         ) : reportOn && scenesEvaluation && reportTables ? (
           <EvaluationReport

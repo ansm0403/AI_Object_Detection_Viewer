@@ -10,6 +10,8 @@ export {
 export type { BoxValues } from './box';
 export { footprintOf, footprintOfRendered, makeBevProjector } from './bev';
 export type { BevPoint, BevProjector, Footprint } from './bev';
+export { placeSizeLabel, sizeEdgeLabel, sizeEdgesOf } from './size-edges';
+export type { PxRect, SizeEdges, SizeField, SizePlace } from './size-edges';
 export {
   BOX_FIELDS,
   DRAG_HANDLES,
@@ -76,6 +78,7 @@ export {
   elevationRectOf,
   elevationSilhouetteOf,
   fitElevation,
+  nudgeInElevation,
   slabPoints,
 } from './elevation';
 export type { ElevationHandle, ElevationKind, ElevationRect, SlabPoints } from './elevation';
@@ -84,6 +87,7 @@ export {
   EDIT_VIEWS_GAP,
   ELEVATION_NOTE_MIN_WIDTH,
   arrangeEditViews,
+  elevationKeysLine,
   elevationSizeLine,
 } from './arrange';
 export type { EditArrangement } from './arrange';

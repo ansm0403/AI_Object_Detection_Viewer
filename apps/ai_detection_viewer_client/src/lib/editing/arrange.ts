@@ -65,3 +65,14 @@ export function elevationSizeLine(
   if (viewWidth < ELEVATION_NOTE_MIN_WIDTH) return `${a} × ${h} m`;
   return `${kind === 'side' ? 'length' : 'width'} ${a} × height ${h} m`;
 }
+
+/**
+ * (usage finding #25) What the arrow keys do while the pointer is over a side /
+ * front view, in the order of the keys: ← is the first word, → the second.
+ * The front view faces the box, so its ← is the box's RIGHT side. Below
+ * `ELEVATION_NOTE_MIN_WIDTH` only the keys are named.
+ */
+export function elevationKeysLine(kind: 'side' | 'front', viewWidth: number): string {
+  if (viewWidth < ELEVATION_NOTE_MIN_WIDTH) return '← → · ↑ ↓';
+  return `← → ${kind === 'side' ? 'back / front' : 'right / left'} · ↑ ↓ up / down`;
+}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   ELEVATION_NOTE_MIN_WIDTH,
+  elevationKeysLine,
   elevationRectOf,
   elevationSilhouetteOf,
   elevationSizeLine,
@@ -20,6 +21,7 @@ import {
 import type { Point3D } from '@/lib/types';
 import { ViewerLabel } from '@/components/workspace';
 import { INSIDE_COLOR } from './BevPoints';
+import { SIZE_EDGE_COLOR } from './BevEditor';
 import type { EditTarget } from './useBoxEditor';
 
 type Props = {
@@ -41,6 +43,20 @@ type Props = {
   onDragEnd: () => void;
   /** The drag was interrupted (the browser took the pointer away): the change is dropped. */
   onDragCancel: () => void;
+  /**
+   * (usage finding #25) The arrow keys move the box as THIS view shows it
+   * (the pointer is over it). The view then says so: a sky border and the
+   * keys' line above the size line.
+   */
+  keysHere?: boolean;
+  /** The pointer came into (`true`) or left (`false`) this view. */
+  onPointerHere?: (kind: ElevationKind, here: boolean) => void;
+  /**
+   * (usage finding #26) The size this view shows across (side: Length, front:
+   * Width) is the field the reviewer is on: its top and bottom edges — each as
+   * long as that size — are lit, and so is the size line.
+   */
+  sizeLit?: boolean;
 };
 
 const NAMES: Record<ElevationKind, string> = { side: 'Side view', front: 'Front view' };
@@ -53,6 +69,12 @@ const TITLES: Record<ElevationHandle, string> = {
   top: 'Drag: the height of the box. Its bottom stays where it is.',
   bottom: 'Drag: the bottom of the box. Its top stays where it is.',
   lift: 'Drag: the whole box up or down. Its size stays.',
+};
+/** (#25) What the arrow keys do while the pointer is over the view — said in the tooltip of the box. */
+const KEY_TITLES: Record<ElevationKind, string> = {
+  side: 'Arrow keys, while the pointer is here: ← → the box\'s back / front, ↑ ↓ up / down (Shift: 50 cm).',
+  front:
+    'Arrow keys, while the pointer is here: ← → the box\'s right / left (this view faces the box, so its right side is on your left), ↑ ↓ up / down (Shift: 50 cm).',
 };
 
 /** The square drawn in the middle of the top and of the bottom edge, px. */
@@ -87,8 +109,29 @@ export function ElevationView({
   onDrag,
   onDragEnd,
   onDragCancel,
+  keysHere = false,
+  onPointerHere,
+  sizeLit = false,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // (#25) A view that goes away under the pointer (the arrangement flipped)
+  // sends no "left": it says so itself, or the keys would stay with a view
+  // that is not there.
+  const hereRef = useRef<{ here: boolean; report?: Props['onPointerHere'] }>({ here: false });
+  useEffect(() => {
+    hereRef.current.report = onPointerHere;
+  });
+  useEffect(() => {
+    const state = hereRef.current;
+    return () => {
+      if (state.here) state.report?.(kind, false);
+    };
+  }, [kind]);
+  const pointerHere = (here: boolean) => {
+    hereRef.current.here = here;
+    onPointerHere?.(kind, here);
+  };
   const [size, setSize] = useState<PixelSize>({ width: 0, height: 0 });
 
   useEffect(() => {
@@ -238,6 +281,8 @@ export function ElevationView({
   const hit = Math.min(HIT_PX, heightPx / 3) * px;
   const middle = rect ? (rect.left + rect.right) / 2 : 0;
   const roomy = size.width >= ELEVATION_NOTE_MIN_WIDTH;
+  // The keys are shown as this view's only when they would do something here.
+  const keysShown = keysHere && target !== null && !locked && view !== null;
 
   return (
     <div
@@ -246,7 +291,12 @@ export function ElevationView({
       data-kind={kind}
       data-points={slab ? slab.inside.length : 0}
       data-inside={slab ? slab.insideCount : 0}
-      className="absolute inset-0 overflow-hidden rounded-lg border border-zinc-800 bg-neutral-950 select-none"
+      data-keys={keysShown ? 'true' : undefined}
+      onPointerEnter={() => pointerHere(true)}
+      onPointerLeave={() => pointerHere(false)}
+      className={`absolute inset-0 overflow-hidden rounded-lg border bg-neutral-950 select-none ${
+        keysShown ? 'border-sky-400/70' : 'border-zinc-800'
+      }`}
     >
       {view && slab && (
         <SlabCanvas slab={slab} centreUp={centreUp} view={view} size={size} />
@@ -293,7 +343,7 @@ export function ElevationView({
               vectorEffect="non-scaling-stroke"
               style={{ cursor: locked ? 'not-allowed' : 'ns-resize' }}
             >
-              <title>{locked ?? TITLES.lift}</title>
+              <title>{locked ?? `${TITLES.lift} ${KEY_TITLES[kind]}`}</title>
             </rect>
             {/* The front of the box: its right edge in the side view. (The front
                 view looks AT the front — the whole rectangle is the front face.) */}
@@ -309,6 +359,24 @@ export function ElevationView({
                 vectorEffect="non-scaling-stroke"
                 pointerEvents="none"
               />
+            )}
+            {/* (#26) The size field the reviewer is on: the edges as long as it. */}
+            {sizeLit && (
+              <g data-part="size-edges" pointerEvents="none">
+                {[rect.top, rect.bottom].map((y) => (
+                  <line
+                    key={y}
+                    x1={rect.left}
+                    y1={y}
+                    x2={rect.right}
+                    y2={y}
+                    stroke={SIZE_EDGE_COLOR}
+                    strokeWidth={4}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </g>
             )}
             {handlesShown && (
               <g opacity={locked ? 0.35 : 1}>
@@ -365,10 +433,22 @@ export function ElevationView({
           Zoom in for the edges
         </span>
       )}
+      {keysShown && (
+        <span
+          data-part="elevation-keys"
+          title={KEY_TITLES[kind]}
+          className="absolute bottom-8 left-2 z-10 max-w-[calc(100%-1rem)] pointer-events-none rounded px-1.5 py-0.5 text-[10px] leading-4 text-sky-200 bg-zinc-950/80 ring-1 ring-sky-400/45 whitespace-nowrap"
+        >
+          {elevationKeysLine(kind, size.width)}
+        </span>
+      )}
       {target && (
         <span
           data-part="elevation-size"
-          className="absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] pointer-events-none rounded px-1.5 py-0.5 text-[10px] leading-4 text-zinc-400 bg-zinc-950/70 ring-1 ring-zinc-700 whitespace-nowrap tabular-nums"
+          data-lit={sizeLit ? 'true' : undefined}
+          className={`absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] pointer-events-none rounded px-1.5 py-0.5 text-[10px] leading-4 bg-zinc-950/70 ring-1 whitespace-nowrap tabular-nums ${
+            sizeLit ? 'text-amber-200 ring-amber-400/60' : 'text-zinc-400 ring-zinc-700'
+          }`}
         >
           {elevationSizeLine(
             kind,

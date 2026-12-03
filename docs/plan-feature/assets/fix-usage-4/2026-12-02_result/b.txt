@@ -1,0 +1,37 @@
+b · http://localhost:3100 · 35 passed, 0 failed
+
+PASS  B-01 real annotations: the editor shows no distance line  — {"line":null,"lineTitle":null,"tones":null,"lineInside":false,"lineCut":null,"lineOverCompass":false,"lineOverName":false,"lineWidth":null,"topWidth":793,"reveal":null,"pressed":null,"table":null,"editing":true,"selected":null}
+PASS  B-02 practice, answers hidden: "Reveal answers", no table  — {"line":null,"lineTitle":null,"tones":null,"lineInside":false,"lineCut":null,"lineOverCompass":false,"lineOverName":false,"lineWidth":null,"topWidth":null,"reveal":"Reveal answers","pressed":"false","table":null,"editing":false,"selected":null}
+PASS  B-03 answers hidden: the editor shows no distance line (the answer key is not given away)  — null
+PASS  B-04 answers revealed → the editor shows "To the real label · centre a → a m · …" for 93d56d (a = the planted "moved 1.3 m")  — To the real label · centre 1.29 → 1.29 m · size 0.00 m · heading 0.0°
+PASS  B-05 the tooltip says what "a → b" means  — How far this box is from the nuScenes label it was made from: centre 1.29 → 1.29 m, size 0.00 m, heading 0.0 °. "a → b": the practice set had it a away; with your edit it is b. Hide answers in the review panel to hide this.
+PASS  B-06 after one ↑: "after" equals the distance from the stored centre to the real label, computed from the shipped file  — {"line":"To the real label · centre 1.29 → 1.33 m · size 0.00 m · heading 0.0°","expected":"1.3267"}
+PASS  B-07 while dragging: the centre number changes and nothing is stored yet  — {"before":1.33,"during":1.44}
+PASS  B-08 after the release: the line equals the stored box's distance (file)  — To the real label · centre 1.29 → 1.44 m · size 0.00 m · heading 0.0°
+PASS  B-09 the centre is tinted against the practice set: closer → green, further → rose, same → plain  — {"line":"To the real label · centre 1.29 → 1.44 m · size 0.00 m · heading 0.0°","tones":["centre:further","size:same","heading:same"]}
+PASS  B-10 back in review: "Hide answers" (still revealed) and the table is on screen without pressing anything  — {"line":null,"lineTitle":null,"tones":null,"lineInside":false,"lineCut":null,"lineOverCompass":false,"lineOverName":false,"lineWidth":null,"topWidth":null,"reveal":"Hide answers","pressed":"true","table":"YOUR EDITS · DISTANCE TO THE REAL LABEL shown → edited centre m size m heading ° 93d56d position 1.29 → 1.44 0.00 → 0.00 0.0 → 0.0","editing":false,"selected":"93d56d9b01754c99861f6bceb5874c9e"}
+PASS  B-11 the table and the line agree  — {"table":"YOUR EDITS · DISTANCE TO THE REAL LABEL shown → edited centre m size m heading ° 93d56d position 1.29 → 1.44 0.00 → 0.00 0.0 → 0.0","line":{"from":1.29,"to":1.44}}
+PASS  B-12 after a second visit to the editor: still revealed  — Hide answers
+PASS  B-13 another box selected: still revealed
+PASS  B-14 the editor on another box: the line is that box's  — To the real label · centre 0.00 m · size 0.00 m · heading 31.8 → 31.8°
+PASS  B-15 Hide answers → the editor shows no line
+PASS  B-16 a double click on "Reveal answers": two toggles — hidden again, and the button says so  — {"line":null,"lineTitle":null,"tones":null,"lineInside":false,"lineCut":null,"lineOverCompass":false,"lineOverName":false,"lineWidth":null,"topWidth":null,"reveal":"Reveal answers","pressed":"false","table":null,"editing":false,"selected":"a9916751b03c494dafa2eddc4496e702"}
+PASS  B-17 another frame: hidden again (as before)  — Reveal answers
+PASS  B-18 back to the first frame: still hidden (the reveal belongs to a visit of a frame)
+PASS  B-19 practice off and on again on the same frame: hidden
+PASS  B-20 no page errors  — []
+PASS  B-W 1536x700 focus (top view 793 px): long form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"To the real label · centre 1.29 → 1.29 m · size 0.00 m · heading 0.0°","width":323,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1536x700 split (top view 552 px): long form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"To the real label · centre 1.29 → 1.29 m · size 0.00 m · heading 0.0°","width":323,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1536x700 no page errors  — []
+PASS  B-W 1400x700 focus (top view 695 px): long form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"To the real label · centre 1.29 → 1.29 m · size 0.00 m · heading 0.0°","width":323,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1400x700 split (top view 484 px): long form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"To the real label · centre 1.29 → 1.29 m · size 0.00 m · heading 0.0°","width":323,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1400x700 no page errors  — []
+PASS  B-W 1280x720 focus (top view 637 px): long form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"To the real label · centre 1.29 → 1.29 m · size 0.00 m · heading 0.0°","width":323,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1280x720 split (top view 444 px): long form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"To the real label · centre 1.29 → 1.29 m · size 0.00 m · heading 0.0°","width":323,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1280x720 no page errors  — []
+PASS  B-W 1152x720 focus (top view 520 px): long form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"To the real label · centre 1.29 → 1.29 m · size 0.00 m · heading 0.0°","width":323,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1152x720 split (top view 380 px): short form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"Real label · 1.29 → 1.29 m · 0.00 m · 0.0°","width":202,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1152x720 no page errors  — []
+PASS  B-W 1024x768 focus (top view 392 px): short form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"Real label · 1.29 → 1.29 m · 0.00 m · 0.0°","width":202,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1024x768 split (top view 316 px): short form, inside the view, not cut, clear of the name tag and of "front of the car"  — {"line":"Real label · 1.29 → 1.29 m · 0.00 m · 0.0°","width":202,"inside":true,"cut":false,"compass":false,"name":false}
+PASS  B-W 1024x768 no page errors  — []

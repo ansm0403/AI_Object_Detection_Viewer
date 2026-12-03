@@ -1,7 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import type { EditCloseness, PlantedError, PracticeErrorKind, PracticeScore } from '@/lib/review';
+import {
+  distanceTone,
+  type EditCloseness,
+  type PlantedError,
+  type PracticeErrorKind,
+  type PracticeScore,
+} from '@/lib/review';
 import { displayId } from '@/lib/ui/display-id';
 import { SECTION_TITLE_CLASS } from '@/components/workspace';
 
@@ -16,6 +21,12 @@ const KIND_LABELS: Record<PracticeErrorKind, string> = {
 const SCORE_ROW_LABEL = 'w-[4.25rem] shrink-0 text-[11px] text-zinc-400';
 
 type Props = {
+  /**
+   * The answer key is on screen. (usage finding #28) Held by the page, so that
+   * it stays revealed while the box editor (which replaces this panel) is open.
+   */
+  revealed: boolean;
+  onToggleReveal: () => void;
   /** Score of the current frame. */
   frameScore: PracticeScore;
   /** Score across every frame. */
@@ -37,18 +48,17 @@ type Props = {
  * amber tone used everywhere for "this is not the real annotation data".
  *
  * The answer key stays hidden until the reviewer asks for it — revealing it is
- * a local, temporary view state and is reset when the frame changes (the card
- * is keyed on the frame by the page).
+ * a temporary view state the page keeps, reset when the frame changes.
  */
 export function PracticeScoreCard({
+  revealed,
+  onToggleReveal,
   frameScore,
   overallScore,
   plantedInFrame,
   closeness = [],
   onSelect,
 }: Props) {
-  const [revealed, setRevealed] = useState(false);
-
   return (
     <section className="px-3 py-2.5 border-b border-zinc-800 bg-amber-500/[0.06]">
       <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -57,7 +67,7 @@ export function PracticeScoreCard({
           type="button"
           aria-pressed={revealed}
           onClick={(e) => {
-            setRevealed((r) => !r);
+            onToggleReveal();
             if (e.detail > 0) e.currentTarget.blur();
           }}
           className="rounded px-1.5 py-0.5 text-[11px] text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:ring-zinc-500"
@@ -181,6 +191,8 @@ export function PracticeScoreCard({
   );
 }
 
+const TONE_CLASS = { closer: 'text-emerald-300', further: 'text-rose-300', same: 'text-zinc-300' } as const;
+
 /**
  * One measure of a row: the distance as the practice set showed the box, an
  * arrow, and the distance with the edit — green when the edit came closer to
@@ -190,12 +202,7 @@ export function PracticeScoreCard({
 function Distance({ before, after, digits }: { before: number; after: number; digits: number }) {
   const from = before.toFixed(digits);
   const to = after.toFixed(digits);
-  const tone =
-    Number(to) < Number(from)
-      ? 'text-emerald-300'
-      : Number(to) > Number(from)
-        ? 'text-rose-300'
-        : 'text-zinc-300';
+  const tone = TONE_CLASS[distanceTone(before, after, digits)];
   return (
     <td className="py-0.5 pl-1 text-right whitespace-nowrap text-zinc-500">
       {from} → <span className={tone}>{to}</span>

@@ -3,8 +3,22 @@ import {
   COLUMN_MIN_EDITOR_WIDTH,
   ELEVATION_NOTE_MIN_WIDTH,
   arrangeEditViews,
+  elevationKeysLine,
   elevationSizeLine,
 } from './arrange';
+
+describe('elevationKeysLine (usage finding #25)', () => {
+  it('names what ← and → do in the order of the keys', () => {
+    expect(elevationKeysLine('side', 311)).toBe('← → back / front · ↑ ↓ up / down');
+    // The front view faces the box: ← is the box's right side.
+    expect(elevationKeysLine('front', 311)).toBe('← → right / left · ↑ ↓ up / down');
+  });
+
+  it('only the keys below the width that holds the words', () => {
+    expect(elevationKeysLine('side', ELEVATION_NOTE_MIN_WIDTH - 1)).toBe('← → · ↑ ↓');
+    expect(elevationKeysLine('front', ELEVATION_NOTE_MIN_WIDTH)).toBe('← → right / left · ↑ ↓ up / down');
+  });
+});
 
 describe('arrangeEditViews', () => {
   // The editor's cell as measured on the running app (F11 design doc §2.1).

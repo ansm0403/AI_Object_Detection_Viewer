@@ -1,4 +1,6 @@
+import { getEdit, type EditMap } from '@/lib/editing';
 import type { Frame } from '@/lib/types';
+import { reviewKey } from './records';
 import type { ReviewMap } from './types';
 
 /**
@@ -25,6 +27,13 @@ export type RejectedBox = {
   frameId: string;
   objectId: string;
   at: BoxPosition;
+  /**
+   * (usage finding #24) The box carries an edit: the reviewer has already
+   * corrected it. It stays rejected — the label WAS wrong, and the verdict says
+   * so — but it is no longer work to do: the walk passes it by and it is not
+   * counted as "left".
+   */
+  edited: boolean;
 };
 
 const compare = (a: BoxPosition, b: BoxPosition): number =>
@@ -42,6 +51,7 @@ export function rejectedBoxes(
   scenes: readonly SceneFrames[],
   reviews: ReviewMap,
   isVisible?: (frame: Frame) => ReadonlySet<string>,
+  edits: EditMap = {},
 ): RejectedBox[] {
   // Built from the RECORDS (a handful), not by walking every box of every
   // scene (18,538 in the shipped sample): the list is needed on every render
@@ -73,6 +83,7 @@ export function rejectedBoxes(
       frameId: record.frameId,
       objectId: record.objectId,
       at: [place.s, place.f, b],
+      edited: getEdit(edits, record.frameId, record.objectId) !== undefined,
     });
   }
   return boxes.sort((x, y) => compare(x.at, y.at));
@@ -100,6 +111,32 @@ export function positionOf(
     return [s, f, b];
   }
   return null;
+}
+
+/** The rejected boxes that are still to be corrected (no edit yet), in walking order. */
+export function rejectedLeft(boxes: readonly RejectedBox[]): RejectedBox[] {
+  return boxes.filter((box) => !box.edited);
+}
+
+/**
+ * (usage finding #24) Rejected boxes of some frames that carry no edit yet —
+ * the "N left" next to "N rejected". Counted like `countFrameReviews`: by
+ * walking the frames' boxes, so a record whose box is not in the data is
+ * ignored. The filters are not applied, as for the rejected count itself.
+ */
+export function countRejectedLeft(
+  frames: readonly Frame[],
+  reviews: ReviewMap,
+  edits: EditMap,
+): number {
+  let left = 0;
+  for (const frame of frames) {
+    for (const box of frame.detections3D) {
+      if (reviews[reviewKey(frame.id, box.id)]?.verdict !== 'rejected') continue;
+      if (getEdit(edits, frame.id, box.id) === undefined) left += 1;
+    }
+  }
+  return left;
 }
 
 /** 0-based place of the box at `position` among the rejected ones; -1 when it is not one of them. */

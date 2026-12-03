@@ -4,7 +4,7 @@ import { must, referenceFrames } from '@/lib/editing/test-helpers';
 import { parseNuScenes } from '@/lib/nuscenes';
 import { readReferenceFramesRaw } from '@/lib/nuscenes/test-helpers';
 import type { Frame } from '@/lib/types';
-import { editCloseness } from './closeness';
+import { boxCloseness, closenessParts, distanceTone, editCloseness, type EditCloseness } from './closeness';
 import { makePracticeSet, type PlantedError, type PracticeErrorKind } from './practice';
 
 // The real sample (scene-0916, first ten frames) and its practice set, both
@@ -138,5 +138,73 @@ describe('editCloseness (F8: practice mode)', () => {
     expect(editCloseness(real[1], practice[0], edits, planted)).toEqual([]);
     const noPose: Frame = { ...practice[0], egoPose: undefined };
     expect(editCloseness(real[0], noPose, edits, planted)).toEqual([]);
+  });
+});
+
+describe('boxCloseness (#28: the editor, with the answers revealed)', () => {
+  const error = firstOfKind('position');
+  const realFrame = frameOf(real, error.frameId);
+  const practiceFrame = frameOf(practice, error.frameId);
+
+  it('the box as the practice set shows it: after = before = the planted error', () => {
+    const row = must(boxCloseness(realFrame, practiceFrame, error.objectId, valuesIn(practice, error), planted));
+    expect(row.planted).toBe('position');
+    expect(row.after).toEqual(row.before);
+    expect(row.before.centre).toBeGreaterThan(0.5);
+  });
+
+  it('a box dragged back onto the real label: after = 0 — no stored edit is needed', () => {
+    const row = must(boxCloseness(realFrame, practiceFrame, error.objectId, valuesIn(real, error), planted));
+    expect(row.after.centre).toBeCloseTo(0, 9);
+    expect(row.after.size).toBeCloseTo(0, 9);
+    expect(row.after.heading).toBeCloseTo(0, 6);
+  });
+
+  it('equals editCloseness for the same values stored as an edit', () => {
+    const values = valuesIn(real, error);
+    const edits = withEdit({}, error.frameId, error.objectId, values, AT);
+    const row = must(closeness(error.frameId, edits).find((r) => r.objectId === error.objectId));
+    expect(boxCloseness(realFrame, practiceFrame, error.objectId, values, planted)).toEqual(row);
+  });
+
+  it('a box nothing was planted on is "not planted"; a box that is not there, or another frame, gives null', () => {
+    const plain = must(practiceFrame.detections3D.find((b) => !planted.some((p) => p.frameId === error.frameId && p.objectId === b.id)));
+    const values = must(labelValuesOf(practiceFrame, plain.id));
+    expect(boxCloseness(realFrame, practiceFrame, plain.id, values, planted)?.planted).toBeNull();
+    expect(boxCloseness(realFrame, practiceFrame, 'no-such-box', values, planted)).toBeNull();
+    const other = must(real.find((f) => f.id !== error.frameId));
+    expect(boxCloseness(other, practiceFrame, error.objectId, values, planted)).toBeNull();
+  });
+});
+
+describe('distanceTone and closenessParts (#28)', () => {
+  it('compares as printed', () => {
+    expect(distanceTone(1.29, 0.42, 2)).toBe('closer');
+    expect(distanceTone(0.42, 1.29, 2)).toBe('further');
+    expect(distanceTone(0.121, 0.124, 2)).toBe('same');
+  });
+
+  const row = (before: [number, number, number], after: [number, number, number]): EditCloseness => ({
+    objectId: 'x',
+    planted: 'position',
+    before: { centre: before[0], size: before[1], heading: before[2] },
+    after: { centre: after[0], size: after[1], heading: after[2] },
+  });
+
+  it('a measure the practice set changed is "before → after"; one it did not is just the value', () => {
+    expect(closenessParts(row([1.29, 0, 0], [0.42, 0.003, 0.04]))).toEqual([
+      { name: 'centre', from: '1.29', to: '0.42', unit: 'm', tone: 'closer' },
+      { name: 'size', from: null, to: '0.00', unit: 'm', tone: 'same' },
+      { name: 'heading', from: null, to: '0.0', unit: '°', tone: 'same' },
+    ]);
+  });
+
+  it('moving a measure away from the label it was on shows as further', () => {
+    expect(closenessParts(row([1.29, 0, 0], [1.29, 0.2, 3]))[1]).toEqual({ name: 'size', from: null, to: '0.20', unit: 'm', tone: 'further' });
+  });
+
+  it('the shape of the line depends on the practice set only, not on the drag', () => {
+    const shape = (r: EditCloseness) => closenessParts(r).map((p) => p.from === null);
+    expect(shape(row([1.29, 0, 0], [1.29, 0, 0]))).toEqual(shape(row([1.29, 0, 0], [0, 4, 90])));
   });
 });

@@ -32,6 +32,15 @@ type Props = {
    */
   onNextRejected?: () => void;
   rejectedEverywhere?: number;
+  /**
+   * (usage finding #24) Rejected boxes of the scene that carry no edit yet —
+   * still to be corrected. Shown as "· N left" after the rejected count while
+   * anything is rejected; green at 0. `rejectedLeftEverywhere`: all scenes, for
+   * the tooltip. An edit does not change the verdict: a corrected box is still
+   * counted as rejected, just no longer as left.
+   */
+  rejectedLeft?: number;
+  rejectedLeftEverywhere?: number;
 };
 
 // From which width "· this scene" is shown: the whole fixed layout. Measured on
@@ -54,6 +63,8 @@ export function ReviewProgress({
   tight = false,
   onNextRejected,
   rejectedEverywhere,
+  rejectedLeft,
+  rejectedLeftEverywhere,
 }: Props) {
   const pct = (n: number) => (counts.total > 0 ? (n / counts.total) * 100 : 0);
   // A sliver stays visible even at 1 of 583.
@@ -81,7 +92,7 @@ export function ReviewProgress({
       className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums"
       // The two counts below are hidden under 1280px (the top bar must stay on
       // one line); the tooltip keeps them reachable there.
-      title={describeProgress(counts, edited)}
+      title={describeProgress(counts, edited, rejectedLeft)}
     >
       <span>
         Reviewed <span className="font-semibold text-zinc-100">{counts.reviewed}</span> /{' '}
@@ -114,7 +125,11 @@ export function ReviewProgress({
           data-part="next-rejected"
           title={`${counts.rejected} rejected in this scene${
             rejectedEverywhere !== undefined ? `, ${rejectedEverywhere} in all scenes` : ''
-          }. Click: go to the next rejected box (scene, frame, then list order; boxes hidden by the filters are skipped).`}
+          }${
+            rejectedLeftEverywhere !== undefined
+              ? `; ${rejectedLeftEverywhere} of them not edited yet`
+              : ''
+          }. Click: go to the next rejected box that has no edit yet (scene, frame, then list order; boxes hidden by the filters are skipped).`}
           onClick={(event) => {
             onNextRejected();
             // A mouse click must not leave the focus here: Space / Enter would
@@ -130,6 +145,17 @@ export function ReviewProgress({
       ) : (
         <span className={`hidden ${countsFrom} ${counts.rejected > 0 ? 'text-rose-300' : 'text-zinc-600'}`}>
           {counts.rejected} rejected
+        </span>
+      )}
+      {/* (#24) Its own element, right after the count (a space, not the bar's
+          gap): the count's text and width stay what they were. */}
+      {rejectedLeft !== undefined && counts.rejected > 0 && (
+        <span
+          data-part="rejected-left"
+          title={`${rejectedLeft} of the ${counts.rejected} rejected boxes of this scene have no edit yet. A box counts as done once it carries an edit; its verdict stays rejected.`}
+          className={`hidden ${countsFrom} -ml-1 ${rejectedLeft === 0 ? 'text-emerald-300' : 'text-zinc-400'}`}
+        >
+          · {rejectedLeft} left
         </span>
       )}
       <span className={`hidden ${countsFrom} ${counts.unsure > 0 ? 'text-zinc-300' : 'text-zinc-600'}`}>

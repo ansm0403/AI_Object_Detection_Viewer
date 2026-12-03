@@ -1,0 +1,56 @@
+c · http://localhost:3100 · 54 passed, 0 failed
+
+PASS  C-01 the editor is open; no view has the keys before the pointer goes to one  — {"side":{"keysAttr":null,"border":"rgb(39, 39, 42)","keys":null,"keysTitle":null,"keysInside":false,"keysCut":null,"keysOver":[],"width":311,"rect":{"left":809,"top":92,"width":311,"height":250},"labelX":null,"boxX":964.5,"boxTitle":"Drag: the whole box up or down. Its size stays. Arrow keys, while the pointer is here: ← → the box's back / front, ↑ ↓ up / down (Shift: 50 cm)."},"front":{"keysAttr":null,"border":"rgb(39, 39, 42)","keys":null,"keysTitle":null,"keysInside":false,"keysCut":null,"keysOver":[],"width":311,"rect":{"left":809,"top":350,"width":311,"height":250},"labelX":null,"boxX":964.5,"boxTitle":"Drag: the whole box up or down. Its size stays. Arrow keys, while the pointer is here: ← → the box's right / left (this view faces the box, so its right side is on your left), ↑ ↓ up / down (Shift: 50 cm)."}}
+PASS  C-02 pointer over the top view: ↑ moves 5 cm on the ground, the height stays (as before)  — [0.0142,-0.0479,0]
+PASS  C-03 (the finding) that top-view ↑ is NOT along the box: on the oblique bus it moves both forward and sideways  — {"front":"0.0421","left":"-0.0269"}
+PASS  C-04 pointer over the top view: no side / front view is marked
+PASS  C-05 pointer over the side view: it is marked (sky border) and says "← → back / front · ↑ ↓ up / down"  — {"side":{"keysAttr":"true","border":"rgba(56, 189, 248, 0.7)","keys":"← → back / front · ↑ ↓ up / down","keysTitle":"Arrow keys, while the pointer is here: ← → the box's back / front, ↑ ↓ up / down (Shift: 50 cm).","keysInside":true,"keysCut":false,"keysOver":[],"width":311,"rect":{"left":809,"top":92,"width":311,"height":250},"labelX":963.6371459960938,"boxX":964.5,"boxTitle":"Drag: the whole box up or down. Its size stays. Arrow keys, while the pointer is here: ← → the box's back / front, ↑ ↓ up / down (Shift: 50 cm)."},"frontBorder":"rgb(39, 39, 42)"}
+PASS  C-06 the keys line: inside the view, not cut, over no other text of the view  — {"keysAttr":"true","border":"rgba(56, 189, 248, 0.7)","keys":"← → back / front · ↑ ↓ up / down","keysTitle":"Arrow keys, while the pointer is here: ← → the box's back / front, ↑ ↓ up / down (Shift: 50 cm).","keysInside":true,"keysCut":false,"keysOver":[],"width":311,"rect":{"left":809,"top":92,"width":311,"height":250},"labelX":963.6371459960938,"boxX":964.5,"boxTitle":"Drag: the whole box up or down. Its size stays. Arrow keys, while the pointer is here: ← → the box's back / front, ↑ ↓ up / down (Shift: 50 cm)."}
+PASS  C-07 the box's tooltip in the side view names the arrow keys  — Drag: the whole box up or down. Its size stays. Arrow keys, while the pointer is here: ← → the box's back / front, ↑ ↓ up / down (Shift: 50 cm).
+PASS  C-08 side view →: 5 cm toward the box's FRONT (along its heading, from the stored edit), height and the sideways position stay  — {"front":"0.05000","left":"0.00000","up":0}
+PASS  C-09 on screen: the dashed label moved LEFT in the side view (the box went right of it), the box stayed  — {"before":963.6371459960938,"after":962.6130065917969,"box":964.5}
+PASS  C-10 side view ↑: the whole box 5 cm up, x / y stay  — [0,0,0.05]
+PASS  C-11 side view Shift+←: 50 cm toward the box's BACK  — {"front":"-0.50000"}
+PASS  C-12 side view ↓: 5 cm down  — [0,0,-0.05]
+PASS  C-13 heading never changes by the keys  — {"yaw":-0.7138745706548181,"yawNow":-0.7138745706548181}
+PASS  C-14 pointer over the front view: it is marked, the side view no longer, and it says "← → right / left · ↑ ↓ up / down"  — {"front":"← → right / left · ↑ ↓ up / down","side":null}
+PASS  C-15 the front view's keys tooltip explains why ← is the box's right  — Arrow keys, while the pointer is here: ← → the box's right / left (this view faces the box, so its right side is on your left), ↑ ↓ up / down (Shift: 50 cm).
+PASS  C-16 front view →: 5 cm toward the box's LEFT side (= the right of a view that faces it), no forward / up move  — {"left":"0.05000","front":"-0.00000"}
+PASS  C-17 on screen: the dashed label moved LEFT in the front view — the box went where → points  — {"before":965.4451904296875,"after":963.6902770996094}
+PASS  C-18 front view Shift+↑: 50 cm up  — [0,0,0.5]
+PASS  C-19 four quick → in the side view are ONE undo step: Ctrl+Z goes back to before all four  — {"run":"0.2000","undo":[0,0,0]}
+PASS  C-20 pointer over the panel: no view is marked
+PASS  C-21 then ↑ is the top view's again: 5 cm on the ground, height stays  — [0.0142,-0.0479,0]
+PASS  C-22 the top view's legend line is as before  — Arrow keys: move 5 cm · with Shift: 50 cm
+PASS  C-23 after V (split): the marked view is exactly the one under the pointer (none if it is over the top view)  — {"under":null,"marked":[]}
+PASS  C-24 and ↑ does what the marked view says  — {"under":null,"d":[0.0142,-0.0479,0]}
+PASS  C-25 the editor opened again with the pointer away from the views: no view is marked  — null
+PASS  C-26 and ↑ is the top view's  — [0.0142,-0.0479,0]
+PASS  C-27 a key within 0.4 s of a box becoming the one edited is not taken, also in a side view
+PASS  C-27b the same ↑ after 0.4 s is taken — 5 cm up, as the side view under the pointer says  — [0,0,0.05]
+PASS  C-28 no page errors  — []
+PASS  C-W 1536x700 focus side (311 px): "← → back / front · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → back / front · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1536x700 focus front (311 px): "← → right / left · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → right / left · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1536x700 split side (272 px): "← → back / front · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → back / front · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1536x700 split front (272 px): "← → right / left · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → right / left · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1536x700 no page errors  — []
+PASS  C-W 1400x700 focus side (273 px): "← → back / front · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → back / front · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1400x700 focus front (273 px): "← → right / left · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → right / left · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1400x700 split side (238 px): "← → back / front · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → back / front · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1400x700 split front (238 px): "← → right / left · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → right / left · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1400x700 no page errors  — []
+PASS  C-W 1280x720 focus side (251 px): "← → back / front · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → back / front · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1280x720 focus front (251 px): "← → right / left · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → right / left · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1280x720 split side (218 px): "← → back / front · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → back / front · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1280x720 split front (218 px): "← → right / left · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → right / left · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1280x720 no page errors  — []
+PASS  C-W 1152x720 focus side (240 px): "← → back / front · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → back / front · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1152x720 focus front (240 px): "← → right / left · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → right / left · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1152x720 split side (186 px): "← → · ↑ ↓", inside, not cut, over no other text  — {"keys":"← → · ↑ ↓","inside":true,"cut":false,"over":[]}
+PASS  C-W 1152x720 split front (186 px): "← → · ↑ ↓", inside, not cut, over no other text  — {"keys":"← → · ↑ ↓","inside":true,"cut":false,"over":[]}
+PASS  C-W 1152x720 no page errors  — []
+PASS  C-W 1024x768 focus side (240 px): "← → back / front · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → back / front · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1024x768 focus front (240 px): "← → right / left · ↑ ↓ up / down", inside, not cut, over no other text  — {"keys":"← → right / left · ↑ ↓ up / down","inside":true,"cut":false,"over":[]}
+PASS  C-W 1024x768 split side (154 px): "← → · ↑ ↓", inside, not cut, over no other text  — {"keys":"← → · ↑ ↓","inside":true,"cut":false,"over":[]}
+PASS  C-W 1024x768 split front (154 px): "← → · ↑ ↓", inside, not cut, over no other text  — {"keys":"← → · ↑ ↓","inside":true,"cut":false,"o
+c: 54 passed, 0 failed → docs/plan-feature/assets/fix-usage-4/2026-12-02_result

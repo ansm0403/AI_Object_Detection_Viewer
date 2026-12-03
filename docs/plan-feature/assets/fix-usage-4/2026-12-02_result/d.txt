@@ -1,0 +1,68 @@
+d · http://localhost:3100 · 66 passed, 0 failed
+
+PASS  D-01 the editor is open; nothing is lit before a size field is touched  — {"editing":true,"field":null,"lines":[],"oneIsFront":false,"label":null,"labelInside":false,"labelOnBox":null,"labelOverKnob":false,"labelOver":[],"labelCut":null,"views":{"side":{"lit":false,"lines":[],"rectWidth":1.338,"sizeLit":false,"sizeText":"length 1.34 × height 1.40 m"},"front":{"lit":false,"lines":[],"rectWidth":4.739,"sizeLit":false,"sizeText":"width 4.74 × height 1.40 m"}},"titles":{"length":"Length of the box, metres: from its back to its front — the edges that run back from the sky (front) edge. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).","width":"Width of the box, metres: from its left side to its right — as long as the sky (front) edge. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm)."},"activeField":null}
+PASS  D-02 the Width tooltip: left to right, as long as the sky (front) edge  — Width of the box, metres: from its left side to its right — as long as the sky (front) edge. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).
+PASS  D-03 the Length tooltip: back to front, the edges that run back from the sky edge  — Length of the box, metres: from its back to its front — the edges that run back from the sky (front) edge. Typing a number keeps the centre where it is. ↑ / ↓: 1 cm (Shift: 10 cm).
+PASS  D-04 hover Width: the top view lights two edges, each as long as the rack's width in the file (4.739 m)  — {"field":"width","lines":[4.739,4.739]}
+PASS  D-05 one of the two is the sky (front) edge — "Width = the length of the sky edge"  — true
+PASS  D-06 its name: "Width 4.74 m", inside the view, not on the box, not over the rotate knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-07 the front view lights its top and bottom edges (as long as the width) and its size line; the side view nothing  — {"side":{"lit":false,"lines":[],"rectWidth":1.338,"sizeLit":false,"sizeText":"length 1.34 × height 1.40 m"},"front":{"lit":true,"lines":[4.739,4.739],"rectWidth":4.739,"sizeLit":true,"sizeText":"width 4.74 × height 1.40 m"}}
+PASS  D-08 pointer away: nothing lit
+PASS  D-09 Length focused (pointer away): the two side edges, each 1.338 m; the side view lights; "Length 1.34 m"  — {"field":"length","lines":[1.3379,1.3379],"side":{"lit":true,"lines":[1.338,1.338],"rectWidth":1.338,"sizeLit":true,"sizeText":"length 1.34 × height 1.40 m"},"label":"Length 1.34 m"}
+PASS  D-10 the Length name: inside, not on the box, not over the knob or other text  — {"onBox":false,"over":[]}
+PASS  D-11 hover Width while Length is being typed in: Width is lit (the pointer wins)
+PASS  D-12 pointer away again: back to Length (still focused)
+PASS  D-13 typing "2" in Length: the edges and the name follow the preview (2.00 m), nothing stored  — {"label":"Length 2.00 m","lines":[1.9999,1.9999]}
+PASS  D-14 Escape in the field: the number goes back, the field is left, nothing lit — and the editor is still open  — {"editing":true,"field":null,"active":null}
+PASS  D-15 hover height: nothing lit  — null
+PASS  D-15 hover heading: nothing lit  — null
+PASS  D-15 hover lift: nothing lit  — null
+PASS  D-16 closed while Width was hovered, opened again: nothing lit  — null
+PASS  D-17 bus (32.6°), hover width: edges 2.883 m, name inside / clear  — {"lines":[2.8828,2.8828],"label":"Width 2.88 m","onBox":false,"knob":false,"over":[]}
+PASS  D-17 bus (32.6°), hover length: edges 12.086 m, name inside / clear  — {"lines":[12.0859,12.0859],"label":"Length 12.09 m","onBox":false,"knob":false,"over":[]}
+PASS  D-18 no page errors  — []
+PASS  D-W 1536x700 44ee4e focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1536x700 44ee4e focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1536x700 44ee4e split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1536x700 44ee4e split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1536x700 8a26f7 focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1536x700 8a26f7 focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1536x700 8a26f7 split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1536x700 8a26f7 split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1536x700 no page errors  — []
+PASS  D-W 1400x700 44ee4e focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1400x700 44ee4e focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1400x700 44ee4e split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1400x700 44ee4e split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1400x700 8a26f7 focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1400x700 8a26f7 focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1400x700 8a26f7 split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1400x700 8a26f7 split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1400x700 no page errors  — []
+PASS  D-W 1280x720 44ee4e focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1280x720 44ee4e focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1280x720 44ee4e split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1280x720 44ee4e split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1280x720 8a26f7 focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1280x720 8a26f7 focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1280x720 8a26f7 split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1280x720 8a26f7 split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1280x720 no page errors  — []
+PASS  D-W 1152x720 44ee4e focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1152x720 44ee4e focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1152x720 44ee4e split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1152x720 44ee4e split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1152x720 8a26f7 focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1152x720 8a26f7 focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1152x720 8a26f7 split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1152x720 8a26f7 split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1152x720 no page errors  — []
+PASS  D-W 1024x768 44ee4e focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1024x768 44ee4e focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1024x768 44ee4e split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 4.74 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1024x768 44ee4e split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 1.34 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1024x768 8a26f7 focus width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1024x768 8a26f7 focus length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1024x768 8a26f7 split width: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Width 2.88 m","inside":true,"onBox":false,"knob":false,"over":[]}
+PASS  D-W 1024x768 8a26f7 split length: lit, name inside the view, not on the box, clear of the knob / name tag / compass / legend / scale, not cut  — {"label":"Length 12.09 m","inside":true,"onBox":false,"knob":false,"o
+d: 66 passed, 0 failed → docs/plan-feature/assets/fix-usage-4/2026-12-02_result

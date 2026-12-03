@@ -99,7 +99,7 @@ fs.mkdirSync(TMP, { recursive: true });
   const h1 = await header();
   check('C-20 the screen shows them at once (scene-1077: Reviewed 1 / 909)', /Reviewed 1 \/ 909/.test(h1), h1);
   await s.load();
-  check('C-21 …and they are still there after a reload (scene-0916: Reviewed 3 / 2424 · 1 rejected · 1 unsure · 1 edited)', /Reviewed 3 \/ 2424 · this scene 1 rejected 1 unsure 1 edited/.test(await header()) && (await real()) === ORIGINAL, await header());
+  check('C-21 …and they are still there after a reload (scene-0916: Reviewed 3 / 2424 · 1 rejected · 1 unsure · 1 edited)', /Reviewed 3 \/ 2424 · this scene 1 rejected · 1 left 1 unsure 1 edited/.test(await header()) && (await real()) === ORIGINAL, await header());
 
   // ---- add vs replace when both sides have something
   await verdict('34daad', 'u'); // was approved in the file
@@ -197,7 +197,7 @@ fs.mkdirSync(TMP, { recursive: true });
     await e.dialogButton('Import').click(); await e.wait(500);
     const sc = await e.scopes();
     const head = (await e.text('header', 400)).replace(/^.*Practice /, '');
-    check('C-44 …and the whole file arrives: 4 reviews, 1 edit; the top bar shows scene-0916\'s 3 and "1 edited"', sc.reviews.nuscenes === 4 && sc.edits.nuscenes === 1 && (await e.scopeJson(REVIEW_KEY, 'reviews', 'nuscenes')) === ORIGINAL && /Reviewed 3 \/ 2424 · this scene 1 rejected 1 unsure 1 edited/.test(head), head);
+    check('C-44 …and the whole file arrives: 4 reviews, 1 edit; the top bar shows scene-0916\'s 3 and "1 edited"', sc.reviews.nuscenes === 4 && sc.edits.nuscenes === 1 && (await e.scopeJson(REVIEW_KEY, 'reviews', 'nuscenes')) === ORIGINAL && /Reviewed 3 \/ 2424 · this scene 1 rejected · 1 left 1 unsure 1 edited/.test(head), head);
     await e.dialogButton('Close').last().click(); await e.wait(300);
     await e.row('e2878e').click(); await e.wait(700);
     const rowText = await e.page.evaluate(() => document.querySelector('section[aria-label="Objects"] li[data-selected="true"]').innerText.replace(/\s+/g, ' '));
