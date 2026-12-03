@@ -27,26 +27,26 @@ import type { Frame } from '@/lib/types';
 import type { LoadedResults } from './useDetectionResults';
 import type { FrameModelBox } from './useFrameModelBoxes';
 
-/** One scene of the app, as far as the uploaded file is concerned. */
+/** 올린 파일의 관점에서 본, 앱의 장면 하나. */
 export type SceneResult = {
   scene: string;
-  /** (step C) The dataset split the scene belongs to, as the data says it; `null` = it does not say. */
+  /** (step C) 데이터에 적힌, 이 장면이 속한 데이터셋 split. `null` = 적혀 있지 않음. */
   split: SceneSplit;
-  /** Frames the app holds of it. */
+  /** 이 장면에서 앱이 가지고 있는 프레임 수. */
   frames: number;
-  /** The counts over the frames the file covers; `null` = the file has no entry for any of them. */
+  /** 파일이 다루는 프레임들의 집계. `null` = 파일에 이 장면의 프레임이 하나도 없음. */
   counts: CountSummary | null;
 };
 
 /**
- * (step C) The scenes of ONE split that the file covers, scored together.
- * Present only when the file covers a scene of the training split: a model
- * trained on that split has seen those scenes, so one total over both kinds
- * would mix what it was trained on with what it was not.
+ * (step C) 파일이 다루는 장면 중 한 split에 속한 것만 모아
+ * 함께 채점한 결과. 파일이 학습 split의 장면을 다룰 때만 있다.
+ * 그 split으로 학습한 모델은 그 장면들을 이미 봤으므로, 둘을
+ * 합친 총계 하나는 학습한 것과 학습하지 않은 것을 섞게 된다.
  */
 export type SplitResult = {
   split: 'train' | 'val';
-  /** Scenes of the split the file covers. */
+  /** 이 split에서 파일이 다루는 장면 수. */
   scenes: number;
   counts: CountSummary;
   scores: Scores;
@@ -54,37 +54,37 @@ export type SplitResult = {
 
 export type DetectionScoring = {
   rules: ScoringRules;
-  /** The match distance in use (one of the rules' thresholds) and the minimum score. */
+  /** 지금 쓰는 짝짓기 거리(규칙의 기준값 중 하나)와 최소 점수. */
   threshold: number;
   minScore: number;
-  /** The scene on screen: its counts and its scores; `null` = not in the file. */
+  /** 화면에 있는 장면의 집계와 점수. `null` = 파일에 없음. */
   scene: { counts: CountSummary; scores: Scores } | null;
-  /** Every frame the file covers. */
+  /** 파일이 다루는 모든 프레임. */
   file: { counts: CountSummary; scores: Scores };
   scenes: SceneResult[];
-  /** Per split, when a training scene is covered; otherwise empty (see `SplitResult`). */
+  /** 학습 장면을 다룰 때 split마다의 결과. 아니면 비어 있다(`SplitResult` 참고). */
   splits: SplitResult[];
-  /** Counts per frame (for the timeline). A frame the file does not cover has no entry. */
+  /** 프레임별 집계(타임라인용). 파일이 다루지 않는 프레임은 항목이 없다. */
   byFrame: ReadonlyMap<string, OutcomeCounts>;
-  /** The frame on screen: `null` = not in the file. */
+  /** 화면에 있는 프레임. `null` = 파일에 없음. */
   frame: FrameOutcomes | null;
-  /** Every result of the frame on screen, in list order. */
+  /** 화면에 있는 프레임의 모든 결과. 목록 순서. */
   rows: ResultRow[];
-  /** The rows the outcome and class chips keep — what the list shows and J / K walk. */
+  /** 결과 칩과 클래스 칩을 통과한 행. 목록에 보이고 J / K로 오가는 행이다. */
   shownRows: ResultRow[];
-  /** The row the selection belongs to (a found pair is one row). */
+  /** 선택이 속한 행(찾은 짝은 한 행이다). */
   selectedRow: ResultRow | null;
-  /** Wire colour of every label of the frame, by its outcome. */
+  /** 프레임의 모든 라벨의 선 색. 결과에 따라 정한다. */
   labelColors: Map<string, string>;
-  /** The model boxes the 3D view draws: the listed boxes the outcome chips keep, in outcome colours. */
+  /** 3D 화면이 그리는 모델 박스: 목록의 박스 중 결과 칩을 통과한 것. 결과 색으로 그린다. */
   viewBoxes: (FrameModelBox & { color: string })[];
 };
 
 const NO_ROWS: ResultRow[] = [];
-/** How long one slice of the matching may run before the page gets a turn. */
+/** 페이지에 차례를 넘기기 전에 짝짓기 한 조각이 돌 수 있는 시간. */
 const SLICE_MS = 8;
 
-/** A loaded scene: its frames as the dataset has them, and the split the catalog gives it. */
+/** 불러온 장면: 데이터셋에 있는 그대로의 프레임과, 카탈로그가 정한 split. */
 export type ScoringScene = { name: string; frames: readonly Frame[]; split?: SceneSplit };
 
 type Prepared = {
@@ -97,46 +97,46 @@ const ground = (center: readonly number[], ego: readonly number[]) =>
   Math.hypot(center[0] - ego[0], center[1] - ego[1]);
 
 /**
- * (F10 step B) The uploaded results scored against the labels — every number
- * and colour the panes show while 3D results are on screen.
+ * (F10 step B) 올린 결과를 라벨과 대조해 채점한다. 3D 결과가 화면에
+ * 있는 동안 패널들이 보여 주는 모든 숫자와 색이 여기서 나온다.
  *
- * What is computed when:
- *  - the MATCHING (every class at every threshold, all frames of the file):
- *    once per file. It does not depend on the score slider or the chips;
- *  - AP, mAP, the errors, NDS: per scope (the file, the scene on screen), from
- *    the matching. They do not depend on the slider either;
- *  - the COUNTS (found / missed / false alarm): read off the matching again on
- *    every slider step — one pass over the matched lists (under a millisecond
- *    for 162 frames).
+ * 무엇을 언제 계산하는지:
+ *  - 짝짓기(모든 클래스 × 모든 기준값, 파일의 모든 프레임):
+ *    파일마다 한 번. 점수 슬라이더나 칩에 좌우되지 않는다.
+ *  - AP, mAP, 오차, NDS: 범위(파일 전체, 화면에 있는 장면)마다
+ *    짝짓기에서 계산한다. 이것도 슬라이더에 좌우되지 않는다.
+ *  - 집계(찾음 / 놓침 / 헛짚음): 슬라이더가 움직일
+ *    때마다 짝짓기에서 다시 읽는다. 짝지은 목록을 한
+ *    번 훑으면 된다(162프레임에 1밀리초 미만).
  *
- * Only connects: the scoring is `lib/detection3d` (which does not know
- * nuScenes); the rule table and the conversion of this app's frames are
- * `lib/nuscenes/results`.
+ * 이 훅은 연결만 한다. 채점은 `lib/detection3d`가
+ * 하고(nuScenes를 모른다), 규칙표와 이 앱의 프레임을
+ * 변환하는 일은 `lib/nuscenes/results`가 한다.
  */
 export function useDetectionScoring(input: {
-  /** The results on screen; `null` → nothing is computed. */
+  /** 화면에 있는 결과. `null` → 아무것도 계산하지 않는다. */
   loaded: LoadedResults | null;
-  /** Every loaded scene's frames AS THE DATASET HAS THEM, in catalog order. */
+  /** 불러온 모든 장면의 프레임. 데이터셋에 있는 그대로이고, 카탈로그 순서다. */
   scenes: readonly ScoringScene[];
   currentScene: string | null;
   frame: Frame | null;
   threshold: number;
   minScore: number;
-  /** Outcome chips (empty = all) and class chips (empty = all). */
+  /** 결과 칩(비어 있으면 전체)과 클래스 칩(비어 있으면 전체). */
   kinds: ReadonlySet<ResultKind>;
   classes: ReadonlySet<string>;
   selectedObjectId: string | null;
-  /** The frame's model boxes at the filter bar's score and classes (as the list had them in step A). */
+  /** 필터 막대의 점수와 클래스를 적용한 프레임의 모델 박스(step A에서 목록이 쓰던 그대로). */
   shownBoxes: readonly FrameModelBox[];
 }): DetectionScoring | null {
   const { loaded, scenes, currentScene, frame, threshold, minScore, kinds, classes, selectedObjectId, shownBoxes } = input;
   const rules = NUSCENES_DETECTION_RULES;
   const results = loaded?.results ?? null;
 
-  // The matching of a whole file takes about 0.15 s. In one go on the page's
-  // thread that was a visible hitch right after an upload (measured: the page
-  // stood still for 0.2 s), so it is done in slices of a few milliseconds with
-  // the page free to draw in between. Until it is there the panes say so.
+  // 파일 전체의 짝짓기에는 약 0.15초가 걸린다. 페이지의 스레드에서 한 번에
+  // 하면 올린 직후에 화면이 눈에 띄게 멈췄다(측정: 페이지가 0.2초 동안
+  // 멈춤). 그래서 몇 밀리초짜리 조각으로 나눠서 하고, 그 사이에 페이지가
+  // 화면을 그릴 수 있게 한다. 끝날 때까지는 패널들이 그렇다고 알린다.
   const [done, setDone] = useState<Prepared | null>(null);
   useEffect(() => {
     if (!results) return;
@@ -146,7 +146,7 @@ export function useDetectionScoring(input: {
     const run = () => {
       if (cancelled) return;
       if (!steps) {
-        // First slice: this app's frames in the scorer's terms.
+        // 첫 조각: 이 앱의 프레임을 채점기가 쓰는 형태로 바꾼다.
         const scoringFrames = scoringFramesOf(scenes.map((scene) => scene.frames), results);
         byId = new Map(scoringFrames.map((item) => [item.id, item]));
         steps = matchFramesInSteps(scoringFrames, rules);
@@ -170,7 +170,7 @@ export function useDetectionScoring(input: {
       clearTimeout(timer);
     };
   }, [results, scenes, rules]);
-  // Only a matching of THESE results and scenes counts; an older one is not shown for a moment.
+  // 지금의 결과와 장면으로 만든 짝짓기만 인정한다. 이전 것은 한순간도 보여 주지 않는다.
   const prepared = done && done.results === results && done.scenes === scenes ? done : null;
 
   const frameIdsOf = useMemo(
@@ -178,15 +178,15 @@ export function useDetectionScoring(input: {
     [scenes],
   );
 
-  // Scores: independent of the slider.
+  // 점수: 슬라이더와 무관하다.
   const fileScores = useMemo(() => (prepared ? scoreMatching(prepared.matching) : null), [prepared]);
   const sceneScores = useMemo(() => {
     const ids = currentScene === null ? undefined : frameIdsOf.get(currentScene);
     return prepared && ids ? scoreMatching(prepared.matching, ids) : null;
   }, [prepared, currentScene, frameIdsOf]);
 
-  // (step C) Scores per split — only when the file covers a scene of the
-  // training split (the public validation file does not: nothing is computed).
+  // (step C) split별 점수. 파일이 학습 split의 장면을 다룰 때만
+  // 계산한다(공개된 검증용 파일은 해당하지 않으므로 아무것도 계산하지 않는다).
   const splitScores = useMemo(() => {
     if (!prepared) return [];
     const covered = (scene: ScoringScene) => scene.frames.some((item) => prepared.results.byFrame.has(item.id));
@@ -199,7 +199,7 @@ export function useDetectionScoring(input: {
     });
   }, [prepared, scenes]);
 
-  // Counts: one pass per slider step.
+  // 집계: 슬라이더가 움직일 때마다 한 번 훑는다.
   const byFrame = useMemo(
     () => (prepared ? countsByFrame(prepared.matching, threshold, minScore) : null),
     [prepared, threshold, minScore],

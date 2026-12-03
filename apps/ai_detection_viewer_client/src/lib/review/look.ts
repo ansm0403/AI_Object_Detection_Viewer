@@ -1,28 +1,28 @@
 /**
- * "Has this box been on screen long enough to be judged?"
+ * "이 박스가 판정해도 될 만큼 화면에 떠 있었는가?"
  *
- * A verdict moves on to the next box at once, so a second key press that
- * follows within a fraction of a second — a double tap, or "A" then "R" typed
- * ahead — would land on a box nobody has looked at. First found in the sample
- * check (Edge_F#7.5 Case 1), where every verdict counts in an estimate; the
- * label review had the same gap (thirty quick "A" presses approved thirty
- * boxes, and "A" then "R" rejected the box that had just appeared).
+ * 판정을 하면 바로 다음 박스로 넘어간다. 그래서 1초도 안 되는 사이에
+ * 키가 한 번 더 눌리면(두 번 두드리거나, "A" 다음 "R"을 미리 쳐 두면) 그
+ * 판정은 아무도 보지 않은 박스에 들어간다. 처음 발견한 곳은 판정
+ * 하나하나가 추정치에 들어가는 표본 확인 화면이다(Edge_F#7.5 Case 1).
+ * 라벨 검수에도 같은 빈틈이 있었다("A"를 빠르게 서른 번 누르면 박스 서른
+ * 개가 승인됐고, "A" 다음 "R"을 누르면 방금 나타난 박스가 반려됐다).
  *
- * Both screens now ask this one question before they accept a verdict. A HELD
- * key is a different case and is stopped earlier, in `resolveShortcut`.
+ * 이제 두 화면 모두 판정을 받기 전에 이 질문 하나를 거친다. 키를 누르고
+ * 있는 경우는 다른 문제이고, 그보다 앞 단계인 `resolveShortcut`에서 막는다.
  */
 
 /**
- * How long a box must have been on screen before a verdict on it is accepted.
- * Far below the time it takes to look at a photo, so a deliberate verdict is
- * never held back.
+ * 박스가 화면에 얼마나 오래 떠 있어야 그 박스의
+ * 판정을 받아 주는지. 사진 한 장을 살펴보는 시간보다
+ * 훨씬 짧아서, 보고 내린 판정이 막히는 일은 없다.
  */
 export const MIN_LOOK_MS = 400;
 
 /**
- * True when at least `minimum` ms passed between the moment the box was shown
- * (`shownAt`) and `now`. Both are readings of the same clock
- * (`performance.now()` in the app).
+ * 박스가 화면에 나타난 순간(`shownAt`)부터 `now`까지
+ * `minimum` ms 이상 지났으면 true. 두 값은 같은
+ * 시계에서 읽은 것이다(앱에서는 `performance.now()`).
  */
 export function lookedLongEnough(shownAt: number, now: number, minimum = MIN_LOOK_MS): boolean {
   return now - shownAt >= minimum;

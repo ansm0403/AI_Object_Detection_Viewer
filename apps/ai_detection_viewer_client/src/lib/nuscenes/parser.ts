@@ -32,21 +32,21 @@ import type {
 } from './types';
 
 /**
- * Parse the offline-prepped nuScenes static JSON (see `types.ts`) into the
- * internal `Frame[]`. Mirrors `parseCoco`'s defensive style: invalid input
- * warns and is skipped, never throws (Error Defaults).
+ * 미리 오프라인에서 준비한 nuScenes 정적 JSON(`types.ts` 참고)을 앱 내부의
+ * `Frame[]`으로 파싱한다. `parseCoco`처럼 방어적으로 동작한다. 잘못된
+ * 입력은 경고를 남기고 건너뛰며, 예외를 던지지 않는다(Error Defaults).
  *
- * Per annotation it builds BOTH a measured 3D box and a projected 2D box that
- * share the `instance`-derived id (Immutable Rule #1). All coordinate math is
- * delegated to `lib/geometry` (Immutable Rule #3); confidence is a constant 1.0
- * because annotations are ground truth, never an injected fake score
- * (Immutable Rule #6). `pointCloud` carries the frame's real decimated LiDAR_TOP
- * points (F2-B), aligned to the boxes; absent (older prepped JSON) → empty.
+ * 주석(annotation)마다 측정된 3D 박스와 투영한 2D 박스를 함께 만들고, 둘은
+ * `instance`에서 온 id를 같이 쓴다(Immutable Rule #1). 좌표 계산은 모두
+ * `lib/geometry`에 맡긴다(Immutable Rule #3). confidence는 상수 1.0이다. 주석은
+ * 사람이 만든 정답이고, 가짜 점수를 지어 넣은 것이 아니기
+ * 때문이다(Immutable Rule #6). `pointCloud`에는 그 프레임의 실제 LiDAR_TOP 점을 솎아
+ * 낸 것이 박스와 정렬된 채로 들어간다(F2-B). 없으면(예전에 준비한 JSON) 빈 배열이다.
  *
- * (F7) The same function reads a scene's frames file (format 1.3). There the
- * points are in a separate file per frame: `pointCloud` is empty and
- * `pointCloudSource` says where to fetch them (`parseNuScenesPoints` turns that
- * file into the same points this function would have produced inline).
+ * (F7) 같은 함수가 장면의 프레임 파일(형식 1.3)도 읽는다. 그 형식에서는 점이
+ * 프레임마다 별도 파일에 있다. `pointCloud`는 비어 있고 `pointCloudSource`가
+ * 어디서 받을지 알려 준다(`parseNuScenesPoints`가 그 파일을, 점이 파일 안에
+ * 있을 때 이 함수가 만들었을 점과 똑같은 점으로 바꾼다).
  */
 export function parseNuScenes(raw: unknown): Frame[] {
   if (!isPrepped(raw)) {
@@ -70,10 +70,10 @@ function buildFrame(pf: unknown): Frame | null {
     return null;
   }
 
-  // The frame's ego pose (its base camera's): the frame every 3D box and LiDAR
-  // point is expressed in. Unchanged by F6 — the other cameras only add views.
+  // 프레임의 ego pose(기준 카메라의 것). 모든 3D 박스와 LiDAR 점을 나타내는
+  // 좌표계다. F6에서도 바뀌지 않았다. 다른 카메라는 화면을 더할 뿐이다.
   const egoPose: Pose = pf.egoPose;
-  // (F6) One 2D box list per camera, default camera first.
+  // (F6) 카메라마다 2D 박스 목록 하나. 기본 카메라가 맨 앞이다.
   const sources = cameraSources(pf);
   const views: CameraView[] = sources.map((source) => ({
     name: source.name,
@@ -81,7 +81,7 @@ function buildFrame(pf: unknown): Frame | null {
     imageWidth: source.image.width,
     imageHeight: source.image.height,
     detections2D: [],
-    // (F8) Kept so an edited box can be projected into this photo again.
+    // (F8) 수정한 박스를 이 사진에 다시 투영할 수 있도록 보관한다.
     calibration: {
       egoPose: poseOf(source.egoPose),
       sensor: poseOf(source.sensor),
@@ -109,9 +109,9 @@ function buildFrame(pf: unknown): Frame | null {
 
     const className = mapCategory(ann.category);
 
-    // The box as the file writes it (global frame). Both the 3D box and every
-    // photo's 2D box are built from these values by `box-views` — the same two
-    // functions that rebuild a box when it is edited (F8).
+    // 파일에 적힌 그대로의 박스(global 좌표계). 3D 박스와
+    // 모든 사진의 2D 박스를 이 값으로 `box-views`가 만든다.
+    // 박스를 수정했을 때 다시 만드는 것도 같은 두 함수다(F8).
     const geometry: GlobalBoxGeometry = {
       translation: ann.translation,
       size: ann.size,
@@ -127,14 +127,14 @@ function buildFrame(pf: unknown): Frame | null {
       ...(annotation ? { annotation } : {}),
     });
 
-    // 2D box = AABB of the 3D box projected into a camera image. Skipped (but
-    // the 3D box is kept) when the box is behind that camera or fully off its
-    // image. (F6) Done once per camera: the same object gets a 2D box in every
-    // photo it appears in, always under the same id (Rule #1). Each photo is
-    // projected with ITS OWN ego pose (the cameras fire at slightly different
-    // moments); for the base camera that is the frame's own pose, so its 2D
-    // boxes are exactly what they were before F6. (F4) The eight projected
-    // corners are kept too, so the camera view can draw the 3D box itself.
+    // 2D 박스 = 3D 박스를 카메라 이미지에 투영한 AABB. 박스가 그
+    // 카메라 뒤에 있거나 완전히 이미지 밖이면 2D 박스만 건너뛴다(3D
+    // 박스는 남긴다). (F6) 카메라마다 한 번씩 한다. 같은 물체는 자신이
+    // 보이는 모든 사진에서 2D 박스를 얻고, id는 항상 같다(Rule #1).
+    // 사진마다 그 사진 자신의 ego pose로 투영한다(카메라마다 찍힌
+    // 순간이 조금씩 다르다). 기준 카메라는 그 값이 프레임의 pose와
+    // 같으므로 2D 박스가 F6 이전과 정확히 같다. (F4) 투영한 꼭짓점
+    // 8개도 보관해서 카메라 화면이 3D 박스 자체를 그릴 수 있다.
     sources.forEach((source, index) => {
       const projected = boxInCamera(geometry, projectionCamera(source));
       if (!projected) return;
@@ -147,15 +147,15 @@ function buildFrame(pf: unknown): Frame | null {
     });
   }
 
-  // The top-level image fields are the default camera's view (`views[0]`) —
-  // the same array, so the two can never disagree (see `Frame.cameras`).
+  // 최상위의 이미지 필드는 기본 카메라의 화면(`views[0]`)이다. 같은
+  // 배열을 쓰므로 둘이 서로 어긋날 수 없다(`Frame.cameras` 참고).
   const main = views[0];
-  // (F7) Points in their own file → nothing inline, only where to get them.
+  // (F7) 점이 별도 파일에 있으면 여기에는 점이 없고, 받을 위치만 있다.
   const lidarRef = isLidarRef(pf.lidar) ? pf.lidar : null;
   const thumb: unknown = pf.thumb;
-  // (F10) The car's pose at LiDAR time: in the reference (format 1.4) or, in
-  // the one-file formats, next to the inline points. A missing or malformed
-  // pose leaves the field out — the frame is still valid.
+  // (F10) LiDAR가 측정한 순간의 차 pose. 참조 안에 있거나(형식 1.4),
+  // 파일 하나짜리 형식에서는 파일 안의 점 옆에 있다. pose가 없거나
+  // 형식이 잘못됐으면 이 필드만 뺀다. 프레임은 그대로 유효하다.
   const lidarPose: unknown = (pf.lidar as { egoPose?: unknown } | undefined)?.egoPose;
   return {
     id: pf.token,
@@ -167,10 +167,10 @@ function buildFrame(pf: unknown): Frame | null {
     pointCloud: lidarRef ? [] : buildLidarPoints(pf.lidar, egoPose, pf.token),
     source: 'nuscenes-measured',
     cameras: views,
-    // (F8) The frame the boxes above are expressed in, in global terms.
+    // (F8) 위의 박스들을 나타낸 좌표계를 global 기준으로 적은 것.
     egoPose: poseOf(egoPose),
     ...(isPose(lidarPose) ? { lidarEgoPose: poseOf(lidarPose as Pose) } : {}),
-    // (F10) A wrong-typed timestamp drops only this field (no label velocity then).
+    // (F10) timestamp의 타입이 잘못됐으면 이 필드만 뺀다(그때는 라벨의 속도가 없다).
     ...(Number.isFinite(pf.timestamp) ? { timestamp: pf.timestamp } : {}),
     ...(lidarRef ?{ pointCloudSource: { url: lidarRef.path, count: lidarRef.pointCount } } : {}),
     ...(typeof thumb === 'string' && thumb !== '' ? { thumbnailUrl: thumb } : {}),
@@ -178,18 +178,18 @@ function buildFrame(pf: unknown): Frame | null {
 }
 
 /**
- * (F7) Parse one frame's points file (`NuScenesPointsFile`) into render-frame
- * points — the same points, through the same per-point math, that
- * `parseNuScenes` produces for a single-file frame with inline points.
+ * (F7) 한 프레임의 점 파일(`NuScenesPointsFile`)을 렌더 좌표계의
+ * 점으로 파싱한다. 점이 안에 들어 있는 파일 하나짜리 프레임에서
+ * `parseNuScenes`가 만드는 것과 같은 점이고, 점마다 하는 계산도 같다.
  *
- * Returns `null` when the file is not a points file (the caller then shows that
- * the points are unavailable; the boxes still render). A valid file with zero
- * points returns `[]`. Never throws (Error Defaults).
+ * 점 파일이 아니면 `null`을 돌려준다(그러면 호출하는 쪽이 점을
+ * 쓸 수 없다고 알린다. 박스는 그대로 그린다). 점이 0개인 유효한
+ * 파일은 `[]`를 돌려준다. 예외는 던지지 않는다(Error Defaults).
  *
- * `expectedToken`: the frame the points are about to be drawn on. A file that
- * names ANOTHER frame is rejected (`null`) — measured points of one moment must
- * never be shown under the boxes of another (Rule #6: what is on screen is what
- * was measured for this frame).
+ * `expectedToken`: 이 점을 그릴 프레임. 다른 프레임의 이름이
+ * 적힌 파일은 거부한다(`null`). 한 순간에 측정한 점을 다른
+ * 순간의 박스 아래에 보여 주면 절대 안 된다(Rule #6: 화면에
+ * 있는 것은 이 프레임에서 측정한 것이어야 한다).
  */
 export function parseNuScenesPoints(raw: unknown, expectedToken?: string): Point3D[] | null {
   if (!isPointsFile(raw)) {
@@ -205,18 +205,18 @@ export function parseNuScenesPoints(raw: unknown, expectedToken?: string): Point
   return buildLidarPoints(raw.lidar, raw.frameEgoPose, raw.token);
 }
 
-/** What the parser needs to project boxes into one camera's photo. */
+/** 박스를 한 카메라의 사진에 투영하는 데 파서가 필요로 하는 것. */
 type CameraSource = {
   name: string;
   image: NuScenesImage;
-  /** The car's pose when THIS photo was taken. */
+  /** 이 사진이 찍힌 순간의 차 pose. */
   egoPose: Pose;
-  /** The camera's pose on the car. */
+  /** 차에 달린 카메라의 pose. */
   sensor: Pose;
   K: NuScenesCalibratedSensor['cameraIntrinsic'];
 };
 
-/** Only the pose of a raw object that may carry more (a calibrated sensor also has its intrinsics). */
+/** 다른 값도 들어 있을 수 있는 원본 객체에서 pose만 꺼낸다(보정된 센서에는 내부 파라미터도 있다). */
 function poseOf(pose: Pose): Pose {
   return { translation: pose.translation, rotation: pose.rotation };
 }
@@ -232,14 +232,14 @@ function projectionCamera(source: CameraSource): ProjectionCamera {
 }
 
 /**
- * (F6) The cameras of a prepped frame, default camera first.
+ * (F6) 준비된 프레임의 카메라들. 기본 카메라가 맨 앞이다.
  *
- * Format 1.2 lists them in `cameras`. A file prepped before F6 has only the
- * top-level image + calibration, which is then the one camera (those files
- * were always CAM_FRONT). A malformed entry or a repeated channel is skipped
- * with a warning; if nothing usable is left the top-level camera is used, so a
- * frame always has at least one view (Error Defaults: never throw, never lose
- * the frame over one bad camera).
+ * 형식 1.2는 카메라를 `cameras`에 나열한다. F6 이전에 준비한 파일에는
+ * 최상위의 이미지와 캘리브레이션만 있고, 그때는 그것이 유일한 카메라다(그런
+ * 파일은 항상 CAM_FRONT였다). 형식이 잘못된 항목이나 중복된 채널은 경고를
+ * 남기고 건너뛴다. 쓸 수 있는 것이 하나도 남지 않으면 최상위의 카메라를
+ * 쓰므로, 프레임에는 항상 화면이 하나 이상 있다(Error Defaults: 예외를
+ * 던지지 않고, 카메라 하나가 잘못됐다고 프레임을 버리지 않는다).
  */
 function cameraSources(pf: NuScenesPreppedFrame): CameraSource[] {
   const base: CameraSource = {
@@ -276,16 +276,16 @@ function cameraSources(pf: NuScenesPreppedFrame): CameraSource[] {
 }
 
 /**
- * Decimated LiDAR sweep → render-frame `Point3D[]`, aligned to the boxes.
+ * 솎아 낸 LiDAR 스윕 → 렌더 좌표계의 `Point3D[]`. 박스와 정렬돼 있다.
  *
- * Per point: LIDAR sensor frame → GLOBAL (`sensorToGlobal`, via the LiDAR's own
- * calibration + ego_pose) → the box ego frame (`globalToEgo`, via the CAM_FRONT
- * `egoPose`) → render (`egoToThree`). Routing through GLOBAL absorbs the slight
- * LiDAR-vs-camera capture-time offset so points sit on the boxes. The points
- * carry NO `detectionId`: a measured environment point belongs to no single
- * detection, and is therefore always shown regardless of the box filters
- * (`selectVisiblePoints`). Absent / malformed lidar → no points (defensive,
- * never throws — Error Defaults).
+ * 점마다: LiDAR 센서 좌표계 → GLOBAL(`sensorToGlobal`, LiDAR 자신의
+ * 캘리브레이션 + ego_pose) → 박스의 ego 좌표계(`globalToEgo`,
+ * CAM_FRONT의 `egoPose`) → 렌더(`egoToThree`). GLOBAL을 거치면
+ * LiDAR와 카메라가 측정한 시각의 작은 차이가 흡수돼서 점이 박스
+ * 위에 놓인다. 점에는 `detectionId`가 없다. 측정된 주변 환경의 점은
+ * 어느 한 탐지에도 속하지 않으므로, 박스 필터와 상관없이 항상
+ * 보인다(`selectVisiblePoints`). lidar가 없거나 형식이 잘못됐으면
+ * 점도 없다(방어적 처리, 예외를 던지지 않는다 — Error Defaults).
  */
 function buildLidarPoints(
   lidar: unknown,
@@ -306,16 +306,16 @@ function buildLidarPoints(
     const pSensor: Vec3 = [flat[i], flat[i + 1], flat[i + 2]];
     const pEgo = globalToEgo(sensorToGlobal(pSensor, lidarCalib, lidarEgo), camEgoPose);
     const [x, y, z] = egoToThree(pEgo);
-    points.push({ x, y, z }); // no detectionId — environment point
+    points.push({ x, y, z }); // detectionId 없음 — 주변 환경의 점
   }
   return points;
 }
 
 /**
- * nuScenes category names (e.g. "vehicle.car") → the class names this project's
- * color palette already keys on (`person` / `bicycle` / `car`), so nuScenes
- * frames reuse the COCO styling. Unmapped categories are valid data (nuScenes
- * has many) — kept as-is rather than treated as an error.
+ * nuScenes 카테고리 이름(예: "vehicle.car") → 이 프로젝트의 색상표가 이미
+ * 키로 쓰는 클래스 이름(`person` / `bicycle` / `car`). 그래서 nuScenes
+ * 프레임도 COCO의 스타일을 다시 쓴다. 표에 없는 카테고리도 유효한
+ * 데이터이므로(nuScenes에는 많다) 오류로 다루지 않고 이름을 그대로 둔다.
  */
 const CATEGORY_MAP: Record<string, string> = {
   'vehicle.car': 'car',
@@ -324,11 +324,11 @@ const CATEGORY_MAP: Record<string, string> = {
   'human.pedestrian.child': 'person',
   'human.pedestrian.construction_worker': 'person',
   'human.pedestrian.police_officer': 'person',
-  // Common driving classes nuScenes adds beyond COCO's person/bicycle/car.
-  // Mapped to clean short names so labels read "truck" (not "vehicle.truck")
-  // and so the color palette can give each a distinct chip. Rarer categories
-  // (e.g. static_object.bicycle_rack) intentionally fall through to the raw
-  // name + DEFAULT_COLOR rather than expanding the palette indefinitely.
+  // COCO의 person/bicycle/car 말고 nuScenes에 더 있는 흔한 주행
+  // 클래스. 라벨이 "vehicle.truck"이 아니라 "truck"으로 읽히고,
+  // 색상표가 각각 다른 색을 줄 수 있도록 짧고 깔끔한 이름으로 바꾼다.
+  // 더 드문 카테고리(예: static_object.bicycle_rack)는 색상표를
+  // 끝없이 늘리지 않으려고 일부러 원래 이름 + DEFAULT_COLOR로 둔다.
   'vehicle.truck': 'truck',
   'vehicle.bus.rigid': 'bus',
   'vehicle.bus.bendy': 'bus',
@@ -342,11 +342,11 @@ function mapCategory(category: string): string {
 const VISIBILITY_LEVELS: readonly string[] = ['v0-40', 'v40-60', 'v60-80', 'v80-100'];
 
 /**
- * (F4) The review facts of one annotation: its own token, the LiDAR point
- * count and the visibility level. All three are OPTIONAL extras — sample files
- * prepped before F4 lack them, and a wrong-typed value drops only that field
- * (the box itself is valid and still renders; Error Defaults). Returns
- * `undefined` when none is usable, so such boxes carry no `annotation` key.
+ * (F4) 주석 하나의 검수용 정보: 주석 자신의 토큰, LiDAR 점 개수,
+ * 가시성 단계. 셋 다 선택 항목이다. F4 이전에 준비한 샘플 파일에는
+ * 없고, 타입이 잘못된 값은 그 필드만 뺀다(박스 자체는 유효하므로
+ * 그대로 그린다. Error Defaults). 쓸 수 있는 것이 하나도 없으면
+ * `undefined`를 돌려주고, 그런 박스에는 `annotation` 키가 없다.
  */
 function readAnnotationInfo(ann: NuScenesAnnotation): BoxAnnotationInfo | undefined {
   const raw = ann as Record<string, unknown>;
@@ -362,8 +362,8 @@ function readAnnotationInfo(ann: NuScenesAnnotation): BoxAnnotationInfo | undefi
   if (typeof raw.visibility === 'string' && VISIBILITY_LEVELS.includes(raw.visibility)) {
     info.visibility = raw.visibility as BoxAnnotationInfo['visibility'];
   }
-  // (F10) Same rule as the three above: optional, and a wrong-typed value drops
-  // only that field.
+  // (F10) 위의 셋과 같은 규칙이다. 선택
+  // 항목이고, 타입이 잘못된 값은 그 필드만 뺀다.
   const radar = raw.numRadarPts;
   if (typeof radar === 'number' && Number.isInteger(radar) && radar >= 0) {
     info.radarPoints = radar;
@@ -375,7 +375,7 @@ function readAnnotationInfo(ann: NuScenesAnnotation): BoxAnnotationInfo | undefi
   return Object.keys(info).length > 0 ? info : undefined;
 }
 
-// --- validation -------------------------------------------------------------
+// --- 검증 -------------------------------------------------------------------
 
 function isFiniteVec(value: unknown, length: number): boolean {
   return (
@@ -451,11 +451,11 @@ function isLidar(value: unknown): value is NuScenesLidar {
     l.points.length % 3 === 0 &&
     l.points.every((n) => Number.isFinite(n)) &&
     isPose(l.egoPose) &&
-    isPose(l.calibratedSensor) // LiDAR calib has translation+rotation; no intrinsic
+    isPose(l.calibratedSensor) // LiDAR 캘리브레이션에는 translation + rotation만 있고 내부 파라미터는 없다
   );
 }
 
-/** (F7) A reference to a points file instead of inline points. */
+/** (F7) 파일 안에 든 점 대신, 점 파일을 가리키는 참조. */
 function isLidarRef(value: unknown): value is NuScenesLidarRef {
   if (value === null || typeof value !== 'object') return false;
   const l = value as Record<string, unknown>;

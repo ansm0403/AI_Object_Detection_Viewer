@@ -2,24 +2,24 @@ import type { Detection2D, Frame } from '@/lib/types';
 import { cameraViews } from './views';
 
 /**
- * (F6) Which camera to show for an object.
+ * (F6) 한 물체를 볼 때 어느 카메라를 보여 줄지.
  *
- * Neighbouring cameras overlap a little at the edges of their view, so an
- * object there is in two photos — usually whole in one and cut off by the
- * image border in the other. The photo to check a box against is the one that
- * shows more of it.
+ * 이웃한 카메라는 시야의 가장자리가 조금 겹친다. 그래서
+ * 그 자리의 물체는 사진 두 장에 찍히고, 보통 한쪽에는
+ * 온전히, 다른 쪽에는 이미지 테두리에 잘려 나온다.
+ * 박스를 대조할 사진은 물체가 더 많이 보이는 쪽이다.
  */
 
 /**
- * How much of an object's projected box lies inside the photo, 0–1.
+ * 투영한 박스가 사진 안에 얼마나 들어와 있는지, 0–1.
  *
- * `bbox` is the rectangle around the eight projected corners CUT to the image;
- * `corners` are those eight points uncut. Their area ratio is the share of the
- * box the photo actually contains: 1 = entirely in view, 0.2 = four fifths of
- * it are beyond the image edge.
+ * `bbox`는 투영한 꼭짓점 8개를 감싸는 사각형을 이미지에 맞춰
+ * 자른 것이고, `corners`는 자르지 않은 그 8개의 점이다. 두
+ * 넓이의 비율이 사진에 실제로 담긴 박스의 비율이다. 1 = 전부
+ * 보임, 0.2 = 5분의 4가 이미지 가장자리 밖에 있음.
  *
- * A box without corners (a hand-drawn 2D box, or data prepped before F4) is
- * taken as fully visible: nothing says it is cut.
+ * 꼭짓점이 없는 박스(손으로 그린 2D 박스나 F4 이전에 준비한 데이터)는
+ * 전부 보이는 것으로 친다. 잘렸다고 볼 근거가 없기 때문이다.
  */
 export function visibleFraction(detection: Detection2D): number {
   const corners = detection.corners;
@@ -37,13 +37,13 @@ export function visibleFraction(detection: Detection2D): number {
   const fullArea = (maxU - minU) * (maxV - minV);
   const { width, height } = detection.bbox;
   if (!(fullArea > 0) || !(width > 0) || !(height > 0)) return 0;
-  // Never above 1: rounding must not rank one whole box over another.
+  // 1을 넘지 않게 한다. 반올림 오차로 온전한 박스끼리 순위가 갈리면 안 된다.
   return Math.min(1, (width * height) / fullArea);
 }
 
 type Ranked = { name: string; fraction: number; area: number; order: number };
 
-/** Best view first: larger visible share, then larger on the image, then camera order. */
+/** 잘 보이는 순서: 보이는 비율이 큰 쪽, 그다음 이미지에서 더 큰 쪽, 그다음 카메라 순서. */
 const byBestView = (a: Ranked, b: Ranked) =>
   b.fraction - a.fraction || b.area - a.area || a.order - b.order;
 
@@ -55,12 +55,12 @@ const rank = (name: string, detection: Detection2D, order: number): Ranked => ({
 });
 
 /**
- * The cameras that see an object, BEST VIEW FIRST: the camera showing the
- * largest share of the box (`visibleFraction`); between equals, the one where
- * the box is larger on the image; then the frame's camera order.
+ * 한 물체를 보는 카메라들. 잘 보이는 순서다. 박스가 가장 많이
+ * 보이는 카메라가 먼저이고(`visibleFraction`), 같으면
+ * 이미지에서 박스가 더 큰 쪽, 그다음은 프레임의 카메라 순서다.
  *
- * Empty when no camera sees it. The first entry is the photo to check the box
- * against; lists and labels show the names in this order.
+ * 어느 카메라에도 안 보이면 빈 배열이다. 첫 번째 항목이 박스를
+ * 대조할 사진이고, 목록과 라벨도 이 순서로 이름을 보여 준다.
  */
 export function camerasByBestView(frame: Frame, objectId: string): string[] {
   const ranked: Ranked[] = [];
@@ -72,8 +72,8 @@ export function camerasByBestView(frame: Frame, objectId: string): string[] {
 }
 
 /**
- * `camerasByBestView` for every object of the frame that a camera sees, in one
- * pass — for lists that need the answer per row.
+ * 카메라에 보이는 프레임의 모든 물체에 대해 `camerasByBestView`를
+ * 한 번에 구한다. 행마다 답이 필요한 목록에서 쓴다.
  */
 export function bestViewsByObject(frame: Frame): Map<string, string[]> {
   const ranked = new Map<string, Ranked[]>();
@@ -91,16 +91,16 @@ export function bestViewsByObject(frame: Frame): Map<string, string[]> {
 }
 
 /**
- * The camera to put on screen for `objectId`, given the camera shown now.
+ * 지금 보여 주는 카메라가 있을 때, `objectId`를 위해 화면에 띄울 카메라.
  *
- *  1. No object, or no camera sees it → keep `current` (nothing to look for).
- *  2. `current` sees it → keep `current`. The photo must not change under the
- *     user when the box is already in view, even if a neighbour shows more.
- *  3. Otherwise the best view (`camerasByBestView`).
+ *  1. 물체가 없거나 어느 카메라에도 안 보이면 → `current` 유지(찾아볼 것이 없다).
+ *  2. `current`에 보이면 → `current` 유지. 박스가 이미 보이는데 사용자가
+ *     보던 사진이 바뀌면 안 된다. 이웃한 카메라가 더 많이 보여 주더라도 그렇다.
+ *  3. 그 밖에는 가장 잘 보이는 카메라(`camerasByBestView`).
  *
- * Returns a camera name of this frame, or `current` unchanged (which may be
- * `null`, or a name the frame does not have — the caller decides the fallback).
- * Pure: the page calls it when the selection or the frame changes.
+ * 이 프레임의 카메라 이름을 돌려주거나 `current`를 그대로 돌려준다(`null`이거나
+ * 프레임에 없는 이름일 수도 있다. 그때 무엇을 쓸지는 호출하는 쪽이 정한다).
+ * 순수 함수: 선택이나 프레임이 바뀔 때 페이지가 호출한다.
  */
 export function pickCamera(
   frame: Frame,
@@ -114,12 +114,12 @@ export function pickCamera(
 }
 
 /**
- * The camera next to `current` in a row of cameras (`direction` +1 = to the
- * right, −1 = to the left). The row wraps: the cameras stand in a ring around
- * the car, so going right from the last one arrives at the first.
+ * 카메라가 늘어선 줄에서 `current`의 옆 카메라(`direction` +1 =
+ * 오른쪽, −1 = 왼쪽). 줄의 양 끝은 이어져 있다. 카메라가 차를 빙
+ * 둘러 서 있으므로, 마지막에서 오른쪽으로 가면 첫 번째가 나온다.
  *
- * `current` not in the row → the first camera for +1, the last for −1. An
- * empty row → `null`.
+ * `current`가 줄에 없으면 → +1은 첫 번째 카메라,
+ * −1은 마지막 카메라. 줄이 비어 있으면 → `null`.
  */
 export function stepCamera(
   row: readonly string[],

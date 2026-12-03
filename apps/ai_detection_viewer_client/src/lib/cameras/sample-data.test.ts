@@ -7,16 +7,16 @@ import { pickCamera, visibleFraction } from './pick';
 import { camerasByObject, camerasSeeing, frameAsCamera } from './views';
 
 /**
- * The six cameras of the REFERENCE sample (the first ten frames of scene-0916;
- * until F7 they were the whole shipped file `nuscenes.json`).
+ * 기준 샘플의 카메라 6대(scene-0916의 첫 10프레임.
+ * F7 전까지는 배포한 파일 `nuscenes.json` 전체였다).
  *
- * The expected counts were measured independently on the original nuScenes-mini
- * tables (a Python re-implementation of the projection, 2026-11-26, design doc
- * F6 §2.3) before this module existed. If the file is regenerated differently,
- * or the projection rule changes, this fails and the change is visible.
+ * 기대하는 개수는 이 모듈이 생기기 전에 원본 nuScenes-mini 테이블에서
+ * 따로 측정한 값이다(투영을 Python으로 다시 구현해서 측정,
+ * 2026-11-26, 설계 문서 F6 §2.3). 파일이 다르게 다시 만들어지거나
+ * 투영 규칙이 바뀌면 이 테스트가 실패해서 변화가 드러난다.
  */
 const PUBLIC_DIR = new URL('../../../public/', import.meta.url);
-// (F7) The same ten frames as before, now the first ten of scene-0916.
+// (F7) 전과 같은 10프레임. 이제는 scene-0916의 첫 10프레임이다.
 const frames = parseNuScenes(readReferenceFramesRaw());
 const DATASET_ORDER = [
   'CAM_FRONT',
@@ -48,8 +48,8 @@ describe('shipped sample: six cameras', () => {
     expect(views).toHaveLength(60);
     expect(new Set(views.map((v) => v.imageUrl)).size).toBe(60);
     for (const view of views) {
-      // 1600×900 is the ORIGINAL photo's size — the coordinate system of the
-      // boxes. (F7) The file served is a smaller WebP copy in the scene's folder.
+      // 1600×900은 원본 사진의 크기이고, 박스의 좌표계다. (F7)
+      // 실제로 받는 파일은 장면 폴더에 있는 더 작은 WebP 사본이다.
       expect([view.imageWidth, view.imageHeight]).toEqual([1600, 900]);
       expect(
         view.imageUrl.startsWith(`/sample-data/nuscenes/scenes/scene-0916/${view.name.toLowerCase()}/`),
@@ -125,13 +125,13 @@ describe('shipped sample: six cameras', () => {
 
 describe('shipped sample: which camera to show (frame 6)', () => {
   const frame = frames[5];
-  const bus = shortId(5, '8a26f7'); // behind the car: rear + rear-right cameras
-  const edgeCar = shortId(5, 'e3f3d9'); // cut off at the right edge of the front photo
+  const bus = shortId(5, '8a26f7'); // 차 뒤쪽: 뒤 카메라 + 오른쪽 뒤 카메라
+  const edgeCar = shortId(5, 'e3f3d9'); // 앞 사진의 오른쪽 가장자리에서 잘렸다
 
   it('the bus is seen by the two rear cameras; the rear camera shows more of it', () => {
     expect(camerasSeeing(frame, bus)).toEqual(['CAM_BACK', 'CAM_BACK_RIGHT']);
     expect(pickCamera(frame, bus, 'CAM_FRONT')).toBe('CAM_BACK');
-    expect(pickCamera(frame, bus, 'CAM_BACK_RIGHT')).toBe('CAM_BACK_RIGHT'); // already in view
+    expect(pickCamera(frame, bus, 'CAM_BACK_RIGHT')).toBe('CAM_BACK_RIGHT'); // 이미 보이고 있다
   });
 
   it('the car at the edge of the front photo is whole in the front-right photo', () => {
@@ -141,6 +141,6 @@ describe('shipped sample: which camera to show (frame 6)', () => {
     expect(front && visibleFraction(front)).toBeLessThan(0.5);
     expect(right && visibleFraction(right)).toBe(1);
     expect(pickCamera(frame, edgeCar, 'CAM_BACK')).toBe('CAM_FRONT_RIGHT');
-    expect(pickCamera(frame, edgeCar, 'CAM_FRONT')).toBe('CAM_FRONT'); // stays: it is in view
+    expect(pickCamera(frame, edgeCar, 'CAM_FRONT')).toBe('CAM_FRONT'); // 그대로 둔다: 이미 보이고 있다
   });
 });

@@ -4,23 +4,23 @@ import { boxValuesOf, toGlobalGeometry, type BoxValues } from './box';
 import { getEdit, valuesOfEdit, type EditMap } from './records';
 
 /**
- * Laying edits over a frame (F8).
+ * 프레임 위에 수정본을 덮는다(F8).
  *
- * The data is never changed. These functions return a NEW frame in which the
- * edited boxes are rebuilt from their new values — the 3D box and its rectangle
- * in every camera's photo — by the same two functions the parser used for the
- * originals (`lib/nuscenes/box-views`). Ids are untouched, so the 3D box and
- * its 2D boxes still share one id (Immutable Rule #1), and a box the edit does
- * not touch is the very same object as before.
+ * 원본 데이터는 절대 바꾸지 않는다. 이 함수들은 고친 박스를 새
+ * 값으로 다시 만든 새 프레임을 돌려준다. 3D 박스와 모든 카메라
+ * 사진의 사각형을 파서가 원본을 만들 때 쓴 것과 같은 두 함수로
+ * 만든다(`lib/nuscenes/box-views`). id는 그대로이므로 3D 박스와
+ * 그 2D 박스들은 여전히 같은 id를 쓴다(Immutable Rule #1).
+ * 수정하지 않은 박스는 전과 똑같은 객체다.
  *
- * Pure (Immutable Rule #3): no React, no store.
+ * 순수 함수(Immutable Rule #3): React도 스토어도 쓰지 않는다.
  */
 
 /**
- * Whether the boxes of this frame can be edited: the frame must carry what is
- * needed to take a box back to the dataset's terms and project it again. True
- * for nuScenes frames; false for COCO (its 3D is estimated — there is no
- * measured box to edit, Rule #6) and for data without calibration.
+ * 이 프레임의 박스를 고칠 수 있는지. 박스를 데이터셋의 값으로
+ * 되돌리고 다시 투영하는 데 필요한 정보가 프레임에 있어야 한다.
+ * nuScenes 프레임은 true다. COCO는 false이고(3D가 추정값이라 고칠
+ * 측정된 박스가 없다, Rule #6), 캘리브레이션이 없는 데이터도 false다.
  */
 export function canEditFrame(frame: Frame): boolean {
   return (
@@ -31,7 +31,7 @@ export function canEditFrame(frame: Frame): boolean {
   );
 }
 
-/** The dataset's values of a box of this frame, or `null` when it cannot be edited / is not there. */
+/** 이 프레임에 있는 박스의 데이터셋 값. 고칠 수 없거나 프레임에 없으면 `null`. */
 export function labelValuesOf(frame: Frame, objectId: string): BoxValues | null {
   if (!frame.egoPose) return null;
   const box = frame.detections3D.find((d) => d.id === objectId);
@@ -50,13 +50,13 @@ function cameraOf(view: CameraView): ProjectionCamera | null {
 }
 
 /**
- * The frame with the given boxes replaced. `changes` maps object id → new
- * values. Returns the SAME frame when no listed object is in it or the frame
- * cannot be edited, so callers can keep memoised results.
+ * 주어진 박스들을 바꾼 프레임. `changes`는 객체 id → 새 값의 Map이다. 목록의
+ * 객체가 이 프레임에 하나도 없거나 고칠 수 없는 프레임이면 같은 프레임
+ * 객체를 돌려줘서, 호출하는 쪽이 메모이제이션한 결과를 계속 쓸 수 있다.
  *
- * In each photo the boxes keep the order of the frame's 3D boxes (the order
- * the parser produces), also when an edit makes a box appear in a photo it
- * was not in before, or leave one it was in.
+ * 사진마다 박스의 순서는 프레임의 3D 박스 순서를 따른다(파서가
+ * 만드는 순서와 같다). 수정 때문에 전에 없던 사진에 박스가
+ * 나타나거나 있던 사진에서 빠질 때도 마찬가지다.
  */
 export function replaceBoxes(frame: Frame, changes: ReadonlyMap<string, BoxValues>): Frame {
   if (changes.size === 0 || !canEditFrame(frame) || !frame.egoPose || !frame.cameras) return frame;
@@ -95,12 +95,12 @@ export function replaceBoxes(frame: Frame, changes: ReadonlyMap<string, BoxValue
     return { ...view, detections2D };
   });
 
-  // The top-level image fields are the default camera's view — the same array
-  // (the invariant of `Frame.cameras`).
+  // 최상위의 이미지 필드는 기본 카메라의 화면이고,
+  // 같은 배열을 쓴다(`Frame.cameras`의 불변 조건).
   return { ...frame, detections3D, detections2D: cameras[0].detections2D, cameras };
 }
 
-/** The ids of this frame's boxes that have an edit record. */
+/** 이 프레임의 박스 중 수정 기록이 있는 것의 id. */
 export function editedIdsOf(frame: Frame, edits: EditMap): Set<string> {
   const ids = new Set<string>();
   for (const detection of frame.detections3D) {
@@ -110,9 +110,9 @@ export function editedIdsOf(frame: Frame, edits: EditMap): Set<string> {
 }
 
 /**
- * The frame with every stored edit of it laid over. The same frame object when
- * none applies. An edit whose box is not in the frame is ignored (it stays in
- * the store; it is simply not about anything on screen).
+ * 저장된 수정을 모두 덮은 프레임. 해당하는 수정이 없으면 같은 프레임
+ * 객체를 돌려준다. 박스가 이 프레임에 없는 수정은 무시한다(스토어에는
+ * 그대로 남아 있고, 화면에 있는 것과 관련이 없을 뿐이다).
  */
 export function applyEdits(frame: Frame, edits: EditMap): Frame {
   let changes: Map<string, BoxValues> | null = null;
@@ -126,12 +126,12 @@ export function applyEdits(frame: Frame, edits: EditMap): Frame {
 }
 
 /**
- * How many boxes of these frames have an edit record.
+ * 이 프레임들의 박스 중 수정 기록이 있는 것의 개수.
  *
- * Counted from the RECORDS (a handful) rather than by visiting every box, and
- * a record whose frame or box is not among `frames` is not counted: a stale
- * record (the data changed, the storage was hand-edited) is laid over nothing
- * and is in no export, so it must not be in a count either.
+ * 모든 박스를 훑지 않고 몇 개 안 되는 기록을 기준으로 센다. 프레임이나
+ * 박스가 `frames`에 없는 기록은 세지 않는다. 오래된 기록(데이터가
+ * 바뀌었거나 저장소를 손으로 고친 경우)은 어디에도 덮이지 않고
+ * 내보내기에도 들어가지 않으므로 개수에도 들어가면 안 된다.
  */
 export function countEdited(frames: Iterable<Frame>, edits: EditMap): number {
   const records = Object.values(edits);

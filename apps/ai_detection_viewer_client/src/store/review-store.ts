@@ -15,38 +15,38 @@ import {
 } from '@/lib/review';
 
 /**
- * Review records (F4), kept apart from `viewer-store`.
+ * 검수 기록(F4). `viewer-store`와 따로 둔다.
  *
- * Why a second store: these records are SAVED to the browser (so a review can be
- * resumed), while the viewer store holds things that must not be saved (the
- * current selection) or cannot be saved as JSON (a `Set`). Keeping them apart
- * means the persistence settings apply to the review records and nothing else.
+ * 스토어를 하나 더 둔 이유: 이 기록은 브라우저에 저장된다(검수를
+ * 이어서 할 수 있도록). 반면 viewer 스토어에는 저장하면 안 되는
+ * 것(현재 선택)이나 JSON으로 저장할 수 없는 것(`Set`)이 들어
+ * 있다. 둘을 나누면 저장 설정이 검수 기록에만 적용된다.
  *
- * This store has NO notion of "the box being reviewed". The target of every
- * action is passed in, and the page always derives it from `selectedFrameId` +
- * `selectedObjectId` — the single source of selection (Immutable Rule #2).
+ * 이 스토어에는 "지금 검수 중인 박스"라는 개념이 없다. 모든 액션은 대상을 인자로
+ * 받고, 페이지는 그 대상을 항상 `selectedFrameId` + `selectedObjectId`에서
+ * 구한다. 선택의 단일 출처가 이 둘이기 때문이다(Immutable Rule #2).
  *
- * The record transitions themselves are pure functions in `lib/review`
- * (Immutable Rule #3); the actions here only pick the scope and store the result.
+ * 기록을 바꾸는 계산 자체는 `lib/review`의 순수 함수다(Immutable Rule #3).
+ * 여기 있는 액션은 scope를 고르고 결과를 저장하기만 한다.
  */
 
-/** localStorage key. Bump `STORAGE_VERSION`, not the key, when the shape changes. */
+/** localStorage 키. 저장 형태가 바뀌면 키가 아니라 `STORAGE_VERSION`을 올린다. */
 export const REVIEW_STORAGE_KEY = 'ai-detection-viewer.review';
 const STORAGE_VERSION = 1;
 
 type ReviewState = {
   reviews: ReviewsByScope;
   /**
-   * True while reading from or writing to browser storage is failing (storage
-   * blocked, or full). Reviews still work for this visit — they just will not
-   * survive a reload — and the UI says so instead of failing silently. Goes
-   * back to false after the next save that succeeds.
+   * 브라우저 저장소를 읽거나 쓰는 데 실패하고 있는 동안 true
+   * (저장소가 차단됐거나 가득 찬 경우). 이번 방문에서는 검수가 그대로
+   * 동작하지만 새로고침하면 사라진다. 조용히 실패하지 않고 화면에서
+   * 그 사실을 알린다. 다음 저장이 성공하면 다시 false가 된다.
    */
   storageFailed: boolean;
 };
 
 type ReviewActions = {
-  /** `now` is injectable so tests get a fixed timestamp. */
+  /** `now`를 주입할 수 있어서 테스트에서 시각을 고정할 수 있다. */
   setVerdict: (
     scope: ReviewScope,
     frameId: string,
@@ -61,16 +61,16 @@ type ReviewActions = {
     reason: RejectReason,
   ) => void;
   setNote: (scope: ReviewScope, frameId: string, objectId: string, note: string) => void;
-  /** Back to "not reviewed". */
+  /** "검수 안 함" 상태로 되돌린다. */
   clearReview: (scope: ReviewScope, frameId: string, objectId: string) => void;
-  /** Delete every record of one scope (the other scope is untouched). */
+  /** 한 scope의 기록을 모두 지운다(다른 scope는 건드리지 않는다). */
   resetScope: (scope: ReviewScope) => void;
   /**
-   * Put `records` in place of one scope's records — how an imported file is
-   * applied (`planReviewImport` / `planSampleImport` build the set; the other
-   * scopes are untouched). What is given is validated like stored data: it
-   * comes from a file. The stored FORMAT is the same as before; an import ends
-   * in ordinary records.
+   * 한 scope의 기록을 `records`로 통째로 바꾼다. 가져온 파일을
+   * 적용할 때 쓴다(`planReviewImport` / `planSampleImport`가
+   * 넣을 기록을 만들고, 다른 scope는 건드리지 않는다).
+   * 파일에서 온 값이므로 저장된 데이터와 똑같이 검증한다. 저장
+   * 형식은 전과 같다. 가져오기의 결과도 평범한 기록이다.
    */
   replaceScope: (scope: ReviewScope, records: ReviewMap) => void;
 };
@@ -82,30 +82,30 @@ export const createInitialReviewState = (): ReviewState => ({
   storageFailed: false,
 });
 
-/** Where records are saved. `undefined` = no storage here (server render, tests). */
+/** 기록을 저장하는 곳. `undefined` = 여기에는 저장소가 없음(서버 렌더링, 테스트). */
 export type StorageBackend = () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined;
 
 /**
- * The browser's localStorage, or `undefined` when there is no window (the
- * module is also evaluated during server rendering). Reading
- * `window.localStorage` can itself THROW when the browser blocks storage; the
- * caller catches that.
+ * 브라우저의 localStorage. window가 없으면 `undefined`다(이
+ * 모듈은 서버 렌더링 중에도 실행된다). 브라우저가 저장소를
+ * 차단하면 `window.localStorage`를 읽는 것만으로도 예외가
+ * 날 수 있다. 그 예외는 호출하는 쪽에서 잡는다.
  */
 const browserBackend: StorageBackend = () =>
   typeof window === 'undefined' ? undefined : window.localStorage;
 
 /**
- * Wrap a storage backend so it can never throw into a store action.
+ * 저장소를 감싸서 스토어 액션 안으로 예외가 새어 나오지 않게 한다.
  *
- * Without this, zustand's `persist` lets a failed `setItem` (quota exceeded,
- * storage blocked) escape from `set()` — a click on "Approve" would crash — and
- * a blocked `localStorage` at startup would leave the store without its
- * `persist` API. Failures are reported through `onError` instead.
+ * 이게 없으면 zustand의 `persist`는 실패한 `setItem`의 예외(용량 초과,
+ * 저장소 차단)를 `set()` 밖으로 내보낸다. 그러면 "Approve"를 눌렀을 때
+ * 오류로 멈춘다. 또 시작할 때 `localStorage`가 막혀 있으면 스토어에
+ * `persist` API가 생기지 않는다. 실패는 예외 대신 `onError`로 알린다.
  */
 export function createSafeStorage(
   backend: StorageBackend,
   onError: (error: unknown) => void,
-  /** Called after a write that really reached the storage. */
+  /** 실제로 저장소까지 쓰기가 끝난 뒤에 호출된다. */
   onSaved?: () => void,
 ): StateStorage {
   const attempt = <T>(action: (storage: NonNullable<ReturnType<StorageBackend>>) => T, fallback: T): T => {
@@ -129,12 +129,12 @@ export function createSafeStorage(
 }
 
 /**
- * Build a review store on top of `backend`. The app uses the one instance below;
- * tests build their own with an in-memory backend.
+ * `backend` 위에 검수 스토어를 만든다. 앱은 아래의 인스턴스
+ * 하나를 쓰고, 테스트는 메모리 저장소로 자기 것을 따로 만든다.
  */
 export function createReviewStore(backend: StorageBackend = browserBackend) {
-  // Apply a pure map transition to one scope. Returning the same state object
-  // when nothing changed lets zustand skip notifying subscribers.
+  // 순수 함수로 된 변경을 scope 하나에 적용한다. 바뀐 것이 없으면
+  // 같은 state 객체를 돌려줘서 zustand가 구독자에게 알리지 않게 한다.
   const inScope = (
     state: ReviewStore,
     scope: ReviewScope,
@@ -170,9 +170,9 @@ export function createReviewStore(backend: StorageBackend = browserBackend) {
         replaceScope: (scope, records) =>
           set((state) =>
             inScope(state, scope, (map) => {
-              if (records === map) return map; // the records already there
+              if (records === map) return map; // 이미 들어 있는 그 기록이다
               const next = sanitizeReviews({ [scope]: records })[scope];
-              // Empty over empty changes nothing (no save, no notification).
+              // 빈 기록을 빈 기록으로 바꾸는 것은 변화가 아니다(저장도 알림도 없다).
               return Object.keys(next).length === 0 && Object.keys(map).length === 0 ? map : next;
             }),
           ),
@@ -184,23 +184,23 @@ export function createReviewStore(backend: StorageBackend = browserBackend) {
           createSafeStorage(
             backend,
             () => {
-              // Guarded: setState itself triggers another save attempt, which
-              // would fail again and loop without this check.
+              // 조건을 걸어 둔 이유: setState도 저장을 다시 시도하므로,
+              // 이 검사가 없으면 또 실패하면서 무한히 반복된다.
               if (!store.getState().storageFailed) store.setState({ storageFailed: true });
             },
             () => {
-              // Saving works (again): every save writes ALL records, so nothing
-              // from the failed attempts is missing — the warning can go.
+              // 저장이 (다시) 된다. 저장할 때마다 기록 전체를 쓰므로 실패했던
+              // 동안의 기록도 빠짐없이 들어간다. 이제 경고를 내려도 된다.
               if (store.getState().storageFailed) store.setState({ storageFailed: false });
             },
           ),
         ),
-        // Only the records are saved — not the failure flag.
+        // 기록만 저장한다. 실패 표시(`storageFailed`)는 저장하지 않는다.
         partialize: (state) => ({ reviews: state.reviews }),
-        // Data from a different version is passed through unchanged; `merge`
-        // validates every record anyway, so nothing unknown gets in.
+        // 다른 버전의 데이터도 바꾸지 않고 그대로 넘긴다. 어차피 `merge`가
+        // 기록을 하나하나 검증하므로 모르는 값은 들어오지 못한다.
         migrate: (persisted) => persisted as Pick<ReviewStore, 'reviews'>,
-        // Stored data is outside input — validate it instead of spreading it in.
+        // 저장된 데이터는 외부 입력이다. 그대로 펼쳐 넣지 않고 검증한다.
         merge: (persisted, current) => ({
           ...current,
           reviews: sanitizeReviews(
@@ -209,9 +209,9 @@ export function createReviewStore(backend: StorageBackend = browserBackend) {
               : undefined,
           ),
         }),
-        // Loading is started by the page after mount (`rehydrate()`), so the
-        // server-rendered HTML and the browser's first render both start from
-        // the empty state — no hydration mismatch.
+        // 불러오기는 페이지가 마운트된 뒤에 시작한다(`rehydrate()`).
+        // 그래서 서버가 만든 HTML과 브라우저의 첫 렌더가 모두 빈
+        // 상태에서 출발하고, hydration 불일치가 생기지 않는다.
         skipHydration: true,
       },
     ),
