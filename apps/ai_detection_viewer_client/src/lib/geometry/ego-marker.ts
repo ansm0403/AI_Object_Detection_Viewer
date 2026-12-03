@@ -38,3 +38,6 @@ export function egoMarkerOutline(): Vec3[] {
 
 /** What the 3D view writes next to the mark's sample in its corner. */
 export const EGO_MARKER_LEGEND = 'ego vehicle · a marker, not its size';
+
+/** (F12) The same in Korean. It keeps both halves: what it is, and that its size means nothing (Rule #6). */
+export const EGO_MARKER_LEGEND_KO = '우리 차의 위치 표시 · 실제 크기가 아닙니다';

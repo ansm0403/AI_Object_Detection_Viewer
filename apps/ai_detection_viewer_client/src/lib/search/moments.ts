@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import type { SearchHit } from './search';
 
 /**
@@ -117,23 +118,35 @@ const seconds = (frames: number): string => {
  * The line above the value-ordered list: how many rows there are and what a
  * row stands for. Short on purpose — the list is 240 px wide on a small window.
  */
-export function describeMoments(count: number, gap: number = MOMENT_GAP_FRAMES): string {
-  return `${count} moment${count === 1 ? '' : 's'} · ±${gap} frames (~${seconds(gap)} s) each`;
+export function describeMoments(count: number, gap: number = MOMENT_GAP_FRAMES, lang: Lang = 'en'): string {
+  return tr(
+    lang,
+    `${count} moment${count === 1 ? '' : 's'} · ±${gap} frames (~${seconds(gap)} s) each`,
+    `순간 ${count}개 · 순간마다 ±${gap}프레임(약 ${seconds(gap)}초)`,
+  );
 }
 
 /** Tooltip of that line: the rule in full. */
-export function momentsTitle(gap: number = MOMENT_GAP_FRAMES): string {
-  return `Largest value first shows one row per moment: a frame within ${gap} frames (about ${seconds(gap)} s) of a better frame of the same scene is folded into that frame's row. Scene order lists every frame.`;
+export function momentsTitle(gap: number = MOMENT_GAP_FRAMES, lang: Lang = 'en'): string {
+  return tr(
+    lang,
+    `Largest value first shows one row per moment: a frame within ${gap} frames (about ${seconds(gap)} s) of a better frame of the same scene is folded into that frame's row. Scene order lists every frame.`,
+    `Largest value first에서는 가까운 프레임을 한 줄로 묶습니다. 값이 가장 큰 프레임이 대표로 나오고, 같은 장면에서 앞뒤 ${gap}프레임(약 ${seconds(gap)}초) 안의 프레임은 그 줄에 들어갑니다. 모든 프레임을 보려면 Scene order를 고르세요.`,
+  );
 }
 
 /** What a row says about the frames folded into it, e.g. "+8 · #3–11"; `null` when nothing is folded. */
-export function describeFolded(moment: HitMoment): { text: string; title: string } | null {
+export function describeFolded(moment: HitMoment, lang: Lang = 'en'): { text: string; title: string } | null {
   const n = moment.folded.length;
   if (n === 0) return null;
   const first = moment.firstFrame + 1;
   const last = moment.lastFrame + 1;
   return {
     text: `+${n} · #${first}–${last}`,
-    title: `${n} more matching frame${n === 1 ? '' : 's'} of this moment (frames #${first}–#${last}) ${n === 1 ? 'is' : 'are'} folded into this row`,
+    title: tr(
+      lang,
+      `${n} more matching frame${n === 1 ? '' : 's'} of this moment (frames #${first}–#${last}) ${n === 1 ? 'is' : 'are'} folded into this row`,
+      `조건에 맞는 프레임 ${n}개가 이 줄에 더 묶여 있습니다(#${first}–#${last})`,
+    ),
   };
 }

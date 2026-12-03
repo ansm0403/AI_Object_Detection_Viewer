@@ -1,4 +1,5 @@
-import { SAMPLE_VERDICT_NAME, type SampleVerdict } from '@/lib/sampling';
+import { SAMPLE_VERDICT_NAME, SAMPLE_VERDICT_NAME_KO, type SampleVerdict } from '@/lib/sampling';
+import { useTr } from '@/components/language';
 
 const COLOR: Record<SampleVerdict, string> = {
   'real-object': '#34d399', // emerald-400
@@ -28,7 +29,10 @@ export function SampleVerdictIcon({
   verdict: SampleVerdict | null;
   size?: number;
 }) {
-  const label = verdict ? SAMPLE_VERDICT_NAME[verdict] : 'Not judged';
+  const t = useTr();
+  const label = verdict
+    ? t(SAMPLE_VERDICT_NAME[verdict], SAMPLE_VERDICT_NAME_KO[verdict])
+    : t('Not judged', '아직 판정하지 않음');
   const color = verdict ? COLOR[verdict] : '#52525b';
   return (
     <span role="img" aria-label={label} title={label} className="shrink-0 inline-flex">

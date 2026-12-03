@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/language';
 import type { ReactNode } from 'react';
 import { formatPercent, type EvalSummary } from '@/lib/evaluation';
 
@@ -32,11 +33,12 @@ type Props = {
  * the breakdown and the conditions are in the Evaluation panel.
  */
 export function EvaluationHeadline({ summary, status, modelName, model, basis, scope }: Props) {
+  const t = useTr();
   if (status === 'loading') {
     return (
       <>
         {model}
-        <span className="text-xs text-zinc-500">Loading predictions…</span>
+        <span className="text-xs text-zinc-500">{t('Loading predictions…', '모델 예측을 불러오는 중…')}</span>
       </>
     );
   }
@@ -48,7 +50,7 @@ export function EvaluationHeadline({ summary, status, modelName, model, basis, s
         role="status"
         className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-300 ring-1 ring-inset ring-amber-500/40"
       >
-        Predictions unavailable
+        {t('Predictions unavailable', '모델 예측을 쓸 수 없음')}
       </span>
       </>
     );

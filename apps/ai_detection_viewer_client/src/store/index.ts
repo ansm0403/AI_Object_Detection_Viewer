@@ -1,5 +1,7 @@
 export { useViewerStore, createInitialState } from './viewer-store';
 export type { ViewerStore } from './viewer-store';
+export { useLanguageStore } from './language-store';
+export type { LanguageStore } from './language-store';
 export {
   useReviewStore,
   createReviewStore,

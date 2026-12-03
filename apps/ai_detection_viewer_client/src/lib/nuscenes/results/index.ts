@@ -28,6 +28,7 @@ export {
 export { placeModelBoxes, type PlacedModelBox } from './place';
 export {
   RESULT_KEPT,
+  RESULT_KEPT_KO,
   SYNTHETIC_RESULT,
   describeCoverage,
   describeInputs,
@@ -38,6 +39,7 @@ export {
 } from './describe';
 export {
   REJECTED_TITLE,
+  REJECTED_TITLE_KO,
   RESULT_KEPT_SENTENCE,
   SPLIT_TEXT,
   describeAccepted,

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/language';
 import { ratio, type DriveScore, type GroupScore } from '@/lib/evaluation';
 import { SECTION_TITLE_CLASS } from '@/components/workspace';
 
@@ -22,12 +23,16 @@ type Props = {
  * Pure presentation: every number comes from `summarizeDrives` / `evaluateScenes`.
  */
 export function DriveTable({ drives, day, night }: Props) {
+  const t = useTr();
   return (
     <section aria-label="Recall by drive" className="min-w-0">
       <div className="flex items-baseline justify-between gap-2 mb-1.5">
         <h3 className={SECTION_TITLE_CLASS}>Recall by drive</h3>
         <span className="text-[10px] text-zinc-500 whitespace-nowrap">
-          {drives.length} drive{drives.length === 1 ? '' : 's'} · the independent units
+          {t(
+            `${drives.length} drive${drives.length === 1 ? '' : 's'} · the independent units`,
+            `주행 ${drives.length}번 · 서로 독립된 자료`,
+          )}
         </span>
       </div>
       {/* On a phone the table keeps its width and scrolls sideways inside this
@@ -49,7 +54,10 @@ export function DriveTable({ drives, day, night }: Props) {
             <th
               scope="col"
               className="pb-1 text-right font-normal"
-              title="Distinct objects with at least one scored label in the drive's photos"
+              title={t(
+                "Distinct objects with at least one scored label in the drive's photos",
+                '이 주행에서 채점한 서로 다른 물체의 수입니다',
+              )}
             >
               objects
             </th>
@@ -105,14 +113,31 @@ export function DriveTable({ drives, day, night }: Props) {
       </table>
       </div>
       <p className="mt-2 text-[10px] leading-snug text-zinc-500">
-        Day: {day.drives} drive{day.drives === 1 ? '' : 's'}, {pct1(day.recall)} (
-        {number(day.counts.found)} / {number(day.counts.found + day.counts.missed)}).{' '}
+        {t(
+          <>
+            Day: {day.drives} drive{day.drives === 1 ? '' : 's'}, {pct1(day.recall)} (
+            {number(day.counts.found)} / {number(day.counts.found + day.counts.missed)}).{' '}
+          </>,
+          <>
+            낮: 주행 {day.drives}번, Recall {pct1(day.recall)} ({number(day.counts.found)} /{' '}
+            {number(day.counts.found + day.counts.missed)}).{' '}
+          </>,
+        )}
         {night.scenes > 0 && (
           <span className={night.drives === 1 ? 'text-amber-300' : undefined}>
-            Night: {night.drives} drive{night.drives === 1 ? '' : 's'} ({night.scenes} scene
-            {night.scenes === 1 ? '' : 's'}), {pct1(night.recall)} ({number(night.counts.found)} /{' '}
-            {number(night.counts.found + night.counts.missed)})
-            {night.drives === 1 && ' — one evening in one place'}.
+            {t(
+              <>
+                Night: {night.drives} drive{night.drives === 1 ? '' : 's'} ({night.scenes} scene
+                {night.scenes === 1 ? '' : 's'}), {pct1(night.recall)} ({number(night.counts.found)} /{' '}
+                {number(night.counts.found + night.counts.missed)})
+                {night.drives === 1 && ' — one evening in one place'}.
+              </>,
+              <>
+                밤: 주행 {night.drives}번(장면 {night.scenes}개), Recall {pct1(night.recall)} ({number(night.counts.found)} /{' '}
+                {number(night.counts.found + night.counts.missed)}).
+                {night.drives === 1 && ' 하룻밤, 한 곳의 자료입니다.'}
+              </>,
+            )}
           </span>
         )}
       </p>

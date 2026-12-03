@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { lookedLongEnough, type ImportDialogModel, type ImportMode } from '@/lib/review';
+import { useTr } from '@/components/language';
 
 type Props = {
   /** Name of the chosen file, as the browser reports it. */
@@ -29,6 +30,7 @@ type Props = {
  * Presentation only: every sentence and number comes in through `model`.
  */
 export function ImportDialog({ fileName, model, error, done, onImport, onClose }: Props) {
+  const t = useTr();
   const choices = model?.choices ?? [];
   const [picked, setPicked] = useState<ImportMode | null>(null);
   // The first choice is the safe one ("add"); it is the default.
@@ -97,7 +99,7 @@ export function ImportDialog({ fileName, model, error, done, onImport, onClose }
 
           {error && (
             <p role="alert" className="mt-3.5 rounded-md bg-rose-500/10 px-3 py-2.5 text-xs leading-relaxed text-rose-200 ring-1 ring-inset ring-rose-500/40">
-              Nothing was imported. {error}
+              {t('Nothing was imported.', '아무것도 불러오지 않았습니다.')} {error}
             </p>
           )}
 
@@ -142,7 +144,9 @@ export function ImportDialog({ fileName, model, error, done, onImport, onClose }
               ) : (
                 <fieldset className="mt-3.5">
                   <legend className="text-[10px] uppercase tracking-wider text-zinc-500">
-                    {choices.length > 1 ? 'How to bring it in' : 'What Import does'}
+                    {choices.length > 1
+                      ? t('How to bring it in', '어떻게 불러올까요')
+                      : t('What Import does', 'Import를 누르면')}
                   </legend>
                   {choices.map((choice) => {
                     const on = choice.mode === mode;

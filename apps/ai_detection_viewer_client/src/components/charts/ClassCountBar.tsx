@@ -2,6 +2,7 @@
 
 import { getClassColor } from '@/lib/ui/class-colors';
 import { SECTION_TITLE_CLASS } from '@/components/workspace';
+import { useTr } from '@/components/language';
 
 type Props = {
   // Insertion order is render order. `selectClassCounts` preserves first
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function ClassCountBar({ counts, visibleClasses, onToggleClass }: Props) {
+  const t = useTr();
   const showAll = visibleClasses.size === 0;
   const rows = [...counts.entries()];
   const maxCount = Math.max(1, ...rows.map(([, c]) => c));
@@ -22,7 +24,7 @@ export function ClassCountBar({ counts, visibleClasses, onToggleClass }: Props) 
     <section className="px-3 py-3 border-t border-zinc-800">
       <h3 className={`${SECTION_TITLE_CLASS} mb-2`}>Classes</h3>
       {rows.length === 0 ? (
-        <p className="text-xs text-zinc-500">No detections in this frame.</p>
+        <p className="text-xs text-zinc-500">{t('No detections in this frame.', '이 프레임에는 박스가 없습니다.')}</p>
       ) : (
         <ul className="space-y-1.5">
           {rows.map(([className, count]) => {

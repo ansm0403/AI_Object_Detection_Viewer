@@ -99,7 +99,7 @@ const press = async (page, key, wait = 1200) => { await page.keyboard.press(key)
 const waitScene = (page, name) => page.waitForFunction((n) => [...document.querySelectorAll('section[aria-label="Frames"] button')].some((b) => b.innerText.includes(n)), name, { timeout: 30000 }).catch(() => undefined);
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   let seed = null;
   const ids = {};
 
@@ -278,8 +278,8 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     // ---- un-rejecting a box takes it out of the walk -------------------------------------------------
     await leaveEditor(page);
     await row(page, '527702').click();
-    await page.waitForTimeout(300);
-    await page.keyboard.press('a'); // the car: approved now
+    await page.waitForTimeout(600);
+    await page.keyboard.press('a'); // the car: approved now (a verdict within 0.4 s of the selection is ignored)
     await page.waitForTimeout(500);
     await row(page, '527702').click();
     await page.waitForTimeout(300);

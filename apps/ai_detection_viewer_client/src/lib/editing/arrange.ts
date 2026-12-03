@@ -1,3 +1,5 @@
+import { tr, type Lang } from '@/lib/i18n';
+
 /**
  * Where the side view and the front view sit next to the top view (F11).
  *
@@ -72,7 +74,15 @@ export function elevationSizeLine(
  * The front view faces the box, so its ← is the box's RIGHT side. Below
  * `ELEVATION_NOTE_MIN_WIDTH` only the keys are named.
  */
-export function elevationKeysLine(kind: 'side' | 'front', viewWidth: number): string {
+export function elevationKeysLine(
+  kind: 'side' | 'front',
+  viewWidth: number,
+  lang: Lang = 'en',
+): string {
   if (viewWidth < ELEVATION_NOTE_MIN_WIDTH) return '← → · ↑ ↓';
-  return `← → ${kind === 'side' ? 'back / front' : 'right / left'} · ↑ ↓ up / down`;
+  return tr(
+    lang,
+    `← → ${kind === 'side' ? 'back / front' : 'right / left'} · ↑ ↓ up / down`,
+    `← → ${kind === 'side' ? '뒤 / 앞' : '오른쪽 / 왼쪽'} · ↑ ↓ 위 / 아래`,
+  );
 }

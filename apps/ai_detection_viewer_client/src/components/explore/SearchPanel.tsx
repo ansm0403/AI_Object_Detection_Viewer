@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import type { ReactNode } from 'react';
 import { describeValue, type SceneMatches, type SearchCondition } from '@/lib/search';
 import { PANEL_CLASS, PanelHeader, SECTION_TITLE_CLASS } from '@/components/workspace';
@@ -46,6 +47,8 @@ export function SearchPanel({
   pinned,
   framePhotos,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const usesModel = conditions.some((c) => c.kind === 'model');
   const usesTime = conditions.some((c) => c.kind === 'time');
   return (
@@ -54,10 +57,20 @@ export function SearchPanel({
         {/* `truncate`: the title row also holds the "Hide photo" switch, and
             this text is the part that gives way in a 360 px panel. */}
         <span className="min-w-0 truncate text-[11px] text-zinc-500 tabular-nums">
-          {scenesPending > 0
-            ? `${scenesTotal - scenesPending} / ${scenesTotal} scenes loaded`
-            : `all ${scenesTotal} scenes`}{' '}
-          · {framesSearched} frames
+          {t(
+            <>
+              {scenesPending > 0
+                ? `${scenesTotal - scenesPending} / ${scenesTotal} scenes loaded`
+                : `all ${scenesTotal} scenes`}{' '}
+              · {framesSearched} frames
+            </>,
+            <>
+              {scenesPending > 0
+              ? `장면 ${scenesTotal}개 중 ${scenesTotal - scenesPending}개를 불러옴`
+              : `장면 ${scenesTotal}개 전부`}{' '}
+              · 프레임 {framesSearched}개
+            </>,
+          )}
         </span>
       </PanelHeader>
       {pinned}
@@ -71,7 +84,14 @@ export function SearchPanel({
           </h3>
           {conditions.length === 0 ? (
             <p className="mt-1.5 text-xs text-zinc-500">
-              Add a condition above, or pick a preset, to find frames.
+              {t(
+                <>
+                  Add a condition above, or pick a preset, to find frames.
+                </>,
+                <>
+                  위에서 조건을 더하거나 준비된 검색(Presets)을 고르면 프레임을 찾습니다.
+                </>,
+              )}
             </p>
           ) : (
             <>
@@ -89,11 +109,14 @@ export function SearchPanel({
                       <span className={ok ? 'text-zinc-100' : 'text-zinc-500'}>
                         {condition.kind === 'time'
                           ? ok
-                            ? describeValue(condition, value)
-                            : `not a ${describeValue(condition, value)}`
-                          : describeValue(condition, value, framePhotos)}
+                            ? describeValue(condition, value, undefined, lang)
+                            : t(
+                                `not a ${describeValue(condition, value)}`,
+                                `${describeValue(condition, value, undefined, 'ko')}이 아닙니다`,
+                              )
+                          : describeValue(condition, value, framePhotos, lang)}
                         {condition.kind !== 'time' && (
-                          <span className="ml-1.5 text-zinc-500 tabular-nums">(needs ≥ {condition.min})</span>
+                          <span className="ml-1.5 text-zinc-500 tabular-nums">{t(`(needs ≥ ${condition.min})`, `(기준: ${condition.min} 이상)`)}</span>
                         )}
                       </span>
                     </li>
@@ -101,7 +124,9 @@ export function SearchPanel({
                 })}
               </ul>
               <p className={`mt-1.5 text-[11px] ${frameMatches ? 'text-amber-300' : 'text-zinc-500'}`}>
-                {frameMatches ? 'This frame matches the search.' : 'This frame does not match the search.'}
+                {frameMatches
+                  ? t('This frame matches the search.', '이 프레임은 조건에 맞습니다.')
+                  : t('This frame does not match the search.', '이 프레임은 조건에 맞지 않습니다.')}
               </p>
             </>
           )}
@@ -121,8 +146,8 @@ export function SearchPanel({
                     disabled={entry.matched === 0}
                     title={
                       entry.matched === 0
-                        ? 'No matching frame in this scene'
-                        : `Open the first matching frame of ${entry.scene}`
+                        ? t('No matching frame in this scene', '이 장면에는 조건에 맞는 프레임이 없습니다')
+                        : t(`Open the first matching frame of ${entry.scene}`, `${entry.scene}에서 조건에 맞는 첫 프레임을 엽니다`)
                     }
                     className={[
                       'flex w-full items-center gap-2 rounded px-1 py-0.5 text-left text-[11px] tabular-nums',
@@ -134,7 +159,7 @@ export function SearchPanel({
                     </span>
                     <span
                       className={`w-8 shrink-0 text-[10px] ${entry.night ? 'text-amber-300' : 'text-transparent'}`}
-                      title="From the scene description"
+                      title={t('From the scene description', '장면 설명에서 읽은 것입니다')}
                     >
                       night
                     </span>
@@ -154,14 +179,30 @@ export function SearchPanel({
           </ul>
           {scenesPending > 0 && (
             <p className="mt-1.5 text-[11px] text-sky-200">
-              {scenesPending} scene{scenesPending === 1 ? ' is' : 's are'} still loading and not searched yet.
+              {t(
+                <>
+                  {scenesPending} scene{scenesPending === 1 ? ' is' : 's are'} still loading and not searched yet.
+                </>,
+                <>
+                  장면 {scenesPending}개는 아직 불러오는 중이라 검색에서 빠져 있습니다.
+                </>,
+              )}
             </p>
           )}
           <p className="mt-2 text-[10px] leading-snug text-zinc-500">
-            The search runs on the same boxes and the same functions the workspace uses, so an opened
-            frame shows exactly the count in the list.
-            {usesModel && ' Model conditions use the default rules (score ≥ 0.25, IoU ≥ 0.3), counted per photo.'}
-            {usesTime && ' Day / night is read from the scene description; nuScenes has no such field.'}
+            {t(
+              <>
+                The search runs on the same boxes and the same functions the workspace uses, so an opened
+                frame shows exactly the count in the list.
+                {usesModel && ' Model conditions use the default rules (score ≥ 0.25, IoU ≥ 0.3), counted per photo.'}
+                {usesTime && ' Day / night is read from the scene description; nuScenes has no such field.'}
+              </>,
+              <>
+                프레임을 열면 목록과 똑같은 개수가 보입니다. 검색과 화면이 같은 박스와 같은 계산을 쓰기 때문입니다.
+                {usesModel && ' 모델 조건은 사진마다 기본 기준(점수 0.25 이상, IoU 0.3 이상)으로 셉니다.'}
+                {usesTime && ' 낮과 밤은 장면 설명에서 읽은 것입니다. nuScenes에는 낮과 밤을 적는 칸이 없습니다.'}
+              </>,
+            )}
           </p>
         </section>
       </div>

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { Frame } from '@/lib/types';
+import { useTr } from '@/components/language';
 
 export type DatasetId = 'coco' | 'nuscenes';
 
@@ -60,6 +61,7 @@ export function Header({
   onTogglePractice,
   modeSwitch,
 }: HeaderProps) {
+  const t = useTr();
   const datasetLabel = DATASETS.find((d) => d.id === datasetId)?.label;
   const measured = source === 'nuscenes-measured';
   // Only render a badge when we know the provenance.
@@ -74,8 +76,10 @@ export function Header({
         // matters there — this is NOT "Measured"; the tooltip has the rest.
         shortText: 'Practice',
         className: 'bg-amber-500/15 text-amber-300 ring-amber-500/40',
-        title:
+        title: t(
           'Practice set — some boxes were deliberately changed. These are NOT the original nuScenes annotations.',
+          '연습용 데이터입니다. 박스 몇 개를 일부러 바꿨습니다. nuScenes의 원래 라벨이 아닙니다.',
+        ),
       }
     : source
     ? {
@@ -86,8 +90,8 @@ export function Header({
           ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30'
           : 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
         title: measured
-          ? 'Measured 3D — real nuScenes sensor annotations'
-          : 'Estimated 3D — inferred from 2D bounding boxes',
+          ? t('Measured 3D — real nuScenes sensor annotations', '실측 3D — nuScenes가 실제 센서 데이터로 만든 라벨입니다')
+          : t('Estimated 3D — inferred from 2D bounding boxes', '추정 3D — 2D 박스에서 어림한 값입니다'),
       }
     : null;
 
@@ -178,7 +182,10 @@ export function Header({
           <button
             type="button"
             aria-pressed={practiceRequested}
-            title="Practice set: the same scene with a few boxes deliberately made wrong, to practise catching errors. Reviews are kept separately."
+            title={t(
+              'Practice set: the same scene with a few boxes deliberately made wrong, to practise catching errors. Reviews are kept separately.',
+              '연습용 데이터: 같은 장면에서 박스 몇 개를 일부러 틀리게 만들어 오류 찾기를 연습합니다. 검수 기록은 따로 저장됩니다.',
+            )}
             onClick={(e) => {
               onTogglePractice();
               if (e.detail > 0) e.currentTarget.blur();

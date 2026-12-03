@@ -62,7 +62,7 @@ const clickCount = async (page, wait = 1300) => { await page.locator('header [da
 const waitScene = (page, name) => page.waitForFunction((n) => [...document.querySelectorAll('section[aria-label="Frames"] button')].some((b) => b.innerText.includes(n)), name, { timeout: 30000 }).catch(() => undefined);
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ids = {};
   let seed = null;
   {

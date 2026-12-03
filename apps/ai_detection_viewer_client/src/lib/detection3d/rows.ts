@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import type { PairErrors } from './match';
 import type { FrameOutcomes } from './outcomes';
 import type { Exclusion } from './prepare';
@@ -125,41 +126,80 @@ export function describeRow(
   rules: ScoringRules,
   threshold: number,
   minScore: number,
+  lang: Lang = 'en',
 ): string {
   switch (row.kind) {
     case 'found': {
       const errors = row.errors;
-      const parts = [`a model box scoring ${(row.score ?? 0).toFixed(2)} has its centre ${metres(errors?.trans ?? 0)} from the label’s (limit ${threshold} m)`];
+      const parts = [
+        tr(
+          lang,
+          `a model box scoring ${(row.score ?? 0).toFixed(2)} has its centre ${metres(errors?.trans ?? 0)} from the label’s (limit ${threshold} m)`,
+          `모델 박스(점수 ${(row.score ?? 0).toFixed(2)})와 짝지어졌습니다. 중심 거리 ${metres(errors?.trans ?? 0)} (한도 ${threshold} m)`,
+        ),
+      ];
       if (errors) {
-        parts.push(`size 1 − IoU ${errors.scale.toFixed(2)}`);
-        parts.push(`heading ${errors.orient.toFixed(2)} rad off`);
-        if (!Number.isNaN(errors.vel)) parts.push(`velocity ${errors.vel.toFixed(1)} m/s off`);
-        if (!Number.isNaN(errors.attr)) parts.push(errors.attr === 0 ? 'attribute right' : 'attribute wrong');
+        parts.push(tr(lang, `size 1 − IoU ${errors.scale.toFixed(2)}`, `크기 오차 1 − IoU ${errors.scale.toFixed(2)}`));
+        parts.push(tr(lang, `heading ${errors.orient.toFixed(2)} rad off`, `방향 오차 ${errors.orient.toFixed(2)} rad`));
+        if (!Number.isNaN(errors.vel)) {
+          parts.push(tr(lang, `velocity ${errors.vel.toFixed(1)} m/s off`, `속도 오차 ${errors.vel.toFixed(1)} m/s`));
+        }
+        if (!Number.isNaN(errors.attr)) {
+          parts.push(errors.attr === 0 ? tr(lang, 'attribute right', '속성 맞음') : tr(lang, 'attribute wrong', '속성 틀림'));
+        }
       }
       return parts.join(' · ');
     }
     case 'missed':
       return row.below
-        ? `a model box is within ${threshold} m of it, but scores ${row.below.score.toFixed(2)} — under the minimum score ${minScore.toFixed(2)}`
-        : `no model box of class ${row.class} within ${threshold} m of its centre was left for it`;
+        ? tr(
+            lang,
+            `a model box is within ${threshold} m of it, but scores ${row.below.score.toFixed(2)} — under the minimum score ${minScore.toFixed(2)}`,
+            `${threshold} m 안에 모델 박스가 있지만 점수가 낮아 세지 않습니다(${row.below.score.toFixed(2)} < Min score ${minScore.toFixed(2)})`,
+          )
+        : tr(
+            lang,
+            `no model box of class ${row.class} within ${threshold} m of its centre was left for it`,
+            `중심에서 ${threshold} m 안에 짝지을 ${row.class} 모델 박스가 남아 있지 않습니다`,
+          );
     case 'false-alarm': {
       const nearest = row.nearest;
       const tail =
         !nearest || nearest.labelId === null || !Number.isFinite(nearest.distance)
-          ? `no ${row.class} label was free in this frame`
-          : `the nearest free ${row.class} label is ${metres(nearest.distance)} away`;
-      return `no free label of its class within ${threshold} m of its centre — ${tail}`;
+          ? tr(lang, `no ${row.class} label was free in this frame`, `이 프레임에는 짝지을 ${row.class} 라벨이 남아 있지 않습니다`)
+          : tr(
+              lang,
+              `the nearest free ${row.class} label is ${metres(nearest.distance)} away`,
+              `가장 가까운 ${row.class} 라벨(짝 없음)은 ${metres(nearest.distance)} 떨어져 있습니다`,
+            );
+      return tr(
+        lang,
+        `no free label of its class within ${threshold} m of its centre — ${tail}`,
+        `중심에서 ${threshold} m 안에 짝지을 같은 클래스의 라벨이 없습니다. ${tail}`,
+      );
     }
     case 'not-scored':
       switch (row.why) {
         case 'range':
-          return `${metres(row.distance)} from the car — ${row.class} is scored up to ${rules.classRange[row.class]} m`;
+          return tr(
+            lang,
+            `${metres(row.distance)} from the car — ${row.class} is scored up to ${rules.classRange[row.class]} m`,
+            `우리 차에서 ${metres(row.distance)} 떨어져 있습니다. ${row.class} 클래스는 ${rules.classRange[row.class]} m까지만 채점합니다`,
+          );
         case 'points':
-          return 'no LiDAR or radar point in the box — the benchmark leaves such labels out';
+          return tr(
+            lang,
+            'no LiDAR or radar point in the box — the benchmark leaves such labels out',
+            '박스 안에 LiDAR 점도 레이더 점도 없어, 벤치마크 규칙에 따라 뺐습니다',
+          );
         case 'region':
-          return 'its centre is inside a bicycle rack — left out by the benchmark (a rack is one label for all its bikes)';
+          return tr(
+            lang,
+            'its centre is inside a bicycle rack — left out by the benchmark (a rack is one label for all its bikes)',
+            '자전거 거치대 안에 있어, 벤치마크 규칙에 따라 뺐습니다(거치대 전체가 라벨 하나입니다)',
+          );
         default:
-          return 'a kind of object the detection task does not score';
+          return tr(lang, 'a kind of object the detection task does not score', '탐지 벤치마크가 채점하지 않는 종류의 물체입니다');
       }
   }
 }

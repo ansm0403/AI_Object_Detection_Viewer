@@ -5,6 +5,7 @@ import type { Frame } from '@/lib/types';
 import { getClassColor } from '@/lib/ui/class-colors';
 import { frameHasConfidence } from '@/lib/selectors';
 import { SECTION_TITLE_CLASS } from '@/components/workspace';
+import { useTr } from '@/components/language';
 
 type Props = {
   frame: Frame;
@@ -27,6 +28,7 @@ type Props = {
  * scrolling; the long tokens (frame, id) follow below.
  */
 export function SelectedObjectInfo({ frame, selectedId, editNote }: Props) {
+  const t = useTr();
   // 2D and 3D are looked up INDEPENDENTLY by the shared id (Immutable Rule #1),
   // not 3D-gated-on-2D. On nuScenes a measured 3D box may have no 2D projection
   // (behind camera / off-screen, Edge_F#2 Case 1); selecting such a box in the
@@ -51,7 +53,9 @@ export function SelectedObjectInfo({ frame, selectedId, editNote }: Props) {
     return (
       <section className="px-3 py-2">
         <h3 className={`${SECTION_TITLE_CLASS} mb-1`}>Selected</h3>
-        <p className="text-xs text-zinc-500">Select a detection to see details.</p>
+        <p className="text-xs text-zinc-500">
+          {t('Select a detection to see details.', '박스를 고르면 자세한 값이 나옵니다.')}
+        </p>
       </section>
     );
   }
@@ -87,14 +91,30 @@ export function SelectedObjectInfo({ frame, selectedId, editNote }: Props) {
       {hasConfidence && <Row label="Confidence">{primary.confidence.toFixed(3)}</Row>}
       <Row
         label="Centre"
-        title={measured ? 'Centre of the 3D box in the 3D view’s axes: x right, y up, z backwards — metres from the car' : undefined}
+        title={
+          measured
+            ? t(
+                'Centre of the 3D box in the 3D view’s axes: x right, y up, z backwards — metres from the car',
+                '3D 박스의 중심 위치(m)입니다. 우리 차를 기준으로 x는 오른쪽, y는 위, z는 뒤쪽입니다.',
+              )
+            : undefined
+        }
       >
         {d3 ? d3.bbox3D.center.map(fmt).join(', ') : <Missing />}
       </Row>
-      <Row label="Size" title={measured ? 'Size of the 3D box: length, width, height — metres' : undefined}>
+      <Row
+        label="Size"
+        title={measured ? t('Size of the 3D box: length, width, height — metres', '3D 박스의 크기입니다: 길이, 폭, 높이(m)') : undefined}
+      >
         {d3 ? d3.bbox3D.size.map(fmt).join(', ') : <Missing />}
       </Row>
-      <Row label="2D box" title="The box in the photo on screen: left, top · width × height, in the photo’s pixels">
+      <Row
+        label="2D box"
+        title={t(
+          'The box in the photo on screen: left, top · width × height, in the photo’s pixels',
+          '지금 사진에서의 박스 위치와 크기입니다(픽셀). 순서: 왼쪽, 위 · 폭 × 높이',
+        )}
+      >
         {d2 ? (
           `${Math.round(d2.bbox.x)}, ${Math.round(d2.bbox.y)} · ${Math.round(d2.bbox.width)}×${Math.round(d2.bbox.height)}`
         ) : (

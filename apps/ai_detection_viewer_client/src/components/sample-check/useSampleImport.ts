@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ImportDialogModel, ImportMode, ReviewMap, ReviewScope } from '@/lib/review';
 import { readJsonExport } from '@/lib/review';
@@ -44,6 +45,8 @@ export function useSampleImport({ scope, order, ready, records }: Options): {
   dialog: ImportDialogState | null;
   openFile: (file: File) => void;
 } {
+  const lang = useLang();
+  const t = useTr();
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const request = useRef(0);
 
@@ -53,20 +56,25 @@ export function useSampleImport({ scope, order, ready, records }: Options): {
     file.text().then(
       (text) => {
         if (id !== request.current) return;
-        const json = readJsonExport(text);
+        const json = readJsonExport(text, lang);
         if (!json.ok) return fail(json.message);
         if (/\/review@/.test(json.format)) {
-          return fail('This is a label-review export (verdicts on labels). Import it in Review → Export.');
+          return fail(
+            t(
+              'This is a label-review export (verdicts on labels). Import it in Review → Export.',
+              '라벨 검수에서 내보낸 파일입니다(라벨에 대한 판정). Review → Export에서 불러오세요.',
+            ),
+          );
         }
-        const parsed = parseSampleExport(json.data);
+        const parsed = parseSampleExport(json.data, lang);
         if (!parsed.ok) return fail(parsed.message);
         setChosen({ fileName: file.name, file: parsed.file, error: null, applied: null });
       },
       () => {
-        if (id === request.current) fail('The file could not be read.');
+        if (id === request.current) fail(t('The file could not be read.', '파일을 읽지 못했습니다.'));
       },
     );
-  }, []);
+  }, [lang, t]);
 
   const close = useCallback(() => {
     request.current += 1;
@@ -74,10 +82,16 @@ export function useSampleImport({ scope, order, ready, records }: Options): {
   }, []);
 
   const file = chosen?.file ?? null;
-  const block = file && !ready ? 'The sample is not drawn yet (scenes are still loading). Try again in a moment.' : null;
+  const block =
+    file && !ready
+      ? t(
+          'The sample is not drawn yet (scenes are still loading). Try again in a moment.',
+          '표본을 아직 뽑지 못했습니다(장면을 불러오는 중). 잠시 뒤에 다시 해 보세요.',
+        )
+      : null;
   const live = useMemo(
-    () => (file && ready ? describeSampleImport(file, planSampleImport(file, records, order)) : null),
-    [file, ready, records, order],
+    () => (file && ready ? describeSampleImport(file, planSampleImport(file, records, order), lang) : null),
+    [file, ready, records, order, lang],
   );
 
   const apply = useCallback(
@@ -90,11 +104,11 @@ export function useSampleImport({ scope, order, ready, records }: Options): {
       const after = Object.keys(useReviewStore.getState().reviews[scope]).length;
       setChosen((now) =>
         now && now.file === file
-          ? { ...now, applied: { message: describeSampleImportDone(mode, outcome, after), model: live } }
+          ? { ...now, applied: { message: describeSampleImportDone(mode, outcome, after, lang), model: live } }
           : now,
       );
     },
-    [file, ready, live, scope, order],
+    [file, ready, live, scope, order, lang],
   );
 
   const dialog = useMemo<ImportDialogState | null>(() => {

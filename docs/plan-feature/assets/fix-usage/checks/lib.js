@@ -41,7 +41,7 @@ const finish = (name) => {
   return fail;
 };
 
-const launch = () => chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const launch = () => chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 /** A page in a new context (empty storage), with the helpers bound to it. */
 async function open(browser, { width = 1536, height = 700, init, context: given, waitCanvas = true } = {}) {

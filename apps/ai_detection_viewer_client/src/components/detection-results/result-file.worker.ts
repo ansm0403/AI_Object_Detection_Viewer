@@ -31,12 +31,13 @@ scope.onmessage = (event) => {
   void read(event.data);
 };
 
-async function read({ file, frames }: ReadRequest): Promise<void> {
+async function read({ file, frames, lang }: ReadRequest): Promise<void> {
   const started = performance.now();
   let lastPosted = 0;
   try {
     const outcome = await readResultStream(file.stream(), new Map(frames), {
       bytesTotal: file.size,
+      lang,
       onProgress: ({ bytesRead }) => {
         const now = performance.now();
         if (now - lastPosted < PROGRESS_EVERY_MS) return;

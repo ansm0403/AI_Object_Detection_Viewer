@@ -30,6 +30,7 @@ import { ObjectList } from '@/components/object-list';
 import { Filters } from '@/components/filters';
 import { Header, type DatasetId } from '@/components/header';
 import { useDataset, useFramePoints, useScenes } from '@/components/dataset';
+import { LanguageButton, useLang, useLanguageSetup, useTr } from '@/components/language';
 import { ScenePicker, type SceneStat } from '@/components/scenes';
 import { ExploreBar, ExploreResults, SearchPanel } from '@/components/explore';
 import { Timeline, type TimelineBadge } from '@/components/timeline';
@@ -247,6 +248,10 @@ const intersectIds = (a: Set<string>, b: Set<string>): Set<string> =>
   new Set([...a].filter((id) => b.has(id)));
 
 export default function Index() {
+  // (F12) The language of the sentences on screen. Names and terms stay English.
+  useLanguageSetup();
+  const t = useTr();
+  const lang = useLang();
   // The active dataset. COCO and nuScenes coexist in the code (F2-A): a switcher
   // in the Header flips this, which re-runs the loader below. Default = nuScenes
   // so the app opens on the measured-3D headline feature.
@@ -358,9 +363,11 @@ export default function Index() {
     return {
       status: 'failed',
       set: null,
-      error: scenePredictionsError ?? 'This scene has no predictions file.',
+      error:
+        scenePredictionsError ??
+        t('This scene has no predictions file.', '이 장면에는 모델 예측 파일이 없습니다.'),
     };
-  }, [datasetId, sceneOnScreen, scenePredictions, scenePredictionsError]);
+  }, [datasetId, sceneOnScreen, scenePredictions, scenePredictionsError, t]);
   // (F5) Which outcomes the result list and the camera image show (empty = all
   // four, the same convention as `visibleClasses`). A VIEW filter of evaluate
   // mode; it never changes a number.
@@ -632,9 +639,10 @@ export default function Index() {
             summary: detection.candidate.summary,
             splitOf: splitOfScene,
             inUse: detection.loaded?.fileName ?? null,
+            lang,
           })
         : null,
-    [detection.candidate, detection.loaded, splitOfScene],
+    [detection.candidate, detection.loaded, splitOfScene, lang],
   );
   const rejectedFile = useMemo(
     () =>
@@ -643,10 +651,10 @@ export default function Index() {
             fileName: detection.upload.fileName,
             fileSize: formatFileSize(detection.upload.fileSize),
             message: detection.upload.message,
-            accepts: describeAccepted(scenes.catalog?.scenes.length ?? 0),
+            accepts: describeAccepted(scenes.catalog?.scenes.length ?? 0, lang),
           }
         : null,
-    [detection.upload, scenes.catalog],
+    [detection.upload, scenes.catalog, lang],
   );
   const scoring = useDetectionScoring({
     loaded: loadedResults,
@@ -816,18 +824,25 @@ export default function Index() {
     for (const frame of frames) {
       const counts = scoring.byFrame.get(frame.id);
       if (!counts) {
-        badges.set(frame.id, { text: 'not in file', tone: 'muted', title: 'The result file has no entry for this frame' });
+        badges.set(frame.id, {
+          text: 'not in file',
+          tone: 'muted',
+          title: t('The result file has no entry for this frame', '결과 파일에 이 프레임이 없습니다'),
+        });
         continue;
       }
       badges.set(frame.id, {
         text: `${counts.missed} missed`,
         value: counts.missed,
         tone: counts.missed > 0 ? 'alert' : 'good',
-        title: `${counts.missed} missed · ${counts.found} found · ${counts.falseAlarm} ${outcomeCountLabel('false-alarm', counts.falseAlarm)} · 3D boxes`,
+        title: t(
+          `${counts.missed} missed · ${counts.found} found · ${counts.falseAlarm} ${outcomeCountLabel('false-alarm', counts.falseAlarm)} · 3D boxes`,
+          `놓침 ${counts.missed}개 · 찾음 ${counts.found}개 · 헛짚음 ${counts.falseAlarm}개 (3D 박스 기준)`,
+        ),
       });
     }
     return badges;
-  }, [scoring, frames]);
+  }, [scoring, frames, t]);
   // What J / K walk while 3D results are on screen: the list's rows.
   const resultQueue3D = useMemo(() => scoring?.shownRows.map((row) => row.id) ?? [], [scoring]);
 
@@ -899,7 +914,7 @@ export default function Index() {
         badges.set(frame.id, {
           text: 'no preds',
           tone: 'muted',
-          title: 'No predictions for this frame — not evaluated',
+          title: t('No predictions for this frame — not evaluated', '이 프레임은 모델 예측이 없어 채점하지 않았습니다'),
         });
         continue;
       }
@@ -910,11 +925,14 @@ export default function Index() {
         text: `${missed} missed`,
         value: missed,
         tone: missed > 0 ? 'alert' : 'good',
-        title: `${missed} missed · ${found} found · ${falseAlarm} ${outcomeCountLabel('false-alarm', falseAlarm)}${photos > 1 ? ` · in ${photos} photos` : ''}`,
+        title: t(
+          `${missed} missed · ${found} found · ${falseAlarm} ${outcomeCountLabel('false-alarm', falseAlarm)}${photos > 1 ? ` · in ${photos} photos` : ''}`,
+          `놓침 ${missed}개 · 찾음 ${found}개 · 헛짚음 ${falseAlarm}개${photos > 1 ? ` (사진 ${photos}장 합계)` : ''}`,
+        ),
       });
     }
     return badges;
-  }, [evaluation, frames]);
+  }, [evaluation, frames, t]);
   // (F6) The current frame's evaluation: every photo of it, and the outcome
   // per object across the cameras (what the 3D boxes are coloured by).
   //
@@ -1229,9 +1247,15 @@ export default function Index() {
   const editRecordCount = useEditCountIn(exportScenes, storedEdits.edits);
   const catalogSceneCount = scenes.catalog?.scenes.length ?? 0;
   const exportNote = plantedErrors
-    ? 'The file covers the practice set of the scene on screen only.'
+    ? t(
+        'The file covers the practice set of the scene on screen only.',
+        '파일에는 지금 보이는 장면의 연습 기록만 들어갑니다.',
+      )
     : sceneLibrary.size < catalogSceneCount
-      ? `The file covers the ${sceneLibrary.size} of ${catalogSceneCount} scenes that are loaded; records of the others are left out.`
+      ? t(
+          `The file covers the ${sceneLibrary.size} of ${catalogSceneCount} scenes that are loaded; records of the others are left out.`,
+          `지금까지 불러온 장면 ${sceneLibrary.size}개(전체 ${catalogSceneCount}개)의 기록만 파일에 들어갑니다.`,
+        )
       : undefined;
   const handleResetReviews = useCallback(
     () => resetReviewScope(reviewScope),
@@ -1242,12 +1266,15 @@ export default function Index() {
   // many scenes, and what is kept.
   const resetText = useMemo(
     () =>
-      resetWording({
-        practice: plantedErrors !== null,
-        count: reviewRecordCount,
-        sceneCount: catalogSceneCount,
-      }),
-    [plantedErrors, reviewRecordCount, catalogSceneCount],
+      resetWording(
+        {
+          practice: plantedErrors !== null,
+          count: reviewRecordCount,
+          sceneCount: catalogSceneCount,
+        },
+        lang,
+      ),
+    [plantedErrors, reviewRecordCount, catalogSceneCount, lang],
   );
   // Reading an exported file back into the record set ON SCREEN (real or
   // practice — a file of the other kind is refused). It is checked against the
@@ -1339,29 +1366,43 @@ export default function Index() {
         return coverage.framesUsed > 0 && counts
           ? {
               text: formatPercent(counts.recall),
-              title: `${counts.found.toLocaleString('en-US')} of ${counts.labels.toLocaleString('en-US')} scored labels found in the ${coverage.framesUsed} of this scene's ${coverage.frames} frames the uploaded file covers`,
+              title: t(
+                `${counts.found.toLocaleString('en-US')} of ${counts.labels.toLocaleString('en-US')} scored labels found in the ${coverage.framesUsed} of this scene's ${coverage.frames} frames the uploaded file covers`,
+                `채점 대상 라벨 ${counts.labels.toLocaleString('en-US')}개 중 ${counts.found.toLocaleString('en-US')}개를 찾았습니다. 이 장면의 프레임 ${coverage.frames}개 중 파일에 있는 ${coverage.framesUsed}개만 채점했습니다.`,
+              ),
             }
-          : { text: 'not in file', title: 'The uploaded file has no entry for any frame of this scene' };
+          : {
+              text: 'not in file',
+              title: t('The uploaded file has no entry for any frame of this scene', '올린 파일에 이 장면의 프레임이 없습니다'),
+            };
       }
       const loaded = sceneLibrary.get(name);
       if (!loaded) return null;
       if (evaluating) {
-        if (!loaded.predictions) return { text: 'no preds', title: 'No predictions for this scene' };
+        if (!loaded.predictions) {
+          return { text: 'no preds', title: t('No predictions for this scene', '이 장면에는 모델 예측이 없습니다') };
+        }
         const score = scenesEvaluation?.scenes.find((entry) => entry.scene === name);
         if (!score) return null;
         return {
           text: formatPercent(recallOf(score.counts)),
-          title: `${score.counts.found} of ${score.counts.found + score.counts.missed} labels found in this scene's photos`,
+          title: t(
+            `${score.counts.found} of ${score.counts.found + score.counts.missed} labels found in this scene's photos`,
+            `이 장면의 라벨 ${score.counts.found + score.counts.missed}개 중 ${score.counts.found}개를 찾았습니다(모든 사진 합계)`,
+          ),
         };
       }
       const { overall } = summarizeProgress(loaded.frames, reviewsByScope.nuscenes);
       return {
         text: `${overall.reviewed} / ${overall.total.toLocaleString('en-US')}`,
-        title: `${overall.reviewed} of ${overall.total} boxes reviewed in this scene`,
+        title: t(
+          `${overall.reviewed} of ${overall.total} boxes reviewed in this scene`,
+          `이 장면의 박스 ${overall.total}개 가운데 ${overall.reviewed}개를 검수했습니다`,
+        ),
         tone: overall.total > 0 && overall.reviewed >= overall.total ? 'good' : 'default',
       };
     },
-    [sceneLibrary, evaluating, scenesEvaluation, reviewsByScope, loadedResults, scoring],
+    [sceneLibrary, evaluating, scenesEvaluation, reviewsByScope, loadedResults, scoring, t],
   );
 
   // ---- (F7) Explore: search every loaded scene ----------------------------
@@ -1911,7 +1952,10 @@ export default function Index() {
   const { active: resultsActive, setActive: setResultsActive, remove: removeResults } = detection;
   const evaluateBlocked =
     practice || plantedErrors !== null
-      ? 'Not available in practice mode: its labels are deliberately modified, so they cannot be used to score a model. Turn Practice off first.'
+      ? t(
+          'Not available in practice mode: its labels are deliberately modified, so they cannot be used to score a model. Turn Practice off first.',
+          '연습 모드에서는 쓸 수 없습니다. 연습용 라벨은 일부러 틀리게 바꾼 것이라 채점 기준이 될 수 없습니다. 먼저 Practice를 끄세요.',
+        )
       : undefined;
   const handleSelectMode = useCallback(
     (next: WorkMode) => {
@@ -2028,12 +2072,15 @@ export default function Index() {
   const modelMenu = evaluating ? (
     <ModelMenu
       shippedName={predictions.set?.model.name}
-      shippedDetail={`camera detector · boxes on the ${cameraSlots === 1 ? 'photo' : `${cameraSlots} photos`}${knownFrames ? ` · ${knownFrames.size} frames` : ''}`}
+      shippedDetail={t(
+        `camera detector · boxes on the ${cameraSlots === 1 ? 'photo' : `${cameraSlots} photos`}${knownFrames ? ` · ${knownFrames.size} frames` : ''}`,
+        `카메라 탐지 모델 · 사진 ${cameraSlots}장의 박스${knownFrames ? ` · 프레임 ${knownFrames.size}개` : ''}`,
+      )}
       uploaded={
         detection.loaded
           ? {
               fileName: detection.loaded.fileName,
-              coverage: describeCoverage(detection.loaded.summary),
+              coverage: describeCoverage(detection.loaded.summary, lang),
               synthetic: detection.loaded.summary.synthetic,
             }
           : null
@@ -2087,7 +2134,10 @@ export default function Index() {
             evaluateBlocked={evaluateBlocked}
             exploreBlocked={
               evaluateBlocked
-                ? 'Not available in practice mode: the search runs on the dataset’s real boxes. Turn Practice off first.'
+                ? t(
+                    'Not available in practice mode: the search runs on the dataset’s real boxes. Turn Practice off first.',
+                    '연습 모드에서는 쓸 수 없습니다. 검색은 원래 라벨로만 합니다. 먼저 Practice를 끄세요.',
+                  )
                 : undefined
             }
           />
@@ -2096,11 +2146,23 @@ export default function Index() {
     >
       {exploring && search ? (
         <span className="text-xs text-zinc-400 tabular-nums lg:whitespace-nowrap">
-          <span className="font-semibold text-zinc-100">{search.hits.length}</span> of {search.frames}{' '}
-          frames match · {search.scenesWithMatches} of {search.byScene.length} scenes
+          {t(
+            <>
+              <span className="font-semibold text-zinc-100">{search.hits.length}</span> of {search.frames}{' '}
+              frames match · {search.scenesWithMatches} of {search.byScene.length} scenes
+            </>,
+            <>
+              조건에 맞는 프레임{' '}
+              <span className="font-semibold text-zinc-100">{search.hits.length}</span>개(전체 {search.frames}개) · 장면{' '}
+              {search.scenesWithMatches}개(전체 {search.byScene.length}개)
+            </>,
+          )}
           {scenes.catalog && search.byScene.length < scenes.catalog.scenes.length && (
             <span className="ml-1.5 text-sky-300">
-              ({search.byScene.length} / {scenes.catalog.scenes.length} scenes loaded)
+              {t(
+                `(${search.byScene.length} / ${scenes.catalog.scenes.length} scenes loaded)`,
+                `(장면 ${scenes.catalog.scenes.length}개 중 ${search.byScene.length}개를 불러옴)`,
+              )}
             </span>
           )}
         </span>
@@ -2111,7 +2173,10 @@ export default function Index() {
             type="button"
             onClick={reportOn ? handleCloseReport : handleOpenReport}
             aria-pressed={reportOn}
-            title="All scenes on one screen: conditions, totals, recall by drive, day and night at the same distance, the unchecked false alarms"
+            title={t(
+              'All scenes on one screen: conditions, totals, recall by drive, day and night at the same distance, the unchecked false alarms',
+              '모든 장면의 채점 결과를 한 화면에서 봅니다. 주행별 Recall, 낮과 밤 비교, 아직 확인하지 않은 헛짚음이 있습니다.',
+            )}
             className={[
               'text-xs px-2 py-0.5 rounded border transition-colors whitespace-nowrap',
               reportOn
@@ -2131,8 +2196,11 @@ export default function Index() {
             data-part="headline-3d"
             title={
               scoring?.scene
-                ? `${shownSceneName ?? 'This scene'}: the ${scoring.scene.counts.frames} frames the file covers, its 3D boxes against this app's labels by the nuScenes detection rules · score ≥ ${confidenceThreshold.toFixed(2)} · centre < ${matchThreshold} m · one scene — see "Scenes in this file" in the panel`
-                : 'The uploaded file has no entry for any frame of this scene'
+                ? t(
+                    `${shownSceneName ?? 'This scene'}: the ${scoring.scene.counts.frames} frames the file covers, its 3D boxes against this app's labels by the nuScenes detection rules · score ≥ ${confidenceThreshold.toFixed(2)} · centre < ${matchThreshold} m · one scene — see "Scenes in this file" in the panel`,
+                    `${shownSceneName ?? '이 장면'}의 점수입니다. 올린 파일의 3D 박스를 이 앱의 라벨과 비교해 nuScenes 규칙으로 채점했습니다. 기준: 프레임 ${scoring.scene.counts.frames}개, 점수 ${confidenceThreshold.toFixed(2)} 이상, 중심 거리 ${matchThreshold} m 미만. 장면 하나의 값이니 다른 장면은 패널의 "Scenes in this file"에서 보세요.`,
+                  )
+                : t('The uploaded file has no entry for any frame of this scene', '올린 파일에 이 장면의 프레임이 없습니다')
             }
           >
             {modelMenu}
@@ -2148,7 +2216,7 @@ export default function Index() {
                 </span>
               </>
             ) : (
-              <span className="whitespace-nowrap text-zinc-500">{scoring ? 'not in the file' : 'scoring…'}</span>
+              <span className="whitespace-nowrap text-zinc-500">{scoring ? t('not in the file', '파일에 없음') : t('scoring…', '채점하는 중…')}</span>
             )}
           </div>
         ) : (
@@ -2160,7 +2228,10 @@ export default function Index() {
           scope="This scene"
           basis={
             evaluation
-              ? `${shownSceneName ?? 'This scene'}: all ${evaluation.evaluatedPhotos} evaluated photos (${evaluation.evaluatedFrames} frames × ${evaluation.byCamera.length} camera${evaluation.byCamera.length === 1 ? '' : 's'}), each scored on its own · score ≥ ${evaluationRules.minScore.toFixed(2)} · IoU ≥ ${evaluationRules.iouThreshold} · one scene of one drive — see "All scenes" in the panel`
+              ? t(
+                  `${shownSceneName ?? 'This scene'}: all ${evaluation.evaluatedPhotos} evaluated photos (${evaluation.evaluatedFrames} frames × ${evaluation.byCamera.length} camera${evaluation.byCamera.length === 1 ? '' : 's'}), each scored on its own · score ≥ ${evaluationRules.minScore.toFixed(2)} · IoU ≥ ${evaluationRules.iouThreshold} · one scene of one drive — see "All scenes" in the panel`,
+                  `${shownSceneName ?? '이 장면'}의 점수입니다. 사진 ${evaluation.evaluatedPhotos}장(프레임 ${evaluation.evaluatedFrames}개 × 카메라 ${evaluation.byCamera.length}대)을 한 장씩 채점해 더했습니다. 기준: 점수 ${evaluationRules.minScore.toFixed(2)} 이상, IoU ${evaluationRules.iouThreshold} 이상. 주행 한 번에서 나온 장면 하나의 값이니, 전체는 패널의 "All scenes"에서 보세요.`,
+                )
               : undefined
           }
         />
@@ -2185,12 +2256,15 @@ export default function Index() {
             // counts those — not the scene on screen (Edge_F#7 Case 2).
             reviewedCount={reviewRecordCount}
             editedCount={editRecordCount}
-            scope="in all scenes"
-            reach={exportReach({
-              practice: plantedErrors !== null,
-              scenesCovered: exportScenes.length,
-              scenesTotal: catalogSceneCount,
-            })}
+            scope={t('in all scenes', '모든 장면에서')}
+            reach={exportReach(
+              {
+                practice: plantedErrors !== null,
+                scenesCovered: exportScenes.length,
+                scenesTotal: catalogSceneCount,
+              },
+              lang,
+            )}
             exportNote={exportNote}
             onExport={handleExport}
             onImportFile={reviewImport.openFile}
@@ -2209,6 +2283,7 @@ export default function Index() {
   // way to another scene (Edge_F#7 Case 1).
   const scenePicker =
     datasetId === 'nuscenes' && scenes.catalog && scenes.catalog.scenes.length > 0 ? (
+      <div className="flex items-center gap-2">
       <ScenePicker
         scenes={scenes.catalog.scenes}
         current={shownSceneName}
@@ -2227,12 +2302,16 @@ export default function Index() {
             ? (name) => {
                 const split = splitOfScene(name);
                 return split
-                  ? { text: SPLIT_TEXT[split].tag, title: SPLIT_TEXT[split].title, tone: split === 'train' ? 'alert' : 'default' }
+                  ? { text: SPLIT_TEXT[split].tag, title: t(SPLIT_TEXT[split].title, SPLIT_TEXT[split].titleKo), tone: split === 'train' ? 'alert' : 'default' }
                   : null;
               }
             : undefined
         }
       />
+      {/* While a scene loads the picker's text is 34px longer ("→ scene-1077…"): with
+          the button next to it the timeline's controls grew and the frames jumped. */}
+      {!(scenes.pending && !scenes.pending.error) && <LanguageButton />}
+      </div>
     ) : undefined;
 
   if (error || !frames || frames.length === 0 || !currentFrame || !viewFrame) {
@@ -2244,10 +2323,12 @@ export default function Index() {
     if (error) {
       mainContent = (
         <PaneMessage>
-          <p className="text-rose-400 text-sm">Failed to load sample data</p>
+          <p className="text-rose-400 text-sm">{t('Failed to load sample data', '데이터를 불러오지 못했습니다')}</p>
           <p className="text-zinc-600 text-xs font-mono">{error}</p>
           {scenePicker && (
-            <p className="text-zinc-500 text-xs">Another scene can be opened from the scene picker below.</p>
+            <p className="text-zinc-500 text-xs">
+              {t('Another scene can be opened from the scene picker below.', '아래의 장면 목록에서 다른 장면을 열 수 있습니다.')}
+            </p>
           )}
           <button
             type="button"
@@ -2261,7 +2342,7 @@ export default function Index() {
     } else if (frames && frames.length === 0) {
       mainContent = (
         <PaneMessage>
-          <p className="text-zinc-400 text-sm">No frames.</p>
+          <p className="text-zinc-400 text-sm">{t('No frames.', '프레임이 없습니다.')}</p>
         </PaneMessage>
       );
     }
@@ -2381,7 +2462,10 @@ export default function Index() {
         ? {
             text: String(searched),
             tone: searched > 0 ? 'alert' : 'muted',
-            title: `${searched} of the results this search counts are in this photo`,
+            title: t(
+              `${searched} of the results this search counts are in this photo`,
+              `검색 조건에 해당하는 결과가 이 사진에 ${searched}개 있습니다`,
+            ),
           }
         : undefined
       : !evaluating || !frameEvaluation
@@ -2390,9 +2474,12 @@ export default function Index() {
           ? {
               text: String(photo.counts.missed),
               tone: photo.counts.missed > 0 ? 'alert' : 'muted',
-              title: `${photo.counts.missed} missed · ${photo.counts.found} found · ${photo.counts.falseAlarm} ${outcomeCountLabel('false-alarm', photo.counts.falseAlarm)} in this photo`,
+              title: t(
+                `${photo.counts.missed} missed · ${photo.counts.found} found · ${photo.counts.falseAlarm} ${outcomeCountLabel('false-alarm', photo.counts.falseAlarm)} in this photo`,
+                `이 사진: 놓침 ${photo.counts.missed}개 · 찾음 ${photo.counts.found}개 · 헛짚음 ${photo.counts.falseAlarm}개`,
+              ),
             }
-          : { text: '–', tone: 'muted', title: 'No predictions for this photo — not evaluated' };
+          : { text: '–', tone: 'muted', title: t('No predictions for this photo — not evaluated', '이 사진은 모델 예측이 없어 채점하지 않았습니다') };
     return {
       name: view.name,
       imageUrl: view.imageUrl,
@@ -2426,17 +2513,27 @@ export default function Index() {
     if (inPhoto) return { ...base, reason: 'class-not-evaluated' };
     if (selectedEvidence.seenBy.length === 0) return { ...base, reason: 'no-camera' };
     // In another camera's photo: say how it did there, or at least where it is.
-    const elsewhere = describeOtherViews(frameEvaluation?.objects.get(selectedBox.id), activeCamera);
+    const elsewhere = describeOtherViews(frameEvaluation?.objects.get(selectedBox.id), activeCamera, lang);
     return {
       ...base,
       reason: 'outside-camera',
-      where: elsewhere ?? `seen by ${selectedEvidence.seenBy.map(cameraShortName).join(', ')}`,
+      where:
+        elsewhere ??
+        t(
+          `seen by ${selectedEvidence.seenBy.map(cameraShortName).join(', ')}`,
+          `${selectedEvidence.seenBy.map(cameraShortName).join(', ')} 사진에 보입니다`,
+        ),
     };
   })();
   // The selected box is not in the photo on screen: say which camera has it.
   const otherCameras = (selectedEvidence?.seenBy ?? []).filter((name) => name !== activeCamera);
   const outsideNote =
-    otherCameras.length > 0 ? `seen by ${otherCameras.map(cameraShortName).join(', ')}` : undefined;
+    otherCameras.length > 0
+      ? t(
+          `seen by ${otherCameras.map(cameraShortName).join(', ')}`,
+          `${otherCameras.map(cameraShortName).join(', ')} 사진에 보입니다`,
+        )
+      : undefined;
   // (usage finding #8) The same cameras as buttons: one click shows the photo
   // the box IS in.
   // Plain values, not a hook: this is below the early return for "nothing to
@@ -2522,7 +2619,10 @@ export default function Index() {
                 countNoun: 'results',
                 thresholdLabel: 'Min score',
                 thresholdTitle:
-                  'Model boxes scoring below this are treated as if the model had not reported them: not drawn, not counted as found or as false alarms. Higher → fewer false alarms, more misses. AP and mAP do not move: they use every score in the file.',
+                  t(
+                    'Model boxes scoring below this are treated as if the model had not reported them: not drawn, not counted as found or as false alarms. Higher → fewer false alarms, more misses. AP and mAP do not move: they use every score in the file.',
+                    '점수가 이 값보다 낮은 모델 박스는 없는 것으로 봅니다(그리지도, 세지도 않습니다). 값을 높이면 헛짚음은 줄고 놓침은 늘어납니다. AP와 mAP는 모든 점수를 쓰므로 바뀌지 않습니다.',
+                  ),
                 defaultThreshold: DEFAULT_MIN_SCORE_3D,
                 // The file holds no box below its lowest score. (step C) A file
                 // whose scores leave 0 … 1 widens the slider to its own range.
@@ -2534,7 +2634,10 @@ export default function Index() {
                 countNoun: 'results',
                 thresholdLabel: 'Min score',
                 thresholdTitle:
-                  'Model boxes scoring below this are treated as if the model had not reported them. Higher → fewer false alarms, more misses.',
+                  t(
+                    'Model boxes scoring below this are treated as if the model had not reported them. Higher → fewer false alarms, more misses.',
+                    '점수가 이 값보다 낮은 모델 박스는 없는 것으로 봅니다. 값을 높이면 헛짚음은 줄고 놓침은 늘어납니다.',
+                  ),
                 defaultThreshold: DEFAULT_MIN_SCORE,
                 // (usage finding #33) The file holds no prediction below this
                 // score, so the slider does not go below it either.
@@ -2578,7 +2681,10 @@ export default function Index() {
               <button
                 type="button"
                 onClick={handleEnterSampleCheck}
-                title="Judge a random sample of the false alarms that have no label nearby: is the model wrong, or is the label missing?"
+                title={t(
+                  'Judge a random sample of the false alarms that have no label nearby: is the model wrong, or is the label missing?',
+                  '근처에 라벨이 없는 헛짚음을 무작위로 뽑아 직접 확인합니다. 모델이 틀렸는지, 라벨이 빠졌는지 판정합니다.',
+                )}
                 aria-label="Sample check"
                 className="text-xs px-2 py-0.5 rounded border border-amber-400/30 text-amber-200 hover:border-amber-300/60 hover:text-amber-100 transition-colors whitespace-nowrap"
               >
@@ -2606,7 +2712,7 @@ export default function Index() {
             selectedId={sampleCheck.current?.item.predictionId ?? null}
             onOpen={sampleCheck.open}
             unavailable={sampleCheck.message}
-            stepHint={`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`}
+            stepHint={t(`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`, `${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} 키로 넘김`)}
           />
         ) : exploring && search ? (
           // (F7) Explore mode lists the FRAMES that match the search.
@@ -2622,7 +2728,7 @@ export default function Index() {
             scenesSearched={search.byScene.length}
             scenesPending={(scenes.catalog?.scenes.length ?? 0) - search.byScene.length}
             // "J / K", next first — the same order as the other two lists.
-            stepHint={`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`}
+            stepHint={t(`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`, `${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} 키로 넘김`)}
           />
         ) : showing3D ? (
           // (F10) 3D results on screen: the frame's RESULTS — its labels against
@@ -2634,7 +2740,7 @@ export default function Index() {
             onToggleKind={handleToggleKind}
             selectedId={selectedRow3D?.id ?? null}
             onSelect={setSelectedObject}
-            stepHint={`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`}
+            stepHint={t(`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`, `${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} 키로 넘김`)}
             pending={scoring === null}
           />
         ) : evaluating ? (
@@ -2653,17 +2759,17 @@ export default function Index() {
             }
             onSelect={setSelectedObject}
             notEvaluated={photoEvaluation?.notEvaluated ?? 0}
-            stepHint={`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`}
+            stepHint={t(`${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} to step`, `${SHORTCUT_KEYS.next} / ${SHORTCUT_KEYS.previous} 키로 넘김`)}
             unavailable={
               photoEvaluation
                 ? undefined
                 : predictions.status === 'loading'
                   ? 'Loading predictions…'
                   : !predictions.set
-                    ? 'Predictions unavailable.'
+                    ? t('Predictions unavailable.', '모델 예측을 쓸 수 없습니다.')
                     : frameEvaluation
-                      ? 'No predictions for this photo — not evaluated.'
-                      : 'No predictions for this frame — not evaluated.'
+                      ? t('No predictions for this photo — not evaluated.', '이 사진은 모델 예측이 없어 채점하지 않았습니다.')
+                      : t('No predictions for this frame — not evaluated.', '이 프레임은 모델 예측이 없어 채점하지 않았습니다.')
             }
           />
         ) : (
@@ -2751,18 +2857,18 @@ export default function Index() {
               <>
                 <span className="inline-flex items-center gap-1">
                   <span className="inline-block h-2 w-2 rounded-[1px] border border-zinc-100" />
-                  in colour: counts toward the search
+                  {t('in colour: counts toward the search', '색 있는 박스: 검색 조건에 해당')}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="inline-block h-2 w-2 rounded-[1px] border border-zinc-600" />
-                  grey: other boxes
+                  {t('grey: other boxes', '회색 박스: 해당 없음')}
                 </span>
               </>
             ) : evaluating && frameResults.boxColors ? (
               <BoxColorLegend anyCamera={cameraRow.length > 1} explain={!sampleCheckOn} />
             ) : undefined
           }
-          note={evaluating ? (describeUnappliedEdits(editsNotApplied) ?? undefined) : undefined}
+          note={evaluating ? (describeUnappliedEdits(editsNotApplied, lang) ?? undefined) : undefined}
           canResetView={!editing}
           path={selectedPath.path}
           pathLegend={
@@ -2820,7 +2926,7 @@ export default function Index() {
             record={
               selectedObjectId ? getReview(reviews, currentFrame.id, selectedObjectId) : undefined
             }
-            emptyMessage={EDIT_BLOCK_MESSAGES[reviewBlock ?? 'not-in-frame']}
+            emptyMessage={EDIT_BLOCK_MESSAGES[reviewBlock ?? 'not-in-frame'][lang]}
             locked={editor.locked}
             onSetField={editor.setField}
             onPreviewField={editor.previewField}
@@ -2913,7 +3019,10 @@ export default function Index() {
             onOpenReport={handleOpenReport}
             photoNote={
               scenes.catalog?.photo && scenes.catalog.photo.width < scenes.catalog.photo.sourceWidth
-                ? `the original ${scenes.catalog.photo.sourceWidth}×${scenes.catalog.photo.sourceHeight} photos (the photos shown here are ${scenes.catalog.photo.width}×${scenes.catalog.photo.height} copies)`
+                ? t(
+                    `the original ${scenes.catalog.photo.sourceWidth}×${scenes.catalog.photo.sourceHeight} photos (the photos shown here are ${scenes.catalog.photo.width}×${scenes.catalog.photo.height} copies)`,
+                    `원본 사진 ${scenes.catalog.photo.sourceWidth}×${scenes.catalog.photo.sourceHeight} (화면에는 ${scenes.catalog.photo.width}×${scenes.catalog.photo.height} 크기로 줄여서 보입니다)`,
+                  )
                 : undefined
             }
             pinned={
@@ -2930,6 +3039,7 @@ export default function Index() {
                     ? describeOtherViews(
                         frameEvaluation?.objects.get(frameResults.selectedResult.objectId),
                         activeCamera,
+                        lang,
                       )
                     : null
                 }
@@ -3036,7 +3146,7 @@ export default function Index() {
             pointsStatus={framePoints.status}
             projector={editor.projector}
             target={editor.target}
-            emptyMessage={EDIT_BLOCK_MESSAGES[reviewBlock ?? 'not-in-frame']}
+            emptyMessage={EDIT_BLOCK_MESSAGES[reviewBlock ?? 'not-in-frame'][lang]}
             growFrom={editor.growFrom}
             locked={editor.locked}
             practice={plantedErrors !== null}

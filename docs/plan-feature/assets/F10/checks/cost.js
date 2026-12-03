@@ -89,7 +89,7 @@ const framesPerSecond = (page, ms = 3000) => page.evaluate(async (ms) => {
 
 (async () => {
   const args = GL === 'gpu' ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-  const browser = await chromium.launch({ args });
+  const browser = await chromium.launch({ args: ['--lang=en-US', ...args] });
   say(`# F10 · cost of drawing the model's 3D boxes · ${GL} · ${new Date().toISOString()}`);
 
   // the frame of each val scene with the most boxes in the file

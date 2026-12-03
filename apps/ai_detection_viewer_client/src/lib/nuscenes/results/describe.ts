@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import { BOX_PROBLEMS, type BoxProblem } from './read-box';
 import type { ResultFileSummary, ResultInputs } from './read-file';
 
@@ -36,10 +37,14 @@ export function formatReadTime(ms: number): string {
  * How much of the app the file covers, in one line:
  * "162 of 404 frames · 4 of 10 scenes".
  */
-export function describeCoverage(summary: ResultFileSummary): string {
+export function describeCoverage(summary: ResultFileSummary, lang: Lang = 'en'): string {
   const frames = summary.scenes.reduce((sum, scene) => sum + scene.frames, 0);
   const covered = summary.scenes.filter((scene) => scene.framesUsed > 0).length;
-  return `${number(summary.framesUsed)} of ${number(frames)} frames · ${covered} of ${summary.scenes.length} scenes`;
+  return tr(
+    lang,
+    `${number(summary.framesUsed)} of ${number(frames)} frames · ${covered} of ${summary.scenes.length} scenes`,
+    `프레임 ${number(frames)}개 중 ${number(summary.framesUsed)}개 · 장면 ${summary.scenes.length}개 중 ${covered}개`,
+  );
 }
 
 const INPUT_NAMES: Record<keyof ResultInputs, string> = {
@@ -56,10 +61,10 @@ const INPUT_NAMES: Record<keyof ResultInputs, string> = {
  * say. It is the FILE's statement, never the app's: the caller prefixes it
  * with "the file says".
  */
-export function describeInputs(inputs: ResultInputs): string | null {
+export function describeInputs(inputs: ResultInputs, lang: Lang = 'en'): string | null {
   const used = (Object.keys(INPUT_NAMES) as (keyof ResultInputs)[]).filter((key) => inputs[key] === true);
   if (used.length === 0) return null;
-  if (used.length === 1) return `${INPUT_NAMES[used[0]]} only`;
+  if (used.length === 1) return tr(lang, `${INPUT_NAMES[used[0]]} only`, `${INPUT_NAMES[used[0]]}만`);
   return used.map((key) => INPUT_NAMES[key]).join(' + ');
 }
 
@@ -78,15 +83,30 @@ const PROBLEM_TEXT: Record<BoxProblem, string> = {
   score: 'no detection_score',
 };
 
+const PROBLEM_TEXT_KO: Record<BoxProblem, string> = {
+  'not-an-object': '박스가 아님',
+  position: '쓸 수 있는 translation 없음',
+  size: '쓸 수 있는 size 없음',
+  rotation: '쓸 수 있는 rotation 없음',
+  class: '모르는 detection_name',
+  score: 'detection_score 없음',
+};
+
 /**
  * Why boxes were left out, most frequent first: "3 unknown detection_name ·
  * 1 no usable size". `null` when none was.
  */
-export function describeLeftOut(summary: ResultFileSummary): string | null {
+export function describeLeftOut(summary: ResultFileSummary, lang: Lang = 'en'): string | null {
   if (summary.boxesLeftOut === 0) return null;
   return BOX_PROBLEMS.filter((problem) => summary.leftOutBy[problem] > 0)
     .sort((a, b) => summary.leftOutBy[b] - summary.leftOutBy[a])
-    .map((problem) => `${number(summary.leftOutBy[problem])} ${PROBLEM_TEXT[problem]}`)
+    .map((problem) =>
+      tr(
+        lang,
+        `${number(summary.leftOutBy[problem])} ${PROBLEM_TEXT[problem]}`,
+        `${PROBLEM_TEXT_KO[problem]} ${number(summary.leftOutBy[problem])}`,
+      ),
+    )
     .join(' · ');
 }
 
@@ -95,7 +115,10 @@ export const SYNTHETIC_RESULT = {
   tag: 'synthetic',
   title:
     'This file says it is synthetic: made from the labels (moved, dropped, invented boxes), not written by a model. Nothing about it says how a detector performs.',
+  titleKo:
+    '파일에 합성이라고 적혀 있습니다. 모델의 결과가 아니라, 라벨을 옮기고 빼고 지어내서 만든 파일입니다. 이 파일로 탐지 모델의 성능을 알 수 없습니다.',
 } as const;
 
 /** Where an uploaded result lives. */
 export const RESULT_KEPT = 'kept until this tab is reloaded';
+export const RESULT_KEPT_KO = '이 탭을 새로 고치면 사라집니다';

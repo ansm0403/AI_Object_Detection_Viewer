@@ -11,4 +11,11 @@ export {
   type Track,
   type TrackPoint,
 } from './track';
-export { describeNoPath, pathStatusOf, PATH_LEGEND, PATH_SWITCH, type PathStatus } from './describe';
+export {
+  describeNoPath,
+  pathLegend,
+  pathStatusOf,
+  PATH_LEGEND,
+  PATH_SWITCH,
+  type PathStatus,
+} from './describe';

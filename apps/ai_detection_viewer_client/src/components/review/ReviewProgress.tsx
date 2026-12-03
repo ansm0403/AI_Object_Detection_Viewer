@@ -1,6 +1,7 @@
 'use client';
 
 import { describeProgress, type ReviewCounts } from '@/lib/review';
+import { useLang, useTr } from '@/components/language';
 
 type Props = {
   counts: ReviewCounts;
@@ -66,6 +67,8 @@ export function ReviewProgress({
   rejectedLeft,
   rejectedLeftEverywhere,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const pct = (n: number) => (counts.total > 0 ? (n / counts.total) * 100 : 0);
   // A sliver stays visible even at 1 of 583.
   const width = (n: number) => (n > 0 ? `${Math.max(pct(n), 1.5)}%` : '0%');
@@ -92,7 +95,7 @@ export function ReviewProgress({
       className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums"
       // The two counts below are hidden under 1280px (the top bar must stay on
       // one line); the tooltip keeps them reachable there.
-      title={describeProgress(counts, edited, rejectedLeft)}
+      title={describeProgress(counts, edited, rejectedLeft, lang)}
     >
       <span>
         Reviewed <span className="font-semibold text-zinc-100">{counts.reviewed}</span> /{' '}
@@ -123,13 +126,20 @@ export function ReviewProgress({
         <button
           type="button"
           data-part="next-rejected"
-          title={`${counts.rejected} rejected in this scene${
-            rejectedEverywhere !== undefined ? `, ${rejectedEverywhere} in all scenes` : ''
-          }${
-            rejectedLeftEverywhere !== undefined
-              ? `; ${rejectedLeftEverywhere} of them not edited yet`
-              : ''
-          }. Click: go to the next rejected box that has no edit yet (scene, frame, then list order; boxes hidden by the filters are skipped).`}
+          title={t(
+            `${counts.rejected} rejected in this scene${
+              rejectedEverywhere !== undefined ? `, ${rejectedEverywhere} in all scenes` : ''
+            }${
+              rejectedLeftEverywhere !== undefined
+                ? `; ${rejectedLeftEverywhere} of them not edited yet`
+                : ''
+            }. Click: go to the next rejected box that has no edit yet (scene, frame, then list order; boxes hidden by the filters are skipped).`,
+            `이 장면에서 반려한 박스 ${counts.rejected}개${
+              rejectedEverywhere !== undefined ? `, 모든 장면에서 ${rejectedEverywhere}개` : ''
+            }${
+              rejectedLeftEverywhere !== undefined ? `. 그중 ${rejectedLeftEverywhere}개는 아직 고치지 않았습니다` : ''
+            }. 누르면 아직 고치지 않은 다음 반려 박스로 갑니다. 필터에 가려진 박스는 건너뜁니다.`,
+          )}
           onClick={(event) => {
             onNextRejected();
             // A mouse click must not leave the focus here: Space / Enter would
@@ -152,7 +162,10 @@ export function ReviewProgress({
       {rejectedLeft !== undefined && counts.rejected > 0 && (
         <span
           data-part="rejected-left"
-          title={`${rejectedLeft} of the ${counts.rejected} rejected boxes of this scene have no edit yet. A box counts as done once it carries an edit; its verdict stays rejected.`}
+          title={t(
+            `${rejectedLeft} of the ${counts.rejected} rejected boxes of this scene have no edit yet. A box counts as done once it carries an edit; its verdict stays rejected.`,
+            `반려한 박스 ${counts.rejected}개 중 ${rejectedLeft}개를 아직 고치지 않았습니다(이 장면). 고치면 이 숫자에서 빠지고, 판정은 반려로 남습니다.`,
+          )}
           className={`hidden ${countsFrom} -ml-1 ${rejectedLeft === 0 ? 'text-emerald-300' : 'text-zinc-400'}`}
         >
           · {rejectedLeft} left
@@ -169,7 +182,10 @@ export function ReviewProgress({
       {notSaved && (
         <span
           role="status"
-          title="This browser is not storing the reviews and box edits (storage is blocked or full). They will be lost when the page is reloaded — export them to keep a copy."
+          title={t(
+            'This browser is not storing the reviews and box edits (storage is blocked or full). They will be lost when the page is reloaded — export them to keep a copy.',
+            '이 브라우저가 검수 기록과 고친 박스를 저장하지 못하고 있습니다(저장이 막혔거나 가득 찼습니다). 새로 고치면 사라집니다. Export로 내보내 두세요.',
+          )}
           className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-300 ring-1 ring-inset ring-amber-500/40"
         >
           Not saved

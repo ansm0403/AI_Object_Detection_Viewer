@@ -96,6 +96,7 @@ export {
 export { buildOverlay, unionBox, type OverlayOptions } from './overlay';
 export {
   REPORT_RULES_HINT,
+  REPORT_RULES_HINT_KO,
   describeOtherViews,
   describeResult,
   describeScoreScope,
@@ -110,6 +111,7 @@ export {
   EVAL_KINDS,
   OUTCOME_COLOR,
   OUTCOME_HINT,
+  OUTCOME_HINT_KO,
   OUTCOME_LABEL,
   countOf,
   formatPercent,

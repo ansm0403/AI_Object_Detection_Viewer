@@ -1,3 +1,4 @@
+import { type Lang } from '@/lib/i18n';
 import type { FrameCamerasEvaluation } from '@/lib/evaluation';
 import type { Frame } from '@/lib/types';
 import {
@@ -130,7 +131,7 @@ export function stepHit(
 }
 
 /** A ready-made search, offered as a one-click chip. */
-export type SearchPreset = { id: string; label: string; hint: string; conditions: SearchCondition[] };
+export type SearchPreset = { id: string; label: string; hint: string; hintKo: string; conditions: SearchCondition[] };
 
 /**
  * Tooltip of a preset button: what it searches for and what a click does. A
@@ -141,7 +142,14 @@ export type SearchPreset = { id: string; label: string; hint: string; conditions
 export function presetTitle(
   preset: SearchPreset,
   state: { active: boolean; conditionsOnScreen: number },
+  lang: Lang = 'en',
 ): string {
+  if (lang === 'ko') {
+    if (state.active) return `${preset.hintKo}. 다시 누르면 검색을 지웁니다.`;
+    return state.conditionsOnScreen > 0
+      ? `${preset.hintKo}. 누르면 지금 있는 조건 ${state.conditionsOnScreen}개를 이것으로 바꿉니다.`
+      : preset.hintKo;
+  }
   if (state.active) return `${preset.hint}. Click again: clear the search.`;
   if (state.conditionsOnScreen > 0) {
     const n = state.conditionsOnScreen;
@@ -155,30 +163,35 @@ export const SEARCH_PRESETS: readonly SearchPreset[] = [
     id: 'crowded',
     label: 'Crowded',
     hint: 'At least 5 pedestrians within 20 m of the car',
+    hintKo: '우리 차에서 20 m 안에 사람이 5명 이상인 프레임',
     conditions: [{ kind: 'objects', class: 'person', within: 20, min: 5 }],
   },
   {
     id: 'no-lidar',
     label: 'No-LiDAR boxes ≥ 10',
     hint: 'At least 10 boxes with no LiDAR point inside — boxes with no sensor evidence in the frame',
+    hintKo: 'LiDAR 점이 하나도 없는 박스가 10개 이상인 프레임. 센서에 잡힌 점이 없는데 라벨이 있는 박스들입니다',
     conditions: [{ kind: 'no-lidar', min: 10 }],
   },
   {
     id: 'night',
     label: 'Night',
     hint: 'Frames of scenes described as night scenes',
+    hintKo: '장면 설명에 밤이라고 적힌 장면의 프레임',
     conditions: [{ kind: 'time', night: true }],
   },
   {
     id: 'model-missed',
     label: 'Model missed ≥ 15',
     hint: 'The camera detector missed at least 15 labels in the frame’s photos (score ≥ 0.25)',
+    hintKo: '카메라 탐지 모델이 그 프레임의 사진들에서 라벨을 15개 이상 놓친 프레임(점수 ≥ 0.25)',
     conditions: [{ kind: 'model', what: 'missed', min: 15 }],
   },
   {
     id: 'unlabelled',
     label: 'Unlabelled? ≥ 3',
     hint: 'At least 3 model boxes with no label of any class nearby — possibly real objects the dataset did not label',
+    hintKo: '근처에 어떤 라벨도 없는 모델 박스가 3개 이상인 프레임. 라벨이 빠진 진짜 물체일 수도 있습니다',
     conditions: [{ kind: 'model', what: 'unlabelled', min: 3 }],
   },
 ];

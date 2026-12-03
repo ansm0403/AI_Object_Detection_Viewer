@@ -1,3 +1,5 @@
+import { tr, type Lang } from '@/lib/i18n';
+
 /**
  * How far a download of the Export menu reaches, in a few words (usage finding
  * #47).
@@ -8,16 +10,25 @@
  * first line counts the records of the whole scope either way, so the item
  * itself says what the FILE covers.
  */
-export function exportReach(options: {
-  practice: boolean;
-  /** Scenes the file will cover. */
-  scenesCovered: number;
-  /** Scenes in the catalog; 0 / unknown → no number. */
-  scenesTotal: number;
-}): string {
+export function exportReach(
+  options: {
+    practice: boolean;
+    /** Scenes the file will cover. */
+    scenesCovered: number;
+    /** Scenes in the catalog; 0 / unknown → no number. */
+    scenesTotal: number;
+  },
+  lang: Lang = 'en',
+): string {
   const { practice, scenesCovered, scenesTotal } = options;
-  if (practice) return 'this scene only';
-  if (scenesTotal <= 0) return 'all scenes';
-  if (scenesCovered < scenesTotal) return `${scenesCovered} of ${scenesTotal} scenes`;
-  return scenesTotal === 1 ? '1 scene' : `all ${scenesTotal} scenes`;
+  if (practice) return tr(lang, 'this scene only', '이 장면만');
+  if (scenesTotal <= 0) return tr(lang, 'all scenes', '모든 장면');
+  if (scenesCovered < scenesTotal) {
+    return tr(lang, `${scenesCovered} of ${scenesTotal} scenes`, `장면 ${scenesTotal}개 중 ${scenesCovered}개`);
+  }
+  return tr(
+    lang,
+    scenesTotal === 1 ? '1 scene' : `all ${scenesTotal} scenes`,
+    scenesTotal === 1 ? '장면 1개' : `장면 ${scenesTotal}개 전부`,
+  );
 }

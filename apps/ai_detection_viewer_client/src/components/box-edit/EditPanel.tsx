@@ -18,6 +18,8 @@ import { displayId } from '@/lib/ui/display-id';
 import { classLabel } from '@/lib/ui/class-label';
 import { PANEL_CLASS, PanelHeader } from '@/components/workspace';
 import { labelNameOf } from './labels';
+import { useLang, useTr } from '@/components/language';
+import type { Lang } from '@/lib/i18n';
 import type { EditTarget } from './useBoxEditor';
 
 type Props = {
@@ -66,15 +68,27 @@ const FIELD_UNITS: Record<BoxField, string> = {
 };
 // (usage finding #26) Length and Width are the box's own: front to back and
 // left to right, whichever way it faces — the top view lights their edges.
-const FIELD_TITLES: Record<BoxField, string> = {
-  length:
-    'Length of the box, metres: from its back to its front — the edges that run back from the sky (front) edge. Typing a number keeps the centre where it is.',
-  width:
-    'Width of the box, metres: from its left side to its right — as long as the sky (front) edge. Typing a number keeps the centre where it is.',
-  height: 'Height of the box, metres. Changing it keeps the bottom of the box where it is.',
-  heading:
-    'Where the front of the box points, in degrees from the front of the car (0° = the same way as the car, +90° = to its left)',
-  lift: 'How far the bottom of the box is above (+) or below (−) the bottom of the label it was made from, metres',
+const FIELD_TITLES: Record<BoxField, { en: string; ko: string }> = {
+  length: {
+    en: 'Length of the box, metres: from its back to its front — the edges that run back from the sky (front) edge. Typing a number keeps the centre where it is.',
+    ko: '박스의 길이(m), 뒤에서 앞까지입니다. 하늘색 변이 앞쪽입니다. 값을 바꿔도 중심은 그대로입니다.',
+  },
+  width: {
+    en: 'Width of the box, metres: from its left side to its right — as long as the sky (front) edge. Typing a number keeps the centre where it is.',
+    ko: '박스의 폭(m), 왼쪽에서 오른쪽까지입니다. 하늘색 변의 길이와 같습니다. 값을 바꿔도 중심은 그대로입니다.',
+  },
+  height: {
+    en: 'Height of the box, metres. Changing it keeps the bottom of the box where it is.',
+    ko: '박스의 높이(m)입니다. 바꿔도 박스의 바닥은 그대로입니다.',
+  },
+  heading: {
+    en: 'Where the front of the box points, in degrees from the front of the car (0° = the same way as the car, +90° = to its left)',
+    ko: '박스의 앞이 향하는 방향입니다. 우리 차와 같은 방향이면 0°, 우리 차의 왼쪽을 향하면 +90°입니다.',
+  },
+  lift: {
+    en: 'How far the bottom of the box is above (+) or below (−) the bottom of the label it was made from, metres',
+    ko: '박스 바닥의 높이 차이(m)입니다. 원래 라벨의 바닥보다 높으면 +, 낮으면 −입니다.',
+  },
 };
 
 const format = formatFieldValue;
@@ -86,6 +100,7 @@ const format = formatFieldValue;
  */
 export const PREVIEW_DELAY_MS = 200;
 
+// Keys and numbers only: the same in both languages.
 const stepHint = (field: BoxField) =>
   field === 'heading'
     ? ` ↑ / ↓: ${FIELD_STEPS[field][0]}° (Shift: ${FIELD_STEPS[field][1]}°).`
@@ -117,6 +132,8 @@ export function EditPanel({
   practice = false,
   onShowSize,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const verdictText = record
     ? [VERDICT_LABELS[record.verdict], ...record.reasons.map((r) => REJECT_REASON_LABELS[r].toLowerCase())].join(' · ')
     : null;
@@ -146,27 +163,39 @@ export function EditPanel({
               the dataset's (original sweep, original box) and this view's (the
               thinned points this app carries, the box as it is now). */}
           <div className="shrink-0 flex items-center justify-between gap-3 h-7 px-3 border-b border-zinc-800 text-[11px] text-zinc-400 tabular-nums whitespace-nowrap">
-            <span title="LiDAR points nuScenes counted inside ITS box, on the original sweep. It does not change when the box is edited.">
+            <span
+              title={t(
+                'LiDAR points nuScenes counted inside ITS box, on the original sweep. It does not change when the box is edited.',
+                'nuScenes가 원본 스캔에서 센 LiDAR 점의 수입니다. nuScenes의 박스 기준이라 박스를 고쳐도 바뀌지 않습니다.',
+              )}
+            >
               <span className="text-zinc-500">LiDAR</span>{' '}
               <span className="text-zinc-200">
                 {target.labelLidarPoints === undefined ? '—' : `${target.labelLidarPoints} pts`}
               </span>{' '}
               {/* Practice: the count is of the box nuScenes annotated, not of the
                   (possibly modified) practice box the edit started from. */}
-              <span className="text-zinc-600">{practice ? 'in the original' : 'in the label'}</span>
+              <span className="text-zinc-600">{practice ? t('in the original', '원래 라벨 기준') : t('in the label', '라벨 기준')}</span>
             </span>
-            <span title="Of the points drawn in the top view (a thinned copy of the sweep), how many are inside the box as it is now.">
+            <span
+              title={t(
+                'Of the points drawn in the top view (a thinned copy of the sweep), how many are inside the box as it is now.',
+                '지금 박스 안에 있는 점의 수입니다. 위에서 본 화면에 그린 점만 셉니다(원본 스캔의 일부).',
+              )}
+            >
               <span className="text-zinc-500">In view</span>{' '}
               {target.pointsInView === null ? (
                 <span className="text-amber-300">
-                  {pointsStatus === 'failed' ? 'points unavailable' : 'loading…'}
+                  {pointsStatus === 'failed'
+                    ? t('points unavailable', '점을 쓸 수 없음')
+                    : t('loading…', '불러오는 중…')}
                 </span>
               ) : (
                 <>
                   <span data-part="points-in-view" className="text-yellow-300">
                     {target.pointsInView} pts
                   </span>{' '}
-                  <span className="text-zinc-600">inside the box</span>
+                  <span className="text-zinc-600">{t('inside the box', '박스 안')}</span>
                 </>
               )}
             </span>
@@ -184,6 +213,7 @@ export function EditPanel({
                 return (
                   <NumberField
                     key={field}
+                    lang={lang}
                     field={field}
                     text={format(field, value)}
                     changed={format(field, value) !== format(field, original)}
@@ -196,11 +226,16 @@ export function EditPanel({
               })}
             </div>
             <p data-part="change" className="px-3 pb-2 text-[11px] leading-4">
-              <span className="text-zinc-500">Changed from the label: </span>
+              <span className="text-zinc-500">{t('Changed from the label: ', '라벨에서 바뀐 것: ')}</span>
               {target.changeText.length > 0 ? (
                 <span className="text-amber-200">{target.changeText.join(' · ')}</span>
               ) : (
-                <span className="text-zinc-500">nothing — the box is the {labelNameOf(practice)}</span>
+                <span className="text-zinc-500">
+                  {t(
+                    `nothing — the box is the ${labelNameOf(practice, lang)}`,
+                    `없음 — 박스가 ${labelNameOf(practice, lang)} 그대로입니다`,
+                  )}
+                </span>
               )}
             </p>
             <p
@@ -209,19 +244,25 @@ export function EditPanel({
             >
               {verdictText ? (
                 <>
-                  The verdict stays <span className="text-zinc-300">{verdictText}</span>
+                  {t('The verdict stays ', '판정은 그대로입니다: ')}
+                  <span className="text-zinc-300">{verdictText}</span>
                   {/* (usage finding #24) A corrected box stays rejected, but it is
                       no longer counted as work left. */}
                   {record?.verdict === 'rejected' && target.edited && (
-                    <span data-part="verdict-done"> · edited, so not counted as left</span>
+                    <span data-part="verdict-done">
+                      {t(' · edited, so not counted as left', ' · 고쳤으므로 남은 개수에서 뺍니다')}
+                    </span>
                   )}
                 </>
               ) : (
-                'Not reviewed yet — an edit does not set a verdict'
+                t('Not reviewed yet — an edit does not set a verdict', '아직 검수하지 않았습니다. 박스를 고쳐도 판정은 따로 해야 합니다')
               )}
               {notSaved && (
                 <span className="block text-amber-300">
-                  Not saved: this browser is not storing the edits. They will be lost on reload.
+                  {t(
+                    'Not saved: this browser is not storing the edits. They will be lost on reload.',
+                    '저장되지 않았습니다: 이 브라우저가 고친 박스를 저장하지 못합니다. 새로 고치면 사라집니다.',
+                  )}
                 </span>
               )}
             </p>
@@ -246,6 +287,7 @@ export function EditPanel({
  * really is 4.268 m long.
  */
 function NumberField({
+  lang,
   field,
   text,
   changed,
@@ -254,6 +296,7 @@ function NumberField({
   onPreview,
   onShowSize,
 }: {
+  lang: Lang;
   field: BoxField;
   /** The box's value, formatted. */
   text: string;
@@ -320,7 +363,7 @@ function NumberField({
   return (
     <label
       className="flex items-center gap-1.5 min-w-0"
-      title={FIELD_TITLES[field] + stepHint(field)}
+      title={FIELD_TITLES[field][lang] + stepHint(field)}
       onPointerEnter={() => reportSize('hover', true)}
       onPointerLeave={() => reportSize('hover', false)}
     >

@@ -5,6 +5,7 @@ import { getClassColor } from '@/lib/ui/class-colors';
 import { classLabel } from '@/lib/ui/class-label';
 import { displayId } from '@/lib/ui/display-id';
 import { labelNameOf } from './labels';
+import { useLang, useTr } from '@/components/language';
 import type { EditView } from './useBoxEditor';
 
 /** Keys shown on the buttons. The handling is in `useEditShortcuts`. */
@@ -64,7 +65,9 @@ export function EditBar({
   practice = false,
   rejected,
 }: Props) {
-  const labelName = labelNameOf(practice);
+  const lang = useLang();
+  const t = useTr();
+  const labelName = labelNameOf(practice, lang);
   // The sentence is shown only where ALL of it fits next to everything else
   // (measured: from 1400px; with the "Not saved" warning and the "Rejected"
   // group in the bar it ran out of the bar at 1400–1440px, so then from 1536px).
@@ -94,7 +97,9 @@ export function EditBar({
             · frame {frameIndex}
           </>
         ) : (
-          <span className="text-zinc-400">no box selected · frame {frameIndex}</span>
+          <span className="text-zinc-400">
+            {t('no box selected', '고른 박스 없음')} · frame {frameIndex}
+          </span>
         )}
       </span>
       {/* Only where the whole sentence fits (a cut-off sentence is worse than none). */}
@@ -106,12 +111,18 @@ export function EditBar({
         data-part="edit-sentence"
         className={`hidden ${sentenceFrom.inline} shrink-0 text-[11px] text-zinc-500 whitespace-nowrap`}
       >
-        Saved as an edit on top of the {labelName} — the label itself is not changed
+        {t(
+          `Saved as an edit on top of the ${labelName} — the label itself is not changed`,
+          `${labelName} 위에 덧씌워 저장합니다. 원래 라벨은 바뀌지 않습니다`,
+        )}
       </span>
       {notSaved && (
         <span
           role="status"
-          title="This browser is not storing the edits (storage is blocked or full). They will be lost when the page is reloaded."
+          title={t(
+            'This browser is not storing the edits (storage is blocked or full). They will be lost when the page is reloaded.',
+            '이 브라우저가 고친 박스를 저장하지 못하고 있습니다(저장이 막혔거나 가득 찼습니다). 새로 고치면 사라집니다.',
+          )}
           className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-300 ring-1 ring-inset ring-amber-500/40"
         >
           Not saved
@@ -125,7 +136,10 @@ export function EditBar({
           <>
             <span
               data-part="rejected-walk"
-              title="Rejected boxes of all scenes, in scene, frame and list order. Boxes hidden by the filters are not counted."
+              title={t(
+                'Rejected boxes of all scenes, in scene, frame and list order. Boxes hidden by the filters are not counted.',
+                '모든 장면의 반려 박스 중 몇 번째인지입니다. 필터에 가려진 박스는 빼고 셉니다.',
+              )}
               className="text-[11px] text-zinc-400 tabular-nums whitespace-nowrap"
             >
               <span className="text-rose-300">Rejected</span>{' '}
@@ -134,7 +148,10 @@ export function EditBar({
             {/* (#24) Its own element: the walk's text above stays as it was. */}
             <span
               data-part="rejected-left"
-              title="Rejected boxes of all scenes that have no edit yet. ‹ › and N / P go to these only."
+              title={t(
+                'Rejected boxes of all scenes that have no edit yet. ‹ › and N / P go to these only.',
+                '반려했지만 아직 고치지 않은 박스의 수입니다(모든 장면). ‹ › 버튼과 N / P 키는 이 박스들만 찾아갑니다.',
+              )}
               className={`-ml-0.5 text-[11px] tabular-nums whitespace-nowrap ${
                 rejected.left === 0 ? 'text-emerald-300' : 'text-zinc-400'
               }`}
@@ -144,7 +161,7 @@ export function EditBar({
             <BarButton
               onClick={rejected.onPrev}
               disabled={!rejected.onPrev}
-              title="Go to the previous rejected box that has no edit yet (P)"
+              title={t('Go to the previous rejected box that has no edit yet (P)', '아직 고치지 않은 이전 반려 박스로 갑니다 (P)')}
               ariaLabel="Previous rejected box"
             >
               <span aria-hidden="true">‹</span>
@@ -155,7 +172,7 @@ export function EditBar({
             <BarButton
               onClick={rejected.onNext}
               disabled={!rejected.onNext}
-              title="Go to the next rejected box that has no edit yet (N)"
+              title={t('Go to the next rejected box that has no edit yet (N)', '아직 고치지 않은 다음 반려 박스로 갑니다 (N)')}
               ariaLabel="Next rejected box"
             >
               <span aria-hidden="true">›</span>
@@ -171,19 +188,22 @@ export function EditBar({
           pressed={view === 'split'}
           title={
             view === 'split'
-              ? 'The 3D view is next to the top view. Press to give the top view all the room.'
-              : 'Show the 3D view next to the top view.'
+              ? t(
+                  'The 3D view is next to the top view. Press to give the top view all the room.',
+                  '3D 화면이 위에서 본 화면 옆에 있습니다. 누르면 위에서 본 화면을 넓게 씁니다.',
+                )
+              : t('Show the 3D view next to the top view.', '3D 화면을 위에서 본 화면 옆에 놓습니다.')
           }
           ariaLabel="3D view next to the top view"
         >
           3D view <Kbd>{EDIT_KEYS.view}</Kbd>
         </BarButton>
         <span aria-hidden="true" className="w-px h-5 bg-zinc-800 mx-0.5" />
-        <BarButton onClick={onUndo} disabled={!onUndo} title="Undo the last change to this box" ariaLabel="Undo">
+        <BarButton onClick={onUndo} disabled={!onUndo} title={t('Undo the last change to this box', '이 박스의 마지막 수정을 되돌립니다')} ariaLabel="Undo">
           <span aria-hidden="true">↶</span>
           <span className="hidden xl:inline">Undo</span> <Kbd>{EDIT_KEYS.undo}</Kbd>
         </BarButton>
-        <BarButton onClick={onRedo} disabled={!onRedo} title="Redo (Ctrl+Shift+Z or Ctrl+Y)" ariaLabel="Redo">
+        <BarButton onClick={onRedo} disabled={!onRedo} title={t('Redo (Ctrl+Shift+Z or Ctrl+Y)', '되돌린 수정을 다시 합니다 (Ctrl+Shift+Z 또는 Ctrl+Y)')} ariaLabel="Redo">
           <span aria-hidden="true">↷</span>
           <span className="hidden xl:inline">Redo</span>
         </BarButton>
@@ -191,12 +211,12 @@ export function EditBar({
           onClick={onRevert}
           disabled={!onRevert}
           tone="amber"
-          title={`Remove the edit: the box is the ${labelName} again`}
+          title={t(`Remove the edit: the box is the ${labelName} again`, `고친 것을 지우고 ${labelName}로 돌아갑니다`)}
           ariaLabel="Revert to label"
         >
           Revert<span className="hidden xl:inline"> to label</span>
         </BarButton>
-        <BarButton onClick={onDone} tone="sky" title="Close the editor and go back to the review" ariaLabel="Done">
+        <BarButton onClick={onDone} tone="sky" title={t('Close the editor and go back to the review', '편집 화면을 닫고 검수로 돌아갑니다')} ariaLabel="Done">
           Done <Kbd>{EDIT_KEYS.done}</Kbd>
         </BarButton>
       </div>

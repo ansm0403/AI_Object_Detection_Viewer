@@ -1,5 +1,7 @@
 'use client';
 
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/language';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DetectionResults } from '@/lib/detection3d';
 import type { KnownFrames, ResultFileSummary } from '@/lib/nuscenes/results';
@@ -80,12 +82,16 @@ export function useDetectionResults(
   // file replaces it (the effect below stops the read in progress).
   const [pending, setPending] = useState<File | null>(null);
 
+  // Read when a message is worded, never a reason to start the read again.
+  const lang = useLang();
+  const langRef = useRef(lang);
   const knownRef = useRef(known);
   const onAcceptedRef = useRef(onAccepted);
   useEffect(() => {
+    langRef.current = lang;
     knownRef.current = known;
     onAcceptedRef.current = onAccepted;
-  }, [known, onAccepted]);
+  }, [lang, known, onAccepted]);
   const scenesReady = known !== null;
 
   useEffect(() => {
@@ -105,7 +111,9 @@ export function useDetectionResults(
       // No Worker to be had (a locked-down browser or page): say so in the
       // place a rejected file is shown, instead of taking the page down.
       queueMicrotask(() =>
-        fail(`This browser could not start the file reader: ${error instanceof Error ? error.message : String(error)}`),
+        fail(
+          `${tr(langRef.current, 'This browser could not start the file reader:', '이 브라우저에서 파일 읽기를 시작하지 못했습니다:')} ${error instanceof Error ? error.message : String(error)}`,
+        ),
       );
       return;
     }
@@ -121,7 +129,7 @@ export function useDetectionResults(
         return;
       }
       if (message.type === 'error') {
-        fail(`The file could not be read: ${message.message}`);
+        fail(`${tr(langRef.current, 'The file could not be read:', '파일을 읽지 못했습니다:')} ${message.message}`);
         return;
       }
       if (message.outcome.status === 'rejected') {
@@ -139,8 +147,11 @@ export function useDetectionResults(
       setUpload({ status: 'idle' });
       setPending(null);
     };
-    worker.onerror = (event) => fail(`The file could not be read: ${event.message || 'the reader stopped'}`);
-    const request: ReadRequest = { file, frames: [...frames] };
+    worker.onerror = (event) =>
+      fail(
+        `${tr(langRef.current, 'The file could not be read:', '파일을 읽지 못했습니다:')} ${event.message || tr(langRef.current, 'the reader stopped', '읽기가 멈췄습니다')}`,
+      );
+    const request: ReadRequest = { file, frames: [...frames], lang: langRef.current };
     worker.postMessage(request);
     // Another file was chosen, or the page is going away: stop this read.
     return () => worker.terminate();

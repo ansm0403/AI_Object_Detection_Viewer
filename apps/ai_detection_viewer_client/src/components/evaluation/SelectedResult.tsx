@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import type { ReactNode } from 'react';
 import {
   NOT_EVALUATED_COLOR,
@@ -59,6 +60,8 @@ export function SelectedResult({
   camera,
   otherViews,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
   let icon: ReactNode = null;
   let headline: ReactNode;
   let detail: string;
@@ -78,11 +81,11 @@ export function SelectedResult({
         <>
           {name}
           <span className="text-zinc-200">
-            model box: {result.class} · score {result.score.toFixed(2)}
+            {t('model box:', '모델 박스:')} {result.class} · {t('score', '점수')} {result.score.toFixed(2)}
           </span>
           {/* A model box is a 2D rectangle. It has no depth, so it is not
               placed in the 3D view (Immutable Rule #6). */}
-          <span className="text-zinc-500" title="A model box is a 2D rectangle with no depth, so it is not drawn in the 3D view">
+          <span className="text-zinc-500" title={t('A model box is a 2D rectangle with no depth, so it is not drawn in the 3D view', '모델 박스는 깊이가 없는 2D 사각형이라 3D 화면에 그리지 않습니다')}>
             2D only
           </span>
         </>
@@ -91,11 +94,11 @@ export function SelectedResult({
           {name}
           <span className="text-zinc-200">
             {classLabel(result.class)} · {Math.round(result.distance)} m
-            {visibility ? ` · visible ${visibility}` : ''}
+            {visibility ? t(` · visible ${visibility}`, ` · 보이는 정도 ${visibility}`) : ''}
           </span>
         </>
       );
-    detail = describeResult(result, rules);
+    detail = describeResult(result, rules, lang);
     aside = otherViews ?? null;
   } else if (notEvaluated) {
     headline = (
@@ -108,28 +111,39 @@ export function SelectedResult({
         </span>
       </>
     );
-    const photo = camera ?? 'this photo';
     switch (notEvaluated.reason) {
       case 'outside-camera':
-        detail = `not in the ${photo} photo`;
+        detail = t(`not in the ${camera ?? 'this photo'} photo`, camera ? `${camera} 사진에 없습니다` : '이 사진에 없습니다');
         aside = notEvaluated.where ?? null;
         break;
       case 'no-camera':
-        detail = 'no camera sees it — the model never saw it, so there is nothing to compare';
+        detail = t(
+          'no camera sees it — the model never saw it, so there is nothing to compare',
+          '어느 카메라에도 보이지 않습니다. 모델이 볼 수 없었으므로 비교하지 않습니다',
+        );
         break;
       case 'group-region': {
         const n = notEvaluated.ignoredCount ?? 0;
-        detail =
+        detail = t(
           'a rack is one label for all the bikes in it, which have no labels of their own' +
-          (n > 0 ? ` · ${n} model box${n === 1 ? '' : 'es'} on it, not counted` : '');
+            (n > 0 ? ` · ${n} model box${n === 1 ? '' : 'es'} on it, not counted` : ''),
+          '거치대 전체가 라벨 하나이고, 안의 자전거에는 따로 라벨이 없습니다' +
+            (n > 0 ? ` · 위에 놓인 모델 박스 ${n}개는 세지 않습니다` : ''),
+        );
         break;
       }
       default:
-        detail = 'the model has no class for this kind of object, so there is nothing to compare';
+        detail = t(
+          'the model has no class for this kind of object, so there is nothing to compare',
+          '모델이 모르는 종류의 물체라 비교하지 않습니다',
+        );
     }
   } else {
-    headline = <span className="text-zinc-500">No result selected</span>;
-    detail = 'Select a row, or a box in the photo or the 3D view, to see why it was scored that way.';
+    headline = <span className="text-zinc-500">{t('No result selected', '고른 결과가 없습니다')}</span>;
+    detail = t(
+      'Select a row, or a box in the photo or the 3D view, to see why it was scored that way.',
+      '목록, 사진, 3D 화면에서 하나를 고르면 왜 그렇게 채점됐는지 나옵니다.',
+    );
   }
 
   return (

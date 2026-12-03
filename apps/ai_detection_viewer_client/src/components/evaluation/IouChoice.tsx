@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import { IOU_CHOICES, describeIouChoice } from '@/lib/evaluation';
 import { SECTION_TITLE_CLASS } from '@/components/workspace';
 
@@ -14,11 +15,16 @@ type Props = {
  * for why not a slider. Pure presentation.
  */
 export function IouChoice({ value, onChange }: Props) {
-  const { note, isDefault } = describeIouChoice(value);
+  const lang = useLang();
+  const t = useTr();
+  const { note, isDefault } = describeIouChoice(value, lang);
   return (
     <div
       className="flex items-center gap-2"
-      title="IoU = how much a model box and a label overlap (0 = not at all, 1 = identical). A model box counts as having found a label when their IoU reaches this value. 0.3 is this tool’s default: the labels are projected 3D boxes, looser than the object. 0.5 is the usual benchmark value and is strict for such labels."
+      title={t(
+        'IoU = how much a model box and a label overlap (0 = not at all, 1 = identical). A model box counts as having found a label when their IoU reaches this value. 0.3 is this tool’s default: the labels are projected 3D boxes, looser than the object. 0.5 is the usual benchmark value and is strict for such labels.',
+        'IoU는 모델 박스와 라벨이 겹친 정도입니다(0 = 안 겹침, 1 = 똑같음). 이 값 이상 겹치면 찾은 것으로 봅니다. 기본값은 0.3입니다. 라벨 박스가 실제 물체보다 넉넉해서 낮게 잡았습니다. 0.5는 흔히 쓰는 벤치마크 값이고, 이런 라벨에는 엄격한 기준입니다.',
+      )}
     >
       <span className={SECTION_TITLE_CLASS}>
         <span className="hidden xl:inline">Min overlap (</span>IoU<span className="hidden xl:inline">)</span>

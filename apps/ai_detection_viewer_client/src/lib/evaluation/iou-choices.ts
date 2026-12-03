@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import { IOU_THRESHOLD } from './match';
 
 /**
@@ -28,12 +29,15 @@ export function isIouChoice(value: number): boolean {
 }
 
 /** A short note for the threshold in use — shown next to the control. */
-export function describeIouChoice(value: number): { note: string; isDefault: boolean } {
-  if (value === IOU_THRESHOLD) return { note: 'this tool’s default', isDefault: true };
+export function describeIouChoice(
+  value: number,
+  lang: Lang = 'en',
+): { note: string; isDefault: boolean } {
+  if (value === IOU_THRESHOLD) return { note: tr(lang, 'this tool’s default', '이 도구의 기본값'), isDefault: true };
   if (value === BENCHMARK_IOU) {
     // Kept short: the note sits in the one-line filter bar. Why 0.5 is strict
     // for projected labels is said in the control's tooltip and in the panel.
-    return { note: 'benchmark value', isDefault: false };
+    return { note: tr(lang, 'benchmark value', '벤치마크 값'), isDefault: false };
   }
   return { note: '', isDefault: false };
 }

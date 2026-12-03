@@ -15,6 +15,7 @@ import {
   type ReviewMap,
 } from '@/lib/review';
 import type { Frame } from '@/lib/types';
+import { useLang, useTr } from '@/components/language';
 import { useEditStore, useReviewStore } from '@/store';
 
 /** What `ImportDialog` is given (the same shape for the review and the sample check). */
@@ -73,6 +74,8 @@ export function useReviewImport({
   reviews,
   edits,
 }: Options): { dialog: ImportDialogState | null; openFile: (file: File) => void } {
+  const lang = useLang();
+  const t = useTr();
   const [chosen, setChosen] = useState<Chosen | null>(null);
   // Only the latest chosen file may answer (reading a file is asynchronous).
   const request = useRef(0);
@@ -83,22 +86,25 @@ export function useReviewImport({
     file.text().then(
       (text) => {
         if (id !== request.current) return;
-        const json = readJsonExport(text);
+        const json = readJsonExport(text, lang);
         if (!json.ok) return fail(json.message);
         if (/false-alarm-sample@/.test(json.format)) {
           return fail(
-            'This is a sample-check export (verdicts on model boxes). Import it in Evaluate → Sample check → Export.',
+            t(
+              'This is a sample-check export (verdicts on model boxes). Import it in Evaluate → Sample check → Export.',
+              '표본 검수에서 내보낸 파일입니다(모델 박스에 대한 판정). Evaluate → Sample check → Export에서 불러오세요.',
+            ),
           );
         }
-        const parsed = parseReviewExport(json.data);
+        const parsed = parseReviewExport(json.data, lang);
         if (!parsed.ok) return fail(parsed.message);
         setChosen({ fileName: file.name, file: parsed.file, error: null, applied: null });
       },
       () => {
-        if (id === request.current) fail('The file could not be read.');
+        if (id === request.current) fail(t('The file could not be read.', '파일을 읽지 못했습니다.'));
       },
     );
-  }, []);
+  }, [lang, t]);
 
   const close = useCallback(() => {
     request.current += 1;
@@ -108,16 +114,16 @@ export function useReviewImport({
   const file = chosen?.file ?? null;
   // Why this file cannot go into the records on screen (practice vs real, scenes loading).
   const block = useMemo(
-    () => (file ? reviewImportBlock(file, { practice, sceneOnScreen, allScenesLoaded }) : null),
-    [file, practice, sceneOnScreen, allScenesLoaded],
+    () => (file ? reviewImportBlock(file, { practice, sceneOnScreen, allScenesLoaded }, lang) : null),
+    [file, practice, sceneOnScreen, allScenesLoaded, lang],
   );
   // What importing would do, against what the browser holds right now.
   const live = useMemo(
     () =>
       file && !block
-        ? describeReviewImport(file, planReviewImport(file, { reviews, edits }, scenes), sceneTotal)
+        ? describeReviewImport(file, planReviewImport(file, { reviews, edits }, scenes), sceneTotal, lang)
         : null,
-    [file, block, reviews, edits, scenes, sceneTotal],
+    [file, block, reviews, edits, scenes, sceneTotal, lang],
   );
 
   const apply = useCallback(
@@ -138,11 +144,11 @@ export function useReviewImport({
       };
       setChosen((now) =>
         now && now.file === file
-          ? { ...now, applied: { message: describeReviewImportDone(mode, outcome, after, practice), model: live } }
+          ? { ...now, applied: { message: describeReviewImportDone(mode, outcome, after, practice, lang), model: live } }
           : now,
       );
     },
-    [file, block, live, scope, scenes, practice],
+    [file, block, live, scope, scenes, practice, lang],
   );
 
   const dialog = useMemo<ImportDialogState | null>(() => {

@@ -1,3 +1,4 @@
+import { useTr } from '@/components/language';
 import { OUTCOME_COLOR } from '@/lib/evaluation';
 
 const swatch = (color: string, dashed: boolean) => (
@@ -20,6 +21,7 @@ const swatch = (color: string, dashed: boolean) => (
  * the two is the error.
  */
 export function ModelBoxLegend() {
+  const t = useTr();
   const item = (dashed: boolean, color: string, text: string) => (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
       {swatch(color, dashed)}
@@ -28,13 +30,13 @@ export function ModelBoxLegend() {
   );
   return (
     <span data-part="scored-legend" className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-      {item(false, OUTCOME_COLOR.found, 'label found')}
-      {item(false, OUTCOME_COLOR.missed, 'missed')}
-      {item(false, OUTCOME_COLOR['not-scored'], 'not scored')}
+      {item(false, OUTCOME_COLOR.found, t('label found', '라벨: 찾음'))}
+      {item(false, OUTCOME_COLOR.missed, t('missed', '놓침'))}
+      {item(false, OUTCOME_COLOR['not-scored'], t('not scored', '채점 제외'))}
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-        <span className="text-zinc-500">model:</span>
-        {item(true, OUTCOME_COLOR.found, 'matched')}
-        {item(true, OUTCOME_COLOR['false-alarm'], 'false alarm')}
+        <span className="text-zinc-500">{t('model:', '모델:')}</span>
+        {item(true, OUTCOME_COLOR.found, t('matched', '짝지음'))}
+        {item(true, OUTCOME_COLOR['false-alarm'], t('false alarm', '헛짚음'))}
       </span>
     </span>
   );

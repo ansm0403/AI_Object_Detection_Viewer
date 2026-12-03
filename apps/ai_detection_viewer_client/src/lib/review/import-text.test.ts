@@ -87,7 +87,7 @@ describe('describeReviewImport', () => {
       ['replace', 'Replace with the file', true],
     ]);
     expect(model.choices[0].body).toBe(
-      'Keeps the 2 reviews and 0 box edits in this browser. Adds the 2 reviews and 0 box edits that are only in the file. On the 1 box that is in both, this browser’s record stays.',
+      'Keeps the 2 reviews and 0 box edits in this browser. Adds the 2 reviews and 0 box edits that are only in the file. On the 1 record that is in both, this browser’s record stays.',
     );
     expect(model.choices[1].body).toBe(
       'Deletes the 2 reviews and 0 box edits in this browser, then loads the 3 reviews and 0 box edits of the file. No undo — download this browser’s reviews first if you may want them back.',

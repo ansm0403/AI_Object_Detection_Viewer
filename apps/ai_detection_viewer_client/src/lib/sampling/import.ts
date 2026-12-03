@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import { reviewKey, sanitizeReviews, type ReviewMap } from '@/lib/review';
 import { SAMPLE_EXPORT_FORMAT } from './export';
 import {
@@ -45,16 +46,27 @@ export type ParsedSampleFile = {
 export type SampleFileResult = { ok: true; file: ParsedSampleFile } | { ok: false; message: string };
 
 /** A document that says it is a sample-check export → its verdicts. */
-export function parseSampleExport(data: Record<string, unknown>): SampleFileResult {
+export function parseSampleExport(data: Record<string, unknown>, lang: Lang = 'en'): SampleFileResult {
   const format = typeof data.format === 'string' ? data.format : '';
   if (format !== SAMPLE_EXPORT_FORMAT) {
     return {
       ok: false,
-      message: `This file's format (${format || 'none'}) is not a sample-check export (${SAMPLE_EXPORT_FORMAT}).`,
+      message: tr(
+        lang,
+        `This file's format (${format || 'none'}) is not a sample-check export (${SAMPLE_EXPORT_FORMAT}).`,
+        `이 파일의 형식(${format || '없음'})은 표본 검수에서 내보낸 것(${SAMPLE_EXPORT_FORMAT})이 아닙니다.`,
+      ),
     };
   }
   if (!Array.isArray(data.items)) {
-    return { ok: false, message: 'This sample-check export has no list of items — the file may be cut off.' };
+    return {
+      ok: false,
+      message: tr(
+        lang,
+        'This sample-check export has no list of items — the file may be cut off.',
+        '이 표본 검수 파일에는 항목의 목록이 없습니다. 파일이 중간에 잘렸을 수 있습니다.',
+      ),
+    };
   }
 
   const rows: Record<string, unknown> = {};

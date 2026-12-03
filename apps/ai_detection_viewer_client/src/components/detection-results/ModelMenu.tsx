@@ -1,7 +1,8 @@
 'use client';
 
+import { useTr } from '@/components/language';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { RESULT_KEPT, SYNTHETIC_RESULT, formatFileSize } from '@/lib/nuscenes/results';
+import { RESULT_KEPT, RESULT_KEPT_KO, SYNTHETIC_RESULT, formatFileSize } from '@/lib/nuscenes/results';
 import type { UploadState } from './useDetectionResults';
 
 type Props = {
@@ -74,6 +75,8 @@ export function ModelMenu({
   // room for it; in a narrow window, where the chip is at the left, that would
   // put most of the menu off screen (390 px: 249 px of it — step C's probe), so
   // the edge is kept inside the window. Measured when the menu opens.
+  const t = useTr();
+  const syntheticTitle = t(SYNTHETIC_RESULT.title, SYNTHETIC_RESULT.titleKo);
   const [menuLeft, setMenuLeft] = useState<number | null>(null);
   const open = menuLeft !== null;
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -142,8 +145,14 @@ export function ModelMenu({
         aria-label={`Model: ${chipName}`}
         title={
           showingUpload
-            ? 'Uploaded 3D detection results are on screen. Click to switch back to the shipped camera detector, or to upload another file.'
-            : 'The model whose answers are on screen. Click to upload a 3D detection result file.'
+            ? t(
+                'Uploaded 3D detection results are on screen. Click to switch back to the shipped camera detector, or to upload another file.',
+                '올린 3D 결과를 보고 있습니다. 누르면 기본 카메라 모델로 돌아가거나 다른 파일을 올릴 수 있습니다.',
+              )
+            : t(
+                'The model whose answers are on screen. Click to upload a 3D detection result file.',
+                '지금 채점 중인 모델입니다. 누르면 3D 탐지 결과 파일을 올릴 수 있습니다.',
+              )
         }
         onClick={(event) => {
           toggle();
@@ -162,10 +171,10 @@ export function ModelMenu({
           </span>
         )}
         <span className="truncate">{chipName}</span>
-        {showingUpload && uploaded.synthetic && tag(SYNTHETIC_RESULT.tag.toUpperCase(), 'amber', SYNTHETIC_RESULT.title)}
+        {showingUpload && uploaded.synthetic && tag(SYNTHETIC_RESULT.tag.toUpperCase(), 'amber', syntheticTitle)}
         {reading && (
           <span role="status" className="whitespace-nowrap tabular-nums text-sky-300">
-            reading {Math.round(reading.progress * 100)}%
+            {t('reading', '읽는 중')} {Math.round(reading.progress * 100)}%
           </span>
         )}
         {/* Drawn, not typed: the bar's text stays "yolov8n This scene …". */}
@@ -229,10 +238,10 @@ export function ModelMenu({
                   <span className="min-w-0 break-all">{uploaded.fileName}</span>
                   {tag('3D', 'sky')}
                   {tag('UPLOADED', 'zinc')}
-                  {uploaded.synthetic && tag(SYNTHETIC_RESULT.tag.toUpperCase(), 'amber', SYNTHETIC_RESULT.title)}
+                  {uploaded.synthetic && tag(SYNTHETIC_RESULT.tag.toUpperCase(), 'amber', syntheticTitle)}
                 </span>
                 <span className="block text-[11px] leading-[15px] text-zinc-400">
-                  {uploaded.coverage} · {RESULT_KEPT}
+                  {uploaded.coverage} · {t(RESULT_KEPT, RESULT_KEPT_KO)}
                 </span>
               </span>
             </button>
@@ -271,7 +280,14 @@ export function ModelMenu({
             <span className="min-w-0">
               <span className="block text-xs text-zinc-100">Upload 3D results…</span>
               <span className="block text-[11px] leading-[15px] text-zinc-500">
-                a nuScenes detection result file (.json) — read in this browser, not sent anywhere
+                {t(
+                  <>
+                    a nuScenes detection result file (.json) — read in this browser, not sent anywhere
+                  </>,
+                  <>
+                    nuScenes 탐지 결과 파일(.json). 이 브라우저에서만 읽고 서버로 보내지 않습니다
+                  </>,
+                )}
               </span>
             </span>
           </button>
@@ -290,10 +306,17 @@ export function ModelMenu({
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-100">
                   Download sample results
-                  {tag(SYNTHETIC_RESULT.tag.toUpperCase(), 'amber', SYNTHETIC_RESULT.title)}
+                  {tag(SYNTHETIC_RESULT.tag.toUpperCase(), 'amber', syntheticTitle)}
                 </span>
                 <span className="block text-[11px] leading-[15px] text-zinc-500">
-                  a practice file made from this app’s labels ({sample.size}) — not a model’s output
+                  {t(
+                    <>
+                      a practice file made from this app’s labels ({sample.size}) — not a model’s output
+                    </>,
+                    <>
+                      이 앱의 라벨로 만든 연습용 파일({sample.size}). 모델의 결과가 아닙니다
+                    </>,
+                  )}
                 </span>
               </span>
             </a>
@@ -311,7 +334,14 @@ export function ModelMenu({
               <span className="min-w-0">
                 <span className="block text-xs text-rose-300">Remove uploaded results</span>
                 <span className="block text-[11px] leading-[15px] text-zinc-500">
-                  back to the shipped camera detector
+                  {t(
+                    <>
+                      back to the shipped camera detector
+                    </>,
+                    <>
+                      기본 카메라 모델로 돌아갑니다
+                    </>,
+                  )}
                 </span>
               </span>
             </button>
@@ -322,10 +352,18 @@ export function ModelMenu({
             data-part="public-results"
             className="mx-1 mt-1.5 border-t border-zinc-800 px-1.5 pb-1 pt-2 text-[11px] leading-[15px] text-zinc-500"
           >
-            Results of a real model — nuScenes publishes some:
+            {t('Results of a real model — nuScenes publishes some:', '실제 모델의 결과는 nuScenes가 공개한 파일로 볼 수 있습니다:')}
             {/* On a line of its own: broken in the middle ("nus / cenes.org") it cannot be read or copied. */}
             <span className="block select-all whitespace-nowrap font-mono text-zinc-400">{PUBLIC_RESULTS_ADDRESS}</span>
-            437 MB; unzip it and upload its <span className="whitespace-nowrap font-mono text-zinc-400">megvii_val.json</span>.
+            {t(
+              <>
+                437 MB; unzip it and upload its <span className="whitespace-nowrap font-mono text-zinc-400">megvii_val.json</span>.
+              </>,
+              <>
+                437 MB입니다. 압축을 풀고 안의{' '}
+                <span className="whitespace-nowrap font-mono text-zinc-400">megvii_val.json</span>을 올리세요.
+              </>,
+            )}
           </p>
         </div>
       )}

@@ -1,11 +1,13 @@
 'use client';
 
+import { useTr } from '@/components/language';
 import type { UnlabelledFalseAlarm } from '@/lib/evaluation';
 import { cameraShortName } from '@/lib/cameras';
 import type { ReviewMap } from '@/lib/review';
 import {
   SAMPLE_VERDICTS,
   SAMPLE_VERDICT_NAME,
+  SAMPLE_VERDICT_NAME_KO,
   verdictOfItem,
   type SampleSummary,
 } from '@/lib/sampling';
@@ -38,6 +40,7 @@ type Props = {
  * Pure presentation: which boxes, in which order, comes from `lib/sampling`.
  */
 export function SampleList({ sample, records, summary, selectedId, onOpen, unavailable, stepHint }: Props) {
+  const t = useTr();
   const selectedRef = useScrollSelectedIntoView(selectedId);
   return (
     <div className={`flex flex-col h-full ${PANEL_CLASS}`}>
@@ -50,7 +53,7 @@ export function SampleList({ sample, records, summary, selectedId, onOpen, unava
           aria-label="Verdicts so far"
         >
           {SAMPLE_VERDICTS.map((verdict) => (
-            <span key={verdict} className="inline-flex items-center gap-1" title={SAMPLE_VERDICT_NAME[verdict]}>
+            <span key={verdict} className="inline-flex items-center gap-1" title={t(SAMPLE_VERDICT_NAME[verdict], SAMPLE_VERDICT_NAME_KO[verdict])}>
               <SampleVerdictIcon verdict={verdict} size={12} />
               {summary.counts[verdict]}
             </span>
@@ -81,7 +84,7 @@ export function SampleList({ sample, records, summary, selectedId, onOpen, unava
                 <span className="w-6 shrink-0 text-right text-[11px] text-zinc-500">{index + 1}</span>
                 <SampleVerdictIcon verdict={verdict} />
                 <span className="flex-1 min-w-0 truncate text-sm text-zinc-100">{classLabel(item.class)}</span>
-                <span className="w-7 shrink-0 text-right text-[11px] text-zinc-300" title="Score of the model box">
+                <span className="w-7 shrink-0 text-right text-[11px] text-zinc-300" title={t('Score of the model box', '모델 박스의 점수입니다')}>
                   {item.score.toFixed(2)}
                 </span>
                 {/* The scene's number only ("0757"): the full name is in the row's

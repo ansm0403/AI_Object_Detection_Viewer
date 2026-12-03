@@ -1,4 +1,5 @@
-import { OUTCOME_COLOR, OUTCOME_HINT, OUTCOME_LABEL, type EvalKind } from '@/lib/evaluation';
+import { OUTCOME_COLOR, OUTCOME_HINT, OUTCOME_HINT_KO, OUTCOME_LABEL, type EvalKind } from '@/lib/evaluation';
+import { useTr } from '@/components/language';
 
 /**
  * One evaluation outcome as an icon. Four SHAPES, not only four colours, so the
@@ -8,10 +9,11 @@ import { OUTCOME_COLOR, OUTCOME_HINT, OUTCOME_LABEL, type EvalKind } from '@/lib
  * Inline SVG — this project has no icon library.
  */
 export function OutcomeIcon({ kind, size = 14 }: { kind: EvalKind; size?: number }) {
+  const t = useTr();
   const color = OUTCOME_COLOR[kind];
   return (
     <span
-      title={`${OUTCOME_LABEL[kind]} — ${OUTCOME_HINT[kind]}`}
+      title={`${OUTCOME_LABEL[kind]} — ${t(OUTCOME_HINT[kind], OUTCOME_HINT_KO[kind])}`}
       aria-label={OUTCOME_LABEL[kind]}
       role="img"
       className="shrink-0 inline-flex"

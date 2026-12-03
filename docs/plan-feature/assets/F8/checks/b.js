@@ -106,7 +106,7 @@ const editorOpen = (page) => page.locator(SEL.editor).count().then((n) => n > 0)
 const field = (page, name) => page.locator(`${SEL.details} input[data-field="${name}"]`).inputValue();
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--lang=en-US', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
   // ---------------------------------------------------------------- step 0
   for (const w of [1024, 1040, 1100, 1279, 1280, 1536]) {

@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import type { Frame } from '@/lib/types';
 import { getReview } from './records';
 import type { ReviewMap, Verdict } from './types';
@@ -26,13 +27,26 @@ export type ReviewProgress = {
  * frames", which read as "everything" (usage finding #1). It starts with
  * "Reviewed boxes" on purpose: the check scripts find the bar by that.
  */
-export function describeProgress(counts: ReviewCounts, edited = 0, rejectedLeft?: number): string {
+export function describeProgress(
+  counts: ReviewCounts,
+  edited = 0,
+  rejectedLeft?: number,
+  lang: Lang = 'en',
+): string {
   // (usage finding #24) "left" = rejected and not corrected yet (no edit).
   const left =
     rejectedLeft !== undefined && counts.rejected > 0 ? ` (${rejectedLeft} not edited yet)` : '';
   const verdicts = `${counts.approved} approved, ${counts.rejected} rejected${left}, ${counts.unsure} unsure`;
   const edits = edited > 0 ? ` · ${edited} box${edited === 1 ? '' : 'es'} edited in this scene` : '';
-  return `Reviewed boxes in this scene (all its frames): ${counts.reviewed} of ${counts.total} — ${verdicts}${edits}`;
+  const leftKo =
+    rejectedLeft !== undefined && counts.rejected > 0 ? `(아직 고치지 않은 것 ${rejectedLeft}개)` : '';
+  return tr(
+    lang,
+    `Reviewed boxes in this scene (all its frames): ${counts.reviewed} of ${counts.total} — ${verdicts}${edits}`,
+    `이 장면의 박스 ${counts.total}개 중 ${counts.reviewed}개를 검수했습니다(모든 프레임). 승인 ${counts.approved}개, 반려 ${counts.rejected}개${leftKo}, 판단 불가 ${counts.unsure}개${
+      edited > 0 ? ` · 고친 박스 ${edited}개` : ''
+    }`,
+  );
 }
 
 const emptyCounts = (): ReviewCounts => ({

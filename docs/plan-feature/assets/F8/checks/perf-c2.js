@@ -47,7 +47,7 @@ const WINDOW = (dragging) => new Promise((resolve) => {
 });
 
 (async () => {
-  const browser = await chromium.launch({ args: ARGS });
+  const browser = await chromium.launch({ args: ['--lang=en-US', ...ARGS] });
   const context = await browser.newContext({ viewport: { width: 1536, height: 700 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);

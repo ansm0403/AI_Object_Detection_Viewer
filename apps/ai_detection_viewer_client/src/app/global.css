@@ -24,6 +24,11 @@ html {
   scroll-behavior: smooth;
 }
 
+/* (F12) Korean sentences break between words, not inside one ("고르세 / 요"). */
+html:lang(ko) body {
+  word-break: keep-all;
+}
+
 body {
   font-family: inherit;
   line-height: inherit;

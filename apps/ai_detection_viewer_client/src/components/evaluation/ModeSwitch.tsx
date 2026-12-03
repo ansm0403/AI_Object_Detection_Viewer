@@ -1,5 +1,7 @@
 'use client';
 
+import { useTr } from '@/components/language';
+
 /**
  * What the workspace is used for (F5, F7).
  *  - `explore`  — find frames by condition, across all scenes (F7).
@@ -12,13 +14,19 @@
  */
 export type WorkMode = 'explore' | 'review' | 'evaluate';
 
-const MODES: { id: WorkMode; label: string; hint: string }[] = [
-  { id: 'explore', label: 'Explore', hint: 'Find frames by condition, across all scenes' },
-  { id: 'review', label: 'Review', hint: 'Review the 3D labels' },
+const MODES: { id: WorkMode; label: string; hint: string; hintKo: string }[] = [
+  {
+    id: 'explore',
+    label: 'Explore',
+    hint: 'Find frames by condition, across all scenes',
+    hintKo: '모든 장면에서 조건에 맞는 프레임을 찾습니다',
+  },
+  { id: 'review', label: 'Review', hint: 'Review the 3D labels', hintKo: '3D 라벨을 검수합니다' },
   {
     id: 'evaluate',
     label: 'Evaluate',
     hint: 'Score the camera detector against the labels',
+    hintKo: '카메라 탐지 모델의 결과를 라벨과 비교해 채점합니다',
   },
 ];
 
@@ -36,6 +44,7 @@ type Props = {
 
 /** Segmented control in the top bar, styled like the dataset switcher. */
 export function ModeSwitch({ mode, onSelect, evaluateBlocked, exploreBlocked }: Props) {
+  const t = useTr();
   return (
     <div role="group" aria-label="Mode" className="flex items-center rounded-md bg-zinc-800 p-0.5">
       {MODES.map((m) => {
@@ -55,7 +64,7 @@ export function ModeSwitch({ mode, onSelect, evaluateBlocked, exploreBlocked }: 
             // aria-disabled, not `disabled`: a disabled button swallows hover in
             // some browsers and the tooltip that explains WHY would never show.
             aria-disabled={blocked ? true : undefined}
-            title={blocked ?? m.hint}
+            title={blocked ?? t(m.hint, m.hintKo)}
             onClick={(e) => {
               if (blocked) return;
               onSelect(m.id);

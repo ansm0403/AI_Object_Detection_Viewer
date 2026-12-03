@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { cameraShortName } from '@/lib/cameras';
+import { useTr } from '@/components/language';
 
 /** What one thumbnail shows. Everything except the photo is decided by the page. */
 export type CameraThumb = {
@@ -89,6 +90,7 @@ function Thumb({
   onSelect: (name: string) => void;
   shortcutHint?: string;
 }) {
+  const t = useTr();
   const [failed, setFailed] = useState(false);
   // A new frame brings a new photo: forget the previous photo's failure.
   useEffect(() => {
@@ -98,9 +100,9 @@ function Thumb({
   const short = cameraShortName(camera.name);
   const title = [
     camera.name,
-    active ? 'shown above' : 'click to show',
-    marker ? 'the selected box is in this photo' : null,
-    shortcutHint ? `${shortcutHint} to step` : null,
+    active ? t('shown above', '위에 보이는 사진') : t('click to show', '누르면 크게 봅니다'),
+    marker ? t('the selected box is in this photo', '고른 박스가 이 사진에 있습니다') : null,
+    shortcutHint ? t(`${shortcutHint} to step`, `${shortcutHint} 키로 넘깁니다`) : null,
   ]
     .filter(Boolean)
     .join(' · ');

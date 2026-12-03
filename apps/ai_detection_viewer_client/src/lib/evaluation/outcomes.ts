@@ -37,6 +37,14 @@ export const OUTCOME_HINT: Record<EvalKind, string> = {
   'not-scored': 'Label less than 40% visible — left out of the score either way',
 };
 
+/** (F12) The same in Korean. */
+export const OUTCOME_HINT_KO: Record<EvalKind, string> = {
+  found: '찾음: 라벨과 충분히 겹치는 같은 클래스의 모델 박스가 있습니다(true positive)',
+  missed: '놓침: 라벨은 있는데, 충분히 겹치는 같은 클래스의 모델 박스가 없습니다(false negative)',
+  'false-alarm': '헛짚음: 모델 박스는 있는데, 맞는 같은 클래스의 라벨이 없습니다(false positive)',
+  'not-scored': '채점 제외: 40%보다 적게 보이는 라벨이라 채점하지 않습니다',
+};
+
 /** emerald-400 / rose-400 / amber-400 / zinc-500. */
 export const OUTCOME_COLOR: Record<EvalKind, string> = {
   found: '#34d399',

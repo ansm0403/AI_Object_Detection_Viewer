@@ -1,3 +1,4 @@
+import { tr, type Lang } from '@/lib/i18n';
 import type { EvalResult, FrameCamerasEvaluation } from '@/lib/evaluation';
 import { detectionDistance } from '@/lib/selectors/distance-filter';
 import type { Frame } from '@/lib/types';
@@ -189,8 +190,28 @@ const MODEL_NOUN: Record<Extract<SearchCondition, { kind: 'model' }>['what'], st
   unlabelled: 'false alarms with no label nearby',
 };
 
+const MODEL_NOUN_KO: Record<Extract<SearchCondition, { kind: 'model' }>['what'], string> = {
+  missed: '모델이 놓친 라벨',
+  'false-alarm': '모델의 헛짚음',
+  unlabelled: '근처에 라벨이 없는 헛짚음',
+};
+
 /** What the condition counts, without the minimum: "person within 20 m". */
-export function conditionSubject(condition: SearchCondition): string {
+export function conditionSubject(condition: SearchCondition, lang: Lang = 'en'): string {
+  if (lang === 'ko') {
+    switch (condition.kind) {
+      case 'objects': {
+        const what = condition.class === null ? '박스' : classLabel(condition.class);
+        return condition.within === null ? what : `${condition.within} m 안의 ${what}`;
+      }
+      case 'no-lidar':
+        return 'LiDAR 점이 없는 박스';
+      case 'model':
+        return MODEL_NOUN_KO[condition.what];
+      case 'time':
+        return condition.night ? '밤 장면' : '낮 장면';
+    }
+  }
   switch (condition.kind) {
     case 'objects': {
       const what = condition.class === null ? 'boxes' : classLabel(condition.class);
@@ -206,8 +227,8 @@ export function conditionSubject(condition: SearchCondition): string {
 }
 
 /** The condition as the chip shows it: "person within 20 m ≥ 5", "night scene". */
-export function describeCondition(condition: SearchCondition): string {
-  const subject = conditionSubject(condition);
+export function describeCondition(condition: SearchCondition, lang: Lang = 'en'): string {
+  const subject = conditionSubject(condition, lang);
   return condition.kind === 'time' ? subject : `${subject} ≥ ${condition.min}`;
 }
 
@@ -231,9 +252,16 @@ export function describeValue(
   condition: SearchCondition,
   value: number | null,
   photos?: number,
+  lang: Lang = 'en',
 ): string {
-  if (condition.kind === 'time') return conditionSubject(condition);
-  if (value === null) return 'not evaluated';
+  if (condition.kind === 'time') return conditionSubject(condition, lang);
+  if (value === null) return tr(lang, 'not evaluated', '채점하지 않음');
+  if (lang === 'ko') {
+    const counted = `${conditionSubject(condition, lang)} ${value}개`;
+    if (condition.kind !== 'model') return counted;
+    // The sum over the photos, not a number of objects (usage finding #43).
+    return photos === 1 ? `${counted} (사진 1장)` : `${counted} (사진 ${photos ? `${photos}장` : '전부'}의 합)`;
+  }
   if (condition.kind === 'model') {
     const [one, many] = MODEL_VALUE[condition.what];
     const over = photos && photos > 1 ? `the ${photos} photos` : photos === 1 ? 'the photo' : 'the frame’s photos';

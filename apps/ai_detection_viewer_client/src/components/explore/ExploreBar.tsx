@@ -1,5 +1,6 @@
 'use client';
 
+import { useLang, useTr } from '@/components/language';
 import { useEffect, useRef, useState } from 'react';
 import {
   describeCondition,
@@ -35,6 +36,15 @@ const KIND_LABEL: Record<Kind, string> = {
   'false-alarm': 'Model: false alarms',
   unlabelled: 'Model: false alarms with no label nearby',
 };
+const KIND_LABEL_KO: Record<Kind, string> = {
+  objects: '어떤 클래스의 물체',
+  'no-lidar': 'LiDAR 점이 없는 박스',
+  night: '밤 장면',
+  day: '낮 장면',
+  missed: '모델: 놓친 라벨',
+  'false-alarm': '모델: 헛짚음',
+  unlabelled: '모델: 근처에 라벨이 없는 헛짚음',
+};
 const MODEL_KINDS: readonly Kind[] = ['missed', 'false-alarm', 'unlabelled'];
 
 const CHIP =
@@ -49,6 +59,8 @@ const FIELD =
  * `lib/search`.
  */
 export function ExploreBar({ conditions, onChange, presets, classes, allowModel, matched, total }: Props) {
+  const lang = useLang();
+  const t = useTr();
   const [editor, setEditor] = useState<{ left: number; top: number } | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -144,7 +156,9 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
           the page 196 px sideways at 390 px). Wide: one row, scrolling sideways. */}
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:flex-nowrap lg:overflow-x-auto">
         {conditions.length === 0 && (
-          <span className="text-xs text-zinc-500 lg:whitespace-nowrap">no condition — every frame is listed</span>
+          <span className="text-xs text-zinc-500 lg:whitespace-nowrap">
+            {t('no condition — every frame is listed', '조건 없음: 모든 프레임이 나옵니다')}
+          </span>
         )}
         {conditions.map((condition, index) => (
           <span
@@ -152,7 +166,7 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
             className={`${CHIP} bg-sky-500/15 text-sky-100 ring-1 ring-inset ring-sky-400/40`}
           >
             {index > 0 && <span className="text-[10px] uppercase text-sky-300/70">and</span>}
-            {describeCondition(condition)}
+            {describeCondition(condition, lang)}
             <button
               type="button"
               onClick={() => onChange(conditions.filter((_, i) => i !== index))}
@@ -183,7 +197,7 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
             <button
               key={preset.id}
               type="button"
-              title={presetTitle(preset, { active, conditionsOnScreen: conditions.length })}
+              title={presetTitle(preset, { active, conditionsOnScreen: conditions.length }, lang)}
               aria-pressed={active}
               onClick={() => onChange(active ? [] : [...preset.conditions])}
               className={`${CHIP} shrink-0 ${
@@ -232,7 +246,7 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
               <select value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={FIELD}>
                 {kinds.map((k) => (
                   <option key={k} value={k}>
-                    {KIND_LABEL[k]}
+                    {t(KIND_LABEL[k], KIND_LABEL_KO[k])}
                   </option>
                 ))}
               </select>
@@ -242,7 +256,7 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
                 <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] text-zinc-400">
                   Class
                   <select value={cls} onChange={(e) => setCls(e.target.value)} className={FIELD}>
-                    <option value="">any class</option>
+                    <option value="">{t('any class', '모든 클래스')}</option>
                     {classes.map((name) => (
                       <option key={name} value={name} title={name}>
                         {classLabel(name)}
@@ -258,7 +272,7 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
                     step={1}
                     value={within}
                     onChange={(e) => setWithin(e.target.value)}
-                    placeholder="any"
+                    placeholder={t('any', '전부')}
                     className={`${FIELD} tabular-nums`}
                   />
                 </label>
@@ -278,8 +292,8 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
               </label>
             )}
             <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="min-w-0 truncate text-[11px] text-zinc-300" title={describeCondition(draft())}>
-                {describeCondition(draft())}
+              <span className="min-w-0 truncate text-[11px] text-zinc-300" title={describeCondition(draft(), lang)}>
+                {describeCondition(draft(), lang)}
               </span>
               <button
                 type="submit"
@@ -290,12 +304,24 @@ export function ExploreBar({ conditions, onChange, presets, classes, allowModel,
             </div>
             <p className="text-[10px] leading-snug text-zinc-500">
               {kind === 'night' || kind === 'day'
-                ? 'Day / night comes from the scene description — nuScenes has no such field.'
+                ? t(
+                    'Day / night comes from the scene description — nuScenes has no such field.',
+                    '낮과 밤은 장면 설명에서 읽은 것입니다. nuScenes에는 낮과 밤을 적는 칸이 없습니다.',
+                  )
                 : MODEL_KINDS.includes(kind)
-                  ? 'Counted per photo, at the default rules (score ≥ 0.25, IoU ≥ 0.3).'
+                  ? t(
+                      'Counted per photo, at the default rules (score ≥ 0.25, IoU ≥ 0.3).',
+                      '사진마다 기본 기준(점수 0.25 이상, IoU 0.3 이상)으로 센 개수입니다.',
+                    )
                   : kind === 'no-lidar'
-                    ? 'nuScenes’ own count of LiDAR points inside each box (0 = no sensor evidence).'
-                    : 'Distance is measured from the car to the centre of the 3D box.'}
+                    ? t(
+                        'nuScenes’ own count of LiDAR points inside each box (0 = no sensor evidence).',
+                        'nuScenes가 박스 안에서 센 LiDAR 점의 수입니다. 0이면 센서에 잡힌 점이 없습니다.',
+                      )
+                    : t(
+                        'Distance is measured from the car to the centre of the 3D box.',
+                        '거리는 우리 차에서 3D 박스의 중심까지 잰 값입니다.',
+                      )}
             </p>
           </form>
         </div>

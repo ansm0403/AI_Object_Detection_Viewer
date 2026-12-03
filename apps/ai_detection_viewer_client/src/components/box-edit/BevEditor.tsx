@@ -29,13 +29,14 @@ import {
   type SizeField,
 } from '@/lib/editing';
 import { closenessParts, type EditCloseness } from '@/lib/review';
-import { PATH_LEGEND, type Path } from '@/lib/tracks';
+import { pathLegend, type Path } from '@/lib/tracks';
 import type { Frame, Point3D } from '@/lib/types';
 import { getClassColor } from '@/lib/ui/class-colors';
 import { ViewerLabel } from '@/components/workspace';
 import { BevPath } from './BevPath';
 import { BevPoints, INSIDE_COLOR } from './BevPoints';
 import { labelNameOf } from './labels';
+import { useLang, useTr } from '@/components/language';
 import type { EditTarget } from './useBoxEditor';
 
 type PointsStatus = 'inline' | 'loading' | 'ready' | 'failed';
@@ -194,6 +195,9 @@ export function BevEditor({
   onDragEnd,
   onDragCancel,
 }: Props) {
+  const lang = useLang();
+  const t = useTr();
+  const legendOfPath = pathLegend(lang);
   const rootRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<PixelSize>({ width: 0, height: 0 });
 
@@ -626,7 +630,7 @@ export function BevEditor({
           data-part="compass"
           className="absolute top-2 right-2 z-10 pointer-events-none rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 bg-zinc-950/70 ring-1 ring-zinc-700 whitespace-nowrap"
         >
-          ↑ front of the car
+          {t('↑ front of the car', '↑ 우리 차의 앞쪽')}
         </span>
       )}
 
@@ -635,7 +639,7 @@ export function BevEditor({
           data-part="zoom-hint"
           className="absolute top-9 left-2 z-10 pointer-events-none rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 bg-zinc-950/80 ring-1 ring-zinc-700 whitespace-nowrap"
         >
-          Zoom in to resize or turn the box
+          {t('Zoom in to resize or turn the box', '확대하면 크기와 방향을 고칠 수 있습니다')}
         </span>
       )}
       {target && locked && (
@@ -662,9 +666,9 @@ export function BevEditor({
           <span aria-hidden="true" style={{ color: INSIDE_COLOR }}>
             ■
           </span>{' '}
-          points inside the box
+          {t('points inside the box', '박스 안의 점')}
           {labelFootprint && (
-            <span className="text-zinc-300"> · - - - {labelNameOf(practice)}</span>
+            <span className="text-zinc-300"> · - - - {labelNameOf(practice, lang)}</span>
           )}
         </span>
         {/* (F9) The two halves of a path, said apart (Rule #6): the dots are box
@@ -673,10 +677,10 @@ export function BevEditor({
         {path && path.segments.length > 0 && (
           <span data-part="path-legend" className="block text-zinc-300">
             <span className="block">
-              <span aria-hidden="true" className="text-white">●</span> {PATH_LEGEND.point}
+              <span aria-hidden="true" className="text-white">●</span> {legendOfPath.point}
             </span>
             <span className="block">
-              <span aria-hidden="true" className="text-white">—</span> {PATH_LEGEND.line}
+              <span aria-hidden="true" className="text-white">—</span> {legendOfPath.line}
             </span>
           </span>
         )}
@@ -687,9 +691,12 @@ export function BevEditor({
         )}
         {size.width >= LEGEND_OPERATING_MIN_WIDTH && (
           <span className="block whitespace-nowrap">
-            Drag the box: move · squares: resize · knob: turn · wheel: zoom · background: pan
+            {t(
+              'Drag the box: move · squares: resize · knob: turn · wheel: zoom · background: pan',
+              '박스 끌기: 이동 · 네모: 크기 · 동그라미: 방향 · 휠: 확대 · 바탕 끌기: 화면 이동',
+            )}
             <span data-part="legend-keys" className="block">
-              Arrow keys: move 5 cm · with Shift: 50 cm
+              {t('Arrow keys: move 5 cm · with Shift: 50 cm', '화살표 키: 5 cm 이동 · Shift와 함께: 50 cm')}
             </span>
           </span>
         )}
@@ -776,17 +783,22 @@ function Square({
  * table (green = closer than the practice set showed it).
  */
 function ClosenessLine({ row, named }: { row: EditCloseness; named: boolean }) {
+  const t = useTr();
   const parts = closenessParts(row);
-  const title = `How far this box is from the nuScenes label it was made from: ${parts
+  const measures = parts
     .map((p) => `${p.name} ${p.from !== null ? `${p.from} → ` : ''}${p.to} ${p.unit}`)
-    .join(', ')}. "a → b": the practice set had it a away; with your edit it is b. Hide answers in the review panel to hide this.`;
+    .join(', ');
+  const title = t(
+    `How far this box is from the nuScenes label it was made from: ${measures}. "a → b": the practice set had it a away; with your edit it is b. Hide answers in the review panel to hide this.`,
+    `이 박스와 진짜 nuScenes 라벨의 차이입니다: ${measures}. "a → b"에서 a는 고치기 전, b는 고친 뒤의 차이입니다. 검수 패널의 Hide answers를 누르면 이 줄이 사라집니다.`,
+  );
   return (
     <span
       data-part="closeness-line"
       title={title}
       className="absolute top-8 left-2 z-10 rounded px-1.5 py-0.5 text-[10px] font-medium leading-[14px] whitespace-nowrap tabular-nums text-zinc-300 bg-zinc-950/80 ring-1 ring-inset ring-amber-500/45"
     >
-      <span className="text-amber-300">{named ? 'To the real label' : 'Real label'}</span>
+      <span className="text-amber-300">{named ? t('To the real label', '진짜 라벨까지') : t('Real label', '진짜 라벨')}</span>
       {parts.map((p) => (
         <span key={p.name} data-measure={p.name}>
           {' · '}

@@ -88,7 +88,7 @@ fs.mkdirSync(TMP, { recursive: true });
   await s.chooseFile(FILE);
   d = await s.dialog();
   check('C-15 with no review left: Reviews 0 | 4, on the same box 1 (the edit)', d.rows[0].startsWith('Reviews|0|4|') && d.rows[2].startsWith('On the same box||1|'), d.rows.join(' ; '));
-  check('C-16 "add" says it keeps the edit and adds the 4 reviews', d.choices[0].body === 'Keeps the 0 reviews and 1 box edit in this browser. Adds the 4 reviews and 0 box edits that are only in the file. On the 1 box that is in both, this browser’s record stays.', d.choices[0].body);
+  check('C-16 "add" says it keeps the edit and adds the 4 reviews', d.choices[0].body === 'Keeps the 0 reviews and 1 box edit in this browser. Adds the 4 reviews and 0 box edits that are only in the file. On the 1 record that is in both, this browser’s record stays.', d.choices[0].body);
   await s.dialogButton('Import').click(); await wait(500);
   d = await s.dialog();
   check('C-17 after Import the dialog says what happened and only offers Close', d.status === 'Added 4 reviews and 0 box edits. This browser now holds 4 reviews and 1 box edit. Practice reviews and sample-check verdicts were not touched.' && d.buttons.join(',') === 'Close,Close', `${d.status} / ${d.buttons}`);
