@@ -1,10 +1,12 @@
 'use client';
 
 import { useMemo } from 'react';
+import type { EditMap } from '@/lib/editing';
 import {
   positionOf,
   rejectedBoxes,
   rejectedIndexAt,
+  rejectedLeft,
   stepRejected,
   type RejectedBox,
   type ReviewMap,
@@ -18,6 +20,8 @@ type Options = {
   /** Every scene whose boxes are in memory, in catalog order. */
   scenes: readonly SceneFrames[];
   reviews: ReviewMap;
+  /** (#24) The box edits of the same scope: an edited rejected box is no longer "left". */
+  edits: EditMap;
   /** The page's filter rule: the ids of a frame's boxes that are not hidden. */
   visibleIdsOf: (frame: Frame) => ReadonlySet<string>;
   /** Where the reviewer is. */
@@ -32,9 +36,15 @@ type Options = {
 export type RejectedWalk = {
   /** Rejected boxes that can be worked on (not hidden by the filters). */
   count: number;
+  /** (#24) Of those, the ones without an edit yet — what is left to correct. */
+  left: number;
   /** 0-based place of the box on screen among them; `null` when it is not one of them. */
   index: number | null;
-  /** Absent when there is no other rejected box to go to (or stepping is blocked). */
+  /**
+   * To the next / previous rejected box that has NO edit yet (#24): a corrected
+   * box is passed by. Absent when there is none to go to (all are corrected,
+   * the only one left is the box on screen, or stepping is blocked).
+   */
   onNext?: () => void;
   onPrev?: () => void;
 };
@@ -51,6 +61,7 @@ export function useRejectedWalk({
   on,
   scenes,
   reviews,
+  edits,
   visibleIdsOf,
   frameId,
   objectId,
@@ -58,22 +69,24 @@ export function useRejectedWalk({
   open,
 }: Options): RejectedWalk {
   const boxes = useMemo<RejectedBox[]>(
-    () => (on ? rejectedBoxes(scenes, reviews, visibleIdsOf) : []),
-    [on, scenes, reviews, visibleIdsOf],
+    () => (on ? rejectedBoxes(scenes, reviews, visibleIdsOf, edits) : []),
+    [on, scenes, reviews, visibleIdsOf, edits],
   );
+  const left = useMemo(() => rejectedLeft(boxes), [boxes]);
   const position = useMemo(
     () => (on ? positionOf(scenes, frameId, objectId) : null),
     [on, scenes, frameId, objectId],
   );
   return useMemo(() => {
     const index = rejectedIndexAt(boxes, position);
-    const next = blocked ? null : stepRejected(boxes, position, 1);
-    const prev = blocked ? null : stepRejected(boxes, position, -1);
+    const next = blocked ? null : stepRejected(left, position, 1);
+    const prev = blocked ? null : stepRejected(left, position, -1);
     return {
       count: boxes.length,
+      left: left.length,
       index: index === -1 ? null : index,
       onNext: next ? () => open(next) : undefined,
       onPrev: prev ? () => open(prev) : undefined,
     };
-  }, [boxes, position, blocked, open]);
+  }, [boxes, left, position, blocked, open]);
 }

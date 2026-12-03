@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { withVerdict } from './records';
-import { positionOf, rejectedBoxes, rejectedIndexAt, stepRejected, type SceneFrames } from './rejected';
+import { withEdit, type EditMap } from '@/lib/editing';
+import {
+  countRejectedLeft,
+  positionOf,
+  rejectedBoxes,
+  rejectedIndexAt,
+  rejectedLeft,
+  stepRejected,
+  type SceneFrames,
+} from './rejected';
 import { makeBox, makeFrame } from './test-helpers';
 import type { ReviewMap } from './types';
 
@@ -54,8 +63,8 @@ describe('rejectedBoxes', () => {
 
   it('names the scene and the position of each box', () => {
     const [first, , , fourth] = rejectedBoxes(scenes, sample());
-    expect(first).toEqual({ scene: 'scene-A', frameId: 'a1', objectId: 'a', at: [0, 0, 0] });
-    expect(fourth).toEqual({ scene: 'scene-B', frameId: 'b1', objectId: 'x', at: [1, 0, 0] });
+    expect(first).toEqual({ scene: 'scene-A', frameId: 'a1', objectId: 'a', at: [0, 0, 0], edited: false });
+    expect(fourth).toEqual({ scene: 'scene-B', frameId: 'b1', objectId: 'x', at: [1, 0, 0], edited: false });
   });
 
   it('nothing rejected → an empty list', () => {
@@ -163,5 +172,71 @@ describe('rejectedIndexAt', () => {
     expect(rejectedIndexAt(boxes, positionOf(scenes, 'a1', 'b'))).toBe(-1);
     expect(rejectedIndexAt(boxes, positionOf(scenes, 'a1', null))).toBe(-1);
     expect(rejectedIndexAt(boxes, null)).toBe(-1);
+  });
+});
+
+// (usage finding #24) A rejected box that carries an edit has been corrected:
+// it stays rejected, but it is no longer work left.
+const SOME_BOX = { translation: [1, 2, 0.5] as [number, number, number], size: [1, 2, 1] as [number, number, number], yaw: 0 };
+const edited = (...keys: [string, string][]): EditMap =>
+  keys.reduce<EditMap>((map, [frameId, objectId]) => withEdit(map, frameId, objectId, SOME_BOX, T), {});
+
+describe('edited rejected boxes (#24)', () => {
+  const edits = edited(['a1', 'c'], ['b1', 'x'], ['a1', 'b']); // a1/b is approved, not rejected
+
+  it('every rejected box is still listed, marked when it carries an edit', () => {
+    const boxes = rejectedBoxes(scenes, sample(), undefined, edits);
+    expect(ids(boxes)).toEqual(['a1/a', 'a1/c', 'a2/d', 'b1/x', 'b2/a']);
+    expect(boxes.map((b) => b.edited)).toEqual([false, true, false, true, false]);
+  });
+
+  it('without edits nothing is marked (the old call keeps its meaning)', () => {
+    expect(rejectedBoxes(scenes, sample()).every((b) => !b.edited)).toBe(true);
+  });
+
+  it('an edit of the same OBJECT in another frame does not count: a box is a (frame, object) pair', () => {
+    const boxes = rejectedBoxes(scenes, sample(), undefined, edited(['a2', 'a']));
+    expect(boxes.filter((b) => b.edited)).toEqual([]);
+  });
+
+  it('left = the rejected boxes without an edit, in walking order', () => {
+    expect(ids(rejectedLeft(rejectedBoxes(scenes, sample(), undefined, edits)))).toEqual(['a1/a', 'a2/d', 'b2/a']);
+  });
+
+  it('the walk over the left boxes passes a corrected one by, also from a corrected one', () => {
+    const left = rejectedLeft(rejectedBoxes(scenes, sample(), undefined, edits));
+    // from a1/a the next is a2/d (a1/c is corrected)
+    expect(stepRejected(left, positionOf(scenes, 'a1', 'a'), 1)?.objectId).toBe('d');
+    // standing ON a corrected box (a1/c): next a2/d, previous a1/a
+    expect(stepRejected(left, positionOf(scenes, 'a1', 'c'), 1)?.frameId).toBe('a2');
+    expect(stepRejected(left, positionOf(scenes, 'a1', 'c'), -1)?.objectId).toBe('a');
+    // from b2/a the next wraps to a1/a, skipping b1/x on the way back
+    expect(stepRejected(left, positionOf(scenes, 'b2', 'a'), -1)?.frameId).toBe('a2');
+  });
+
+  it('all corrected: nothing left, nowhere to go', () => {
+    const all = edited(['a1', 'a'], ['a1', 'c'], ['a2', 'd'], ['b1', 'x'], ['b2', 'a']);
+    const left = rejectedLeft(rejectedBoxes(scenes, sample(), undefined, all));
+    expect(left).toEqual([]);
+    expect(stepRejected(left, positionOf(scenes, 'a1', 'a'), 1)).toBeNull();
+  });
+});
+
+describe('countRejectedLeft (#24)', () => {
+  const frames = scenes[0].frames;
+
+  it('counts the rejected boxes of the frames that carry no edit', () => {
+    expect(countRejectedLeft(frames, sample(), {})).toBe(3); // a1/a, a1/c, a2/d
+    expect(countRejectedLeft(frames, sample(), edited(['a1', 'c']))).toBe(2);
+    expect(countRejectedLeft(frames, sample(), edited(['a1', 'a'], ['a1', 'c'], ['a2', 'd']))).toBe(0);
+  });
+
+  it('an edit of a box that is not rejected changes nothing', () => {
+    expect(countRejectedLeft(frames, sample(), edited(['a1', 'b'], ['a3', 'e']))).toBe(3);
+  });
+
+  it('records whose box is not in the frames are ignored (as countFrameReviews does)', () => {
+    expect(countRejectedLeft(frames, reject(sample(), 'gone', 'z'), {})).toBe(3);
+    expect(countRejectedLeft([], sample(), {})).toBe(0);
   });
 });

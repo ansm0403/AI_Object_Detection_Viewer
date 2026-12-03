@@ -13,6 +13,7 @@ import {
   elevationRectOf,
   elevationSilhouetteOf,
   fitElevation,
+  nudgeInElevation,
   slabPoints,
 } from './elevation';
 import { MAX_BOX_SIZE, MAX_LIFT, MIN_BOX_SIZE, readBoxField, setBoxField } from './gestures';
@@ -86,6 +87,63 @@ describe('elevationSilhouetteOf (the label, seen in the view of the edited box)'
     expect(label.top).toBeCloseTo(-0.8, 12);
     expect(label.bottom).toBeCloseTo(0.8, 12);
     expect(elevationRectOf(taller, 'side', LABEL).top).toBeCloseTo(-1.2, 12);
+  });
+});
+
+describe('nudgeInElevation (usage finding #25)', () => {
+  // Where the box was, seen in the view of where it is now: a box moved by +d
+  // across its view sees its old self d to the LEFT (centre −d).
+  const oldCentreIn = (moved: BoxValues, kind: 'side' | 'front') => {
+    const r = elevationSilhouetteOf(LABEL, moved, kind, LABEL);
+    return (r.left + r.right) / 2;
+  };
+
+  it.each(['side', 'front'] as const)('%s view: → moves the box to the RIGHT of that view, by the step', (kind) => {
+    const moved = nudgeInElevation(LABEL, kind, [0.05, 0], LABEL);
+    expect(oldCentreIn(moved, kind)).toBeCloseTo(-0.05, 12);
+    // Nothing else changes: height, size, heading.
+    expect(moved.translation[2]).toBe(LABEL.translation[2]);
+    expect(moved.size).toEqual(LABEL.size);
+    expect(moved.yaw).toBe(LABEL.yaw);
+  });
+
+  it('side view: → is the box\'s FRONT (along its heading), front view: → is the box\'s LEFT', () => {
+    const [x, y] = LABEL.translation;
+    const side = nudgeInElevation(LABEL, 'side', [1, 0], LABEL);
+    expect(side.translation[0] - x).toBeCloseTo(Math.cos(LABEL.yaw), 12);
+    expect(side.translation[1] - y).toBeCloseTo(Math.sin(LABEL.yaw), 12);
+    const front = nudgeInElevation(LABEL, 'front', [1, 0], LABEL);
+    expect(front.translation[0] - x).toBeCloseTo(-Math.sin(LABEL.yaw), 12);
+    expect(front.translation[1] - y).toBeCloseTo(Math.cos(LABEL.yaw), 12);
+  });
+
+  it('a step across in the side view does not move the box in the front view, and the other way round', () => {
+    const side = nudgeInElevation(LABEL, 'side', [0.5, 0], LABEL);
+    expect(oldCentreIn(side, 'front')).toBeCloseTo(0, 12);
+    const front = nudgeInElevation(LABEL, 'front', [0.5, 0], LABEL);
+    expect(oldCentreIn(front, 'side')).toBeCloseTo(0, 12);
+  });
+
+  it.each(['side', 'front'] as const)('%s view: ↑ (y −) lifts the whole box, ↓ lowers it; x / y stay', (kind) => {
+    const up = nudgeInElevation(LABEL, kind, [0, -0.05], LABEL);
+    expect(up.translation[2]).toBeCloseTo(0.85, 12);
+    expect(up.translation.slice(0, 2)).toEqual(LABEL.translation.slice(0, 2));
+    expect(up.size).toEqual(LABEL.size);
+    const down = nudgeInElevation(LABEL, kind, [0, 0.5], LABEL);
+    expect(down.translation[2]).toBeCloseTo(0.3, 12);
+    // Drawn where the view expects it: 0.05 m higher = 0.05 m smaller y.
+    expect(elevationRectOf(up, kind, LABEL).top).toBeCloseTo(elevationRectOf(LABEL, kind, LABEL).top - 0.05, 12);
+  });
+
+  it('up / down stays inside the same ±20 m band as a drag', () => {
+    const high = { ...LABEL, translation: [10, 3, LABEL.translation[2] + MAX_LIFT] as BoxValues['translation'] };
+    const next = nudgeInElevation(high, 'side', [0, -0.5], LABEL);
+    expect(bottomOf(next)).toBeCloseTo(bottomOf(LABEL) + MAX_LIFT, 12);
+  });
+
+  it('a step that is not a number leaves the box as it is', () => {
+    expect(nudgeInElevation(LABEL, 'side', [Number.NaN, 0], LABEL)).toBe(LABEL);
+    expect(nudgeInElevation(LABEL, 'front', [0, Number.POSITIVE_INFINITY], LABEL)).toBe(LABEL);
   });
 });
 

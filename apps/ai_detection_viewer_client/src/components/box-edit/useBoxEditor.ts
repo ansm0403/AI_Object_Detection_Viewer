@@ -16,6 +16,7 @@ import {
   labelValuesOf,
   makeBevProjector,
   nudgeBox,
+  nudgeInElevation,
   pushHistory,
   redoHistory,
   replaceBoxes,
@@ -33,7 +34,9 @@ import {
   type DragHandle,
   type EditMap,
   type ElevationHandle,
+  type ElevationKind,
   type EditScope,
+  type SizeField,
   type History,
 } from '@/lib/editing';
 import type { Vec3 } from '@/lib/geometry';
@@ -165,6 +168,23 @@ export function useBoxEditor({
   // Where the entrance animation starts: the list row of the box, relative to
   // the top-left corner of the editor (CSS `transform-origin`).
   const [growFrom, setGrowFrom] = useState<string | null>(null);
+  // (usage finding #25) The side / front view the pointer is over: the arrow
+  // keys then move the box as THAT view shows it. `null` = as the top view
+  // shows it (the pointer is over the top view, the panel, or anywhere else).
+  const [keyView, setKeyView] = useState<ElevationKind | null>(null);
+  /** The pointer came into (`true`) or left (`false`) a side / front view. */
+  const pointerInView = useCallback((kind: ElevationKind, here: boolean) => {
+    setKeyView((current) => (here ? kind : current === kind ? null : current));
+  }, []);
+  // (usage finding #26) The Length / Width field under the pointer and the one
+  // being typed in: the views light that size's edges. The pointer wins — it
+  // is what the reviewer is looking at now.
+  const [sizeHover, setSizeHover] = useState<SizeField | null>(null);
+  const [sizeFocus, setSizeFocus] = useState<SizeField | null>(null);
+  /** A size field was hovered / focused (`field`) or left (`null`). */
+  const showSize = useCallback((source: 'hover' | 'focus', field: SizeField | null) => {
+    (source === 'hover' ? setSizeHover : setSizeFocus)(field);
+  }, []);
 
   // Leaving review mode (another mode, dataset, or data that cannot be edited)
   // closes the editor. Adjusted while rendering, so it is never open for a
@@ -457,8 +477,9 @@ export function useBoxEditor({
   );
 
   /**
-   * Move the box by a step as the top view shows it (metres; x right, y down).
-   * A run of steps (see `NUDGE_RUN_MS`) is one undo step.
+   * Move the box by a step as the top view shows it (metres; x right, y down)
+   * — or, while the pointer is over a side / front view, as THAT view shows it
+   * (usage finding #25). A run of steps (see `NUDGE_RUN_MS`) is one undo step.
    */
   const lastNudge = useRef<{ key: string; at: number } | null>(null);
   const nudge = useCallback(
@@ -467,7 +488,11 @@ export function useBoxEditor({
       if (!session || session.key !== base.key) return;
       const now = performance.now();
       if (now - since.current < MIN_LOOK_MS) return;
-      const next = nudgeBox(base.stored, delta, projector);
+      const next =
+        keyView === null
+          ? nudgeBox(base.stored, delta, projector)
+          : nudgeInElevation(base.stored, keyView, delta, base.label);
+      if (sameBoxValues(next, base.stored)) return; // at the edge of the band: nothing moved
       const inRun =
         lastNudge.current !== null &&
         lastNudge.current.key === base.key &&
@@ -481,7 +506,7 @@ export function useBoxEditor({
       setSession({ ...session, history: amendHistory(session.history, next) });
       followWithCamera(base.objectId, next);
     },
-    [locked, base, projector, session, commit, store, followWithCamera],
+    [locked, base, projector, keyView, session, commit, store, followWithCamera],
   );
 
   const step = useCallback(
@@ -521,6 +546,9 @@ export function useBoxEditor({
     rise.current = null;
     setDraft(null);
     setWanted(false);
+    setKeyView(null);
+    setSizeHover(null);
+    setSizeFocus(null);
   }, [setDraft]);
   const toggleView = useCallback(() => {
     // (F11) Not while a handle is held: switching re-creates the views (their
@@ -538,6 +566,12 @@ export function useBoxEditor({
     canEnter: available && editable && block === null && selectedId !== null,
     view,
     growFrom,
+    /** (#25) The side / front view the arrow keys work in; null = the top view. */
+    keyView: editing ? keyView : null,
+    pointerInView,
+    /** (#26) The size whose edges the views light; null = none. */
+    sizeShown: editing ? (sizeHover ?? sizeFocus) : null,
+    showSize,
     projector,
     target,
     /** Why the box cannot be changed right now; null = it can. */

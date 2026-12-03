@@ -26,8 +26,11 @@ export type ReviewProgress = {
  * frames", which read as "everything" (usage finding #1). It starts with
  * "Reviewed boxes" on purpose: the check scripts find the bar by that.
  */
-export function describeProgress(counts: ReviewCounts, edited = 0): string {
-  const verdicts = `${counts.approved} approved, ${counts.rejected} rejected, ${counts.unsure} unsure`;
+export function describeProgress(counts: ReviewCounts, edited = 0, rejectedLeft?: number): string {
+  // (usage finding #24) "left" = rejected and not corrected yet (no edit).
+  const left =
+    rejectedLeft !== undefined && counts.rejected > 0 ? ` (${rejectedLeft} not edited yet)` : '';
+  const verdicts = `${counts.approved} approved, ${counts.rejected} rejected${left}, ${counts.unsure} unsure`;
   const edits = edited > 0 ? ` · ${edited} box${edited === 1 ? '' : 'es'} edited in this scene` : '';
   return `Reviewed boxes in this scene (all its frames): ${counts.reviewed} of ${counts.total} — ${verdicts}${edits}`;
 }

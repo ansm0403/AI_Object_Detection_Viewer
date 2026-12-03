@@ -1,13 +1,23 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import {
   fitViewTo,
+  placeSizeLabel,
   footprintOf,
   footprintOfRendered,
   panView,
   pixelToBev,
   scaleBarMetres,
+  sizeEdgeLabel,
+  sizeEdgesOf,
   viewBoxOf,
   zoomView,
   type BevPoint,
@@ -15,7 +25,10 @@ import {
   type BevView,
   type DragHandle,
   type PixelSize,
+  type PxRect,
+  type SizeField,
 } from '@/lib/editing';
+import { closenessParts, type EditCloseness } from '@/lib/review';
 import { PATH_LEGEND, type Path } from '@/lib/tracks';
 import type { Frame, Point3D } from '@/lib/types';
 import { getClassColor } from '@/lib/ui/class-colors';
@@ -56,6 +69,16 @@ type Props = {
   path?: Path | null;
   /** (F9) Why no path is drawn although the switch is on (shown in the legend); `null` = nothing to say. */
   pathNote?: string | null;
+  /**
+   * (usage finding #28) Practice with the answers revealed: how far the box on
+   * screen is from the REAL label — follows a drag. `null` / absent → no line.
+   */
+  closeness?: EditCloseness | null;
+  /**
+   * (usage finding #26) The size field the reviewer is on (hovered or being
+   * typed in): its two edges are lit in amber and named ("Width 4.74 m").
+   */
+  sizeShown?: SizeField | null;
   /**
    * A handle (or the box itself: `'move'`) was grabbed at this top-view point.
    * Returns false when the drag is not accepted; the pointer then pans the view.
@@ -113,6 +136,25 @@ const LEGEND_HINT_MIN_WIDTH = 460;
  * overlap" in the full regression.
  */
 const LEGEND_OPERATING_MIN_WIDTH = 540;
+/**
+ * (usage finding #28) From this width the distance line names its measures
+ * ("To the real label · centre 1.29 → 0.42 m · size … · heading …", 321 px);
+ * below it the short form ("Real label · 1.29 → 0.42 m · …", 199 px) — the
+ * names are then in its tooltip. Measured on the mock-ups: the top view is
+ * 316–793 px wide, the long form needs 420.
+ */
+const CLOSENESS_NAMES_MIN_WIDTH = 420;
+const CLOSENESS_TONE = { closer: 'text-emerald-300', further: 'text-rose-300', same: 'text-zinc-200' } as const;
+/** (usage finding #26) The colour of the lit edges of a size, in every view. */
+export const SIZE_EDGE_COLOR = '#fbbf24';
+/**
+ * (#26) The size's name is placed this far (px) beyond its edge, plus half of
+ * its own extent in that direction ("Length 12.09 m" is about 84 × 20 px), so
+ * it never lies on the edge it names (`placeSizeLabel`).
+ */
+const SIZE_LABEL_GAP_PX = 10;
+const SIZE_LABEL_W_PX = 84;
+const SIZE_LABEL_H_PX = 20;
 
 const polygon = (points: readonly BevPoint[]) =>
   points.map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join(' ');
@@ -145,6 +187,8 @@ export function BevEditor({
   practice = false,
   path = null,
   pathNote = null,
+  closeness = null,
+  sizeShown = null,
   onDragStart,
   onDrag,
   onDragEnd,
@@ -168,6 +212,36 @@ export function BevEditor({
     () => (target ? footprintOf(target.values, projector) : null),
     [target, projector],
   );
+
+  // (usage finding #26) Where the view's own text is (name tag, legend, scale
+  // bar, distance line…), in pixels of the view: the name of a lit size is not
+  // put on top of it. Measured after each render while a size is lit — that
+  // text does not depend on the name, so this settles in one pass.
+  const [overlayRects, setOverlayRects] = useState<PxRect[]>([]);
+  const [labelSize, setLabelSize] = useState({ width: SIZE_LABEL_W_PX, height: SIZE_LABEL_H_PX });
+  useLayoutEffect(() => {
+    const element = rootRef.current;
+    if (!element || !sizeShown) return;
+    const origin = element.getBoundingClientRect();
+    const rects = [...element.querySelectorAll<HTMLElement>(':scope > span:not([data-part="size-label"])')]
+      .map((span) => span.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => ({
+        left: Math.round(r.left - origin.left),
+        top: Math.round(r.top - origin.top),
+        right: Math.round(r.right - origin.left),
+        bottom: Math.round(r.bottom - origin.top),
+      }));
+    setOverlayRects((current) => (JSON.stringify(current) === JSON.stringify(rects) ? current : rects));
+    // The name's own size, once it is drawn (the estimate is used before).
+    const label = element.querySelector<HTMLElement>(':scope > [data-part="size-label"]');
+    if (label) {
+      const measured = { width: Math.ceil(label.offsetWidth), height: Math.ceil(label.offsetHeight) };
+      setLabelSize((current) =>
+        current.width === measured.width && current.height === measured.height ? current : measured,
+      );
+    }
+  });
   const labelFootprint = useMemo(
     () => (target?.edited ? footprintOf(target.label, projector) : null),
     [target, projector],
@@ -327,6 +401,36 @@ export function BevEditor({
   const hit = Math.max(SIDE_PX, Math.min(HIT_PX, shorterPx / 3)) * px;
   const handlesShown = shorterPx >= MIN_BOX_PX_FOR_HANDLES;
 
+  // (#26) The lit edges of a size and where its name goes: the first place
+  // next to the box that is clear of the view's own text (measured below), of
+  // the knob and of the box (`placeSizeLabel`).
+  const sizeEdges = footprint && sizeShown ? sizeEdgesOf(footprint, sizeShown) : null;
+  let sizeLabel: { text: string; left: number; top: number } | null = null;
+  if (sizeEdges && sizeShown && target && footprint && box && px > 0) {
+    const toPx = ([x, y]: BevPoint): [number, number] => [(x - box.x) / px, (y - box.y) / px];
+    const knobRect: PxRect[] = [];
+    if (knob && handlesShown) {
+      const [kx, ky] = toPx(knob);
+      const r = KNOB_RADIUS_PX + 3;
+      knobRect.push({ left: kx - r, right: kx + r, top: ky - r, bottom: ky + r });
+    }
+    const at = placeSizeLabel(
+      sizeEdges.places.map((p) => ({ at: toPx(p.at), outward: p.outward })),
+      labelSize,
+      size,
+      [...overlayRects, ...knobRect],
+      footprint.corners.map(toPx),
+      { gap: SIZE_LABEL_GAP_PX },
+    );
+    if (at) {
+      sizeLabel = {
+        text: sizeEdgeLabel(sizeShown, sizeShown === 'width' ? target.values.size[0] : target.values.size[1]),
+        left: at.x,
+        top: at.y,
+      };
+    }
+  }
+
   const pointsNote =
     pointsStatus === 'loading'
       ? 'loading points…'
@@ -424,6 +528,24 @@ export function BevEditor({
                 vectorEffect="non-scaling-stroke"
                 pointerEvents="none"
               />
+              {/* (#26) The two edges of the size field the reviewer is on. */}
+              {sizeEdges && (
+                <g data-part="size-edges" data-field={sizeShown ?? undefined} pointerEvents="none">
+                  {sizeEdges.edges.map(([a, b], i) => (
+                    <line
+                      key={i}
+                      x1={a[0]}
+                      y1={a[1]}
+                      x2={b[0]}
+                      y2={b[1]}
+                      stroke={SIZE_EDGE_COLOR}
+                      strokeWidth={4}
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                </g>
+              )}
               {handlesShown && (
               <g opacity={locked ? 0.35 : 1}>
                 <line
@@ -488,6 +610,16 @@ export function BevEditor({
         Top view · LiDAR points
         {pointsNote && <span className="ml-1.5 normal-case tracking-normal font-medium text-amber-300">· {pointsNote}</span>}
       </ViewerLabel>
+      {closeness && <ClosenessLine row={closeness} named={size.width >= CLOSENESS_NAMES_MIN_WIDTH} />}
+      {sizeLabel && (
+        <span
+          data-part="size-label"
+          className="absolute z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-amber-200 bg-zinc-950/85 ring-1 ring-amber-400/60 whitespace-nowrap tabular-nums"
+          style={{ left: sizeLabel.left, top: sizeLabel.top }}
+        >
+          {sizeLabel.text}
+        </span>
+      )}
       {/* In a narrow view the name tag with a points note needs the whole row. */}
       {!(pointsNote && size.width < LEGEND_HINT_MIN_WIDTH) && (
         <span
@@ -634,5 +766,36 @@ function Square({
         style={{ cursor }}
       />
     </>
+  );
+}
+
+/**
+ * (usage finding #28) Practice, answers revealed: the distance from the box on
+ * screen to the real label, under the view's name tag. Amber like everything
+ * that is about the practice set; the numbers tinted like the practice card's
+ * table (green = closer than the practice set showed it).
+ */
+function ClosenessLine({ row, named }: { row: EditCloseness; named: boolean }) {
+  const parts = closenessParts(row);
+  const title = `How far this box is from the nuScenes label it was made from: ${parts
+    .map((p) => `${p.name} ${p.from !== null ? `${p.from} → ` : ''}${p.to} ${p.unit}`)
+    .join(', ')}. "a → b": the practice set had it a away; with your edit it is b. Hide answers in the review panel to hide this.`;
+  return (
+    <span
+      data-part="closeness-line"
+      title={title}
+      className="absolute top-8 left-2 z-10 rounded px-1.5 py-0.5 text-[10px] font-medium leading-[14px] whitespace-nowrap tabular-nums text-zinc-300 bg-zinc-950/80 ring-1 ring-inset ring-amber-500/45"
+    >
+      <span className="text-amber-300">{named ? 'To the real label' : 'Real label'}</span>
+      {parts.map((p) => (
+        <span key={p.name} data-measure={p.name}>
+          {' · '}
+          {named && `${p.name} `}
+          {p.from !== null && `${p.from} → `}
+          <span className={`font-semibold ${CLOSENESS_TONE[p.tone]}`}>{p.to}</span>
+          {p.unit === 'm' ? ' m' : '°'}
+        </span>
+      ))}
+    </span>
   );
 }

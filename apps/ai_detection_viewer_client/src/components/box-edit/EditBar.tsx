@@ -31,8 +31,17 @@ type Props = {
    * where the box on screen is among them (`null` = it is not one of them),
    * and the way to the next / previous one. Nothing is shown when no box is
    * rejected.
+   *
+   * (usage finding #24) `left`: those without an edit yet. ‹ › and N / P go
+   * to those only; at 0 the pass is over ("· 0 left", ‹ › off).
    */
-  rejected?: { count: number; index: number | null; onNext?: () => void; onPrev?: () => void };
+  rejected?: {
+    count: number;
+    left: number;
+    index: number | null;
+    onNext?: () => void;
+    onPrev?: () => void;
+  };
 };
 
 /**
@@ -59,9 +68,12 @@ export function EditBar({
   // The sentence is shown only where ALL of it fits next to everything else
   // (measured: from 1400px; with the "Not saved" warning and the "Rejected"
   // group in the bar it ran out of the bar at 1400–1440px, so then from 1536px).
+  // (usage finding #24) "· 1000 left" after the widest walk "Rejected 1000 /
+  // 1000" pushed the buttons 24 px out of the bar at 1400 px (4 px at 1420);
+  // from 1440 px 16 px are left — so the sentence now starts there.
   const sentenceFrom = notSaved
     ? { block: 'min-[1536px]:block', inline: 'min-[1536px]:inline' }
-    : { block: 'min-[1400px]:block', inline: 'min-[1400px]:inline' };
+    : { block: 'min-[1440px]:block', inline: 'min-[1440px]:inline' };
   return (
     <div className="flex items-center flex-wrap lg:flex-nowrap gap-x-3 gap-y-2 h-full bg-zinc-900/60 border-b border-zinc-800 px-4 py-1.5">
       <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
@@ -119,10 +131,20 @@ export function EditBar({
               <span className="text-rose-300">Rejected</span>{' '}
               {rejected.index === null ? '–' : rejected.index + 1} / {rejected.count}
             </span>
+            {/* (#24) Its own element: the walk's text above stays as it was. */}
+            <span
+              data-part="rejected-left"
+              title="Rejected boxes of all scenes that have no edit yet. ‹ › and N / P go to these only."
+              className={`-ml-0.5 text-[11px] tabular-nums whitespace-nowrap ${
+                rejected.left === 0 ? 'text-emerald-300' : 'text-zinc-400'
+              }`}
+            >
+              · {rejected.left} left
+            </span>
             <BarButton
               onClick={rejected.onPrev}
               disabled={!rejected.onPrev}
-              title="Go to the previous rejected box (P)"
+              title="Go to the previous rejected box that has no edit yet (P)"
               ariaLabel="Previous rejected box"
             >
               <span aria-hidden="true">‹</span>
@@ -133,7 +155,7 @@ export function EditBar({
             <BarButton
               onClick={rejected.onNext}
               disabled={!rejected.onNext}
-              title="Go to the next rejected box (N)"
+              title="Go to the next rejected box that has no edit yet (N)"
               ariaLabel="Next rejected box"
             >
               <span aria-hidden="true">›</span>
