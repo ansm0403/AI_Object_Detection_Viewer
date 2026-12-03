@@ -1657,3 +1657,57 @@ box is offered and the view says "Zoom in for the edges".
 바뀐다). 박스 안쪽을 잡고 끌면 박스가 통째로 위아래로 움직인다. 네모만이 아니라 변 전체가 잡힌다. 화면에서 박스가 18px보다 낮으면
 박스만 잡히고 화면이 "Zoom in for the edges"라고 적는다.
 -->
+
+## Terms added in the fourth round of usage fixes (2026-12-02 — box editing: #24, #28, #25, #26)
+
+> Written with the fixes. What was built is in `post-mvp-checklist.md` → "Usage findings fixed —
+> fourth round".
+
+**Left (rejected, not edited yet / 남은 반려)** *(#24)*
+A rejected box that has no edit yet — still to be corrected. Shown as `· 2 left` after the
+rejected count. Like a to-do list where the job (the verdict "rejected") is not erased when it is
+done; it gets a tick (an edit) instead. The verdict stays `rejected` because the label WAS wrong;
+"left" is worked out from "is there an edit?", never stored. The rejected walk (N / P, ‹ ›) visits
+only boxes left.
+
+**Distance to the real label, live (진짜 라벨과의 거리, 바로)** *(#28)*
+In practice mode, after "Reveal answers": how far the box ON SCREEN — also while it is being
+dragged, before anything is stored — is from the nuScenes label the practice set was made from:
+centre (m), size (m), heading (°), each "as the practice set had it → as it is now", green when
+closer. Like a GPS that keeps saying "120 m → 80 m" while you walk, instead of once at the end.
+
+**View under the pointer (포인터 아래 화면)** *(#25)*
+Which of the editor's three views the arrow keys follow. Over the top view (or anywhere else) they
+move the box along the screen of the top view, as before; over the side or front view they move
+it along THAT view's screen — so → in the side view is "toward the box's front", whatever its
+heading. The front view looks AT the box's front, so its → is the box's LEFT (like a person facing
+you: your right is their left). The view in charge gets a sky border and a keys line.
+
+**Lit size edges (켜지는 크기 변)** *(#26)*
+Pointing at (or typing in) the Length or Width field lights, in amber, the edges whose length that
+number is: Width = the front (sky) edge and the back edge; Length = the two side edges; plus the
+matching side or front view. A name such as `Width 4.74 m` is put next to them where it covers
+nothing. Like a ruler laid on the drawing when you read a dimension off a plan. Needed because a
+box's Length / Width are the box's own (front–back / left–right), not the screen's — 27% of the
+boxes are wider than long (a bicycle rack: Width 4.74 m, Length 1.34 m).
+
+<!-- KO (move to a localized file)
+## 찾은 것 고치기 네 번째에서 더한 용어 (2026-12-02 — 박스 수정: 24, 28, 25, 26)
+
+**남은 반려 (left)** — 반려했고 아직 고치지 않은 박스. 반려 개수 뒤의 `· 2 left`. 할 일 목록에서 끝낸 일을 지우지 않고 체크 표시를
+하는 것과 같다: 판정("반려")은 그대로 두고(라벨이 틀렸던 것은 사실이므로) 수정이 있으면 끝난 것으로 친다. 저장하지 않고 "수정이
+있는가"에서 계산한다. 반려 넘기기(N / P, ‹ ›)는 남은 박스만 간다.
+
+**진짜 라벨과의 거리, 바로 (distance to the real label, live)** — 연습 모드에서 `Reveal answers`를 누른 뒤, 화면의 박스(끄는 중의
+저장 전 모습까지)가 연습 세트를 만든 원래 nuScenes 라벨에서 얼마나 떨어졌는지: 가운데(m), 크기(m), 방향(°)을 "연습 세트의 값 →
+지금 값"으로, 가까워지면 초록. 걷는 동안 "120m → 80m"를 계속 말해 주는 내비게이션과 같다.
+
+**포인터 아래 화면 (view under the pointer)** — 화살표 키가 따르는 화면. 위에서 본 화면(또는 그 밖)이면 전처럼 그 화면의 방향,
+옆 / 앞 화면이면 그 화면의 방향으로 옮긴다. 그래서 옆 화면의 →는 박스가 어느 쪽을 보든 "박스의 앞으로"다. 앞 화면은 박스의 앞을
+마주 보므로 그 화면의 →는 박스의 왼쪽이다(마주 선 사람의 오른손은 내 왼쪽에 있다). 키를 받는 화면은 하늘색 테두리와 안내 한 줄.
+
+**켜지는 크기 변 (lit size edges)** — Length나 Width 칸을 가리키거나 칸에 입력하면, 그 숫자가 길이인 변이 호박색으로 켜진다: Width =
+앞(하늘색) 변과 뒤 변, Length = 두 옆 변, 그리고 그 치수가 가로인 옆 / 앞 화면. `Width 4.74 m` 같은 이름이 아무것도 덮지 않는 자리에
+붙는다. 도면에서 치수를 읽을 때 자를 대 보는 것과 같다. 박스의 Length / Width는 화면이 아니라 박스 자신의 것(앞뒤 / 좌우)이고, 박스의
+27%는 길이보다 폭이 길다(자전거 거치대: 폭 4.74m, 길이 1.34m).
+-->

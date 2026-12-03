@@ -278,7 +278,8 @@ const topBar = (page) => page.evaluate(() => {
     check(`E · ${w}×${h}: practice: the panel’s two point counts ("… in the original" / "In view …") do not touch`, countsRow.gap >= 8 && countsRow.inside, `${countsRow.gap}px between them · ${countsRow.text}`);
     if (main) await shot(page, 'e3_practice_editor');
     await leaveEditor(page);
-    if (main) check('E · practice: after an edit, back in the panel, the answers are hidden again', (await closeness()) === null && (await page.getByRole('button', { name: 'Reveal answers' }).count()) === 1);
+    // usage fixes 4 (#28): answers revealed for this frame stay revealed through the editor
+    if (main) check('E · practice: after an edit, back in the panel, the answers revealed before are still shown', (await closeness()) !== null && (await page.getByRole('button', { name: 'Reveal answers' }).count()) === 0);
     await reveal();
 
     // expected numbers from the data: the stored edit against the annotation in the dataset file

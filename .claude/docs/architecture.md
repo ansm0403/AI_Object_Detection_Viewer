@@ -3001,6 +3001,111 @@ its size`를 쓴다(규칙 6).
   목록에서 한 줄.
 -->
 
+## Box editing, fourth round of usage fixes (#24, #28, #25, #26 — 2026-12-02) — current
+
+The four box-editing findings of the usage session (`post-mvp-checklist.md` → "Usage findings fixed
+— fourth round"; edge cases: `Edge_usage-fixes-4.md`; mock-ups and checks: `assets/fix-usage-4/`).
+**No new store, no stored value, no export field**: the edit store and the review store are both
+still v1, the export is still `review@3`. Edited boxes are still out of evaluation, search and the
+sample check. No 3D object was added (the 3D view's draw calls are unchanged).
+
+### "Left" — a rejected box that has no edit yet (#24)
+- **Derived, never stored.** A verdict stays `rejected` after an edit (the label WAS wrong). What
+  changed is a second count: rejected AND no edit in the same scope.
+- `lib/review/rejected.ts`: `RejectedBox.edited` (filled by `rejectedBoxes(scenes, reviews, visibleIdsOf,
+  edits)`), `rejectedLeft(boxes)` (the walking order, edited ones removed), `countRejectedLeft(frames,
+  reviews, edits)` (one scene, no filters — for the top bar). `describeProgress(counts, edited,
+  rejectedLeft)` adds "(N not edited yet)" to the tooltip.
+- `useRejectedWalk` takes `edits` and steps over `rejectedLeft(boxes)`: N / P, ‹ › and the top bar's
+  "N rejected" button go only to boxes left; it returns `left` (all scenes). The "Rejected i / n"
+  position still counts every rejected box.
+- On screen: `ReviewProgress` and `EditBar` show `· N left` right after the count (own element,
+  `data-part="rejected-left"`; green at 0, then the button is plain text and ‹ › are off). The edit
+  panel: "The verdict stays Rejected · edited, so not counted as left". "Revert to label" makes the
+  box left again.
+
+### The answer key across the editor (#28)
+- **Whether the practice answers are revealed is the page's state** (`answersFrameId`, above the early
+  return), not `PracticeScoreCard`'s: the card is not mounted while the editor is open. A new frame
+  or leaving practice clears it (render-time adjustment). `PracticeScoreCard` gets `revealed` and
+  `onToggleReveal`.
+- `lib/review/closeness.ts`: `boxCloseness(realFrame, practiceFrame, objectId, values, planted)` measures
+  the box ON SCREEN (the live preview / drag, not only the stored edit) against the real label;
+  `closenessParts(row)` gives the line's three measures ("from → to", or just "to" when the practice
+  set had it at 0); `distanceTone(before, after, digits)` compares AS PRINTED and is shared with the
+  table. The page computes `editorCloseness` only while revealed and editing.
+- `BevEditor` draws it under the view's name tag: "To the real label · centre 1.29 → 1.44 m · size ·
+  heading", the short form "Real label · …" when the top view is narrower than 420 px.
+
+### Arrow keys follow the view under the pointer (#25)
+- `useBoxEditor` keeps `keyView: ElevationKind | null` — the side / front view the pointer is over
+  (`pointerInView(kind, here)`, reported by `ElevationView` on pointer enter / leave and on unmount).
+  `nudge` uses `nudgeBox` (top view, as before) when it is `null`, otherwise
+  `nudgeInElevation(values, kind, delta, label)` (`lib/editing/elevation.ts`): → toward the view's
+  right (side: the box's front; front: the box's LEFT — the view faces the box), ↑ = up through
+  `dragElevation('lift')`, the ±20 m band kept. Same undo grouping, same 0.4 s guard.
+- The marked view has a sky border and a line `elevationKeysLine(kind, width)` (`lib/editing/arrange.ts`:
+  "← → back / front · ↑ ↓ up / down", or "← → · ↑ ↓" below 200 px); the box's tooltip names the keys.
+
+### Lit size edges (#26)
+- `useBoxEditor` keeps `sizeHover` and `sizeFocus` (`showSize(source, field | null)`); `sizeShown` =
+  hover ?? focus (the pointer wins). `EditPanel`'s Length / Width fields report pointer enter / leave
+  on the label and focus / blur on the input, and "left" from unmount cleanup.
+- `lib/editing/size-edges.ts` (pure): `sizeEdgesOf(footprint, field)` — width: the front (sky) and
+  back edges; length: the two side edges — plus four candidate places for the name, best first.
+  `placeSizeLabel(places, labelSize, view, keepOut, boxPolygon)` takes the first place inside the view,
+  clear of every keep-out rectangle and not touching the box (else the first). `sizeEdgeLabel` →
+  "Width 4.74 m".
+- `BevEditor` draws the edges amber (`SIZE_EDGE_COLOR` `#fbbf24`, `data-part="size-edges"`) and the name
+  (`data-part="size-label"`). Keep-outs are MEASURED: a layout effect reads the rectangles of the
+  view's text overlays and the name's own size, and sets state only when they change; the rotate
+  knob's circle is added. `ElevationView` lights its top and bottom edges and its size line when its
+  across-dimension is the one shown (side = length, front = width).
+
+### Rules this round adds
+- **"Done" can be derived instead of stored** when the fact that makes it true is already stored
+  (an edit exists) — no store version, no export change.
+- **An element that reports "hovered" or "focused" also reports "left" when it unmounts**; the owner
+  clears the state when the editor closes.
+- **A label placed on a view tries candidate places against measured keep-outs**, never one fixed
+  place: the same view is 315 px or 506 px tall depending on the layout.
+- **A check that proves "nothing happened" has a partner that proves something can happen** there
+  (C-27 / C-27b).
+
+<!-- KO (move to a localized file)
+## 박스 수정, 찾은 것 고치기 네 번째 (24, 28, 25, 26 — 2026-12-02) — 현재
+
+새 store, 저장되는 값, 내보내기 칸은 없다(두 store 모두 v1, 내보내기 `review@3`). 고친 박스는 여전히 평가·검색·표본 검수에서 빠진다.
+3D 물체를 더하지 않았다(그리기 호출 그대로).
+
+### "left" — 반려했고 아직 고치지 않은 박스 (24번)
+- **계산할 뿐 저장하지 않는다.** 판정은 `rejected` 그대로이고, 새 숫자는 "반려 + 같은 범위에 수정 없음"이다.
+- `lib/review/rejected.ts`: `RejectedBox.edited`, `rejectedLeft(boxes)`, `countRejectedLeft(frames, reviews, edits)`(한 장면, 필터
+  없음 — 맨 위 줄용). `describeProgress`가 툴팁에 "(N not edited yet)".
+- `useRejectedWalk`가 `edits`를 받고 `rejectedLeft`만 넘긴다(N / P, ‹ ›, 맨 위 줄 버튼). "Rejected i / n"의 자리는 여전히 반려 전체를 센다.
+- 화면: `ReviewProgress`와 `EditBar`의 `· N left`(0이면 초록, 버튼은 글자, ‹ › 꺼짐), 편집 패널의 "The verdict stays Rejected · edited, so not counted as left". `Revert to label`이면 다시 left.
+
+### 편집 화면을 지나도 남는 답 (28번)
+- **연습 답을 펼쳤는지는 page의 상태다**(`answersFrameId`). 편집 중에는 연습 점수 칸이 없기 때문. 프레임이 바뀌거나 연습을 끄면 지운다.
+- `lib/review/closeness.ts`: `boxCloseness`(화면의 박스 = 끄는 중의 미리보기까지 진짜 라벨과 잰다), `closenessParts`(줄의 세 값), `distanceTone`(찍힌 자릿수로 비교, 표와 함께 쓴다).
+- `BevEditor`가 이름표 아래에 "To the real label · centre 1.29 → 1.44 m · …", 위에서 본 화면이 420px보다 좁으면 "Real label · …".
+
+### 화살표 키는 포인터 아래 화면을 따른다 (25번)
+- `useBoxEditor`의 `keyView`(포인터가 올라간 옆 / 앞 화면. `ElevationView`가 들어옴 / 나감 / 언마운트에서 알린다). `null`이면 전과 같은 `nudgeBox`, 아니면 `nudgeInElevation`: →는 그 화면의 오른쪽(옆 = 박스의 앞, 앞 = 박스의 왼쪽), ↑는 위. 실행 취소 묶음과 0.4초 지킴은 같다.
+- 표시: 하늘색 테두리와 `elevationKeysLine`("← → back / front · ↑ ↓ up / down", 200px 미만 "← → · ↑ ↓"), 박스 툴팁.
+
+### 켜지는 크기 변 (26번)
+- `useBoxEditor`의 `sizeHover`, `sizeFocus` → `sizeShown`(포인터가 이긴다). `EditPanel`의 Length / Width 칸이 알린다(언마운트에서도).
+- `lib/editing/size-edges.ts`(순수 함수): `sizeEdgesOf`(width = 앞(하늘색)·뒤 변, length = 두 옆 변 + 이름표 후보 자리 넷), `placeSizeLabel`(화면 안, 잰 글자 자리·손잡이와 겹치지 않고 박스에 닿지 않는 첫 자리), `sizeEdgeLabel`.
+- `BevEditor`: 호박색 변(`#fbbf24`)과 이름표. 피할 자리는 매번 잰다(layout effect, 바뀔 때만 상태). `ElevationView`는 가로 치수가 같은 화면(옆 = length, 앞 = width)의 위·아래 변과 크기 줄을 밝힌다.
+
+### 이번에 더한 규칙
+- 이미 저장된 사실(수정이 있다)에서 나오는 "끝남"은 저장하지 않고 계산한다.
+- 포인터·커서를 알리는 요소는 사라질 때도 "떠났다"를 알린다.
+- 화면 위에 놓는 이름표는 한 자리로 정하지 않고 후보 자리를 잰 자리와 견준다(같은 화면이 배치에 따라 315px, 506px).
+- "아무 일도 없었다"를 보는 확인에는 "여기서 일이 일어날 수 있다"를 보는 짝을 둔다.
+-->
+
 ## Separation of Concerns
 
 | Layer            | Responsibility                         | Must NOT do                       |

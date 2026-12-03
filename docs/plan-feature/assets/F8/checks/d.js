@@ -170,7 +170,7 @@ const key = (page, init) => page.evaluate((i) => { window.dispatchEvent(new Keyb
     const scene0 = await boxes3D(page);
     const calls0 = await drawCalls(page);
     const m0 = await marks(page);
-    check('D · before any edit: no mark anywhere (list, 3D name tag, top bar, Selected, evidence strip)', m0.rows.length === 0 && m0.headerCount === null && !/edited/.test(m0.tag) && m0.note === null && m0.inLabel === 0 && !/edited/.test(m0.headerTitle), JSON.stringify(m0).slice(0, 200));
+    check('D · before any edit: no mark anywhere (list, 3D name tag, top bar, Selected, evidence strip)', m0.rows.length === 0 && m0.headerCount === null && !/edited/.test(m0.tag) && m0.note === null && m0.inLabel === 0 && !/edited/.test(m0.headerTitle.replace(/ \(\d+ not edited yet\)/, '')), JSON.stringify(m0).slice(0, 200));
 
     // ---- too early: the 400 ms guard ----------------------------------------------
     await page.keyboard.press('e');
@@ -506,7 +506,7 @@ const key = (page, init) => page.evaluate((i) => { window.dispatchEvent(new Keyb
     await page.setViewportSize({ width: 1300, height: 800 });
     await page.waitForTimeout(250);
     const at1300 = await page.evaluate(() => ({ text: /rejected/.test(document.querySelector('header [title^="Reviewed boxes"]').innerText), title: document.querySelector('header [title^="Reviewed boxes"]').title }));
-    check('D · with "Not saved" at 1300 px the two counts give way (still in the tooltip); at 1440 px they are shown', hidden && !at1300.text && /1 rejected, 0 unsure/.test(at1300.title), at1300.title.slice(-70));
+    check('D · with "Not saved" at 1300 px the two counts give way (still in the tooltip); at 1440 px they are shown', hidden && !at1300.text && /1 rejected( \(\d+ not edited yet\))?, 0 unsure/.test(at1300.title), at1300.title.slice(-70));
     check('D · no page errors (top bar sweep)', page.__errors.length === 0, page.__errors.join(' | '));
     await context.close();
   }

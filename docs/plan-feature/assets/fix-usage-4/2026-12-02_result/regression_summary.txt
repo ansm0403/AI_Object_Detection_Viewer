@@ -1,0 +1,67 @@
+full regression · production build on :3100 · started 2026-12-03 00:47:42 (clock of the shell)
+source: branch fix/box-edit-four, HEAD 58aaf5d, working tree: 29 changed files
+
+fix-usage-2/checks/a.js: 32 passed, 0 failed, exit 0, 105 s
+fix-usage-2/checks/b.js: 32 passed, 0 failed, exit 0, 52 s
+fix-usage-2/checks/c.js: 32 passed, 0 failed, exit 0, 67 s
+fix-usage-2/checks/d.js: 32 passed, 0 failed, exit 0, 111 s
+fix-usage-2/checks/e.js: 37 passed, 0 failed, exit 0, 162 s
+fix-usage-2/checks/f.js: 14 passed, 0 failed, exit 0, 126 s
+fix-usage/checks/a.js: 41 passed, 0 failed, exit 0, 100 s
+fix-usage/checks/b.js: 26 passed, 0 failed, exit 0, 61 s
+fix-usage/checks/c.js: 48 passed, 2 failed, exit 1, 88 s
+    FAIL  C-21 …and they are still there after a reload (scene-0916: Reviewed 3 / 2424 · 1 rejected · 1 unsure · 1 edited)  — Frame 1/41 · 40 boxes Reviewed 3 / 2424 · this scene 1 rejected · 1 left 1 unsure 1 edited Export ▼
+    FAIL  C-44 …and the whole file arrives: 4 reviews, 1 edit; the top bar shows scene-0916's 3 and "1 edited"  — Frame 1/41 · 40 boxes Reviewed 3 / 2424 · this scene 1 rejected · 1 left 1 unsure 1 edited Export ▼
+fix-usage/checks/d.js: 39 passed, 0 failed, exit 0, 78 s
+fix-usage/checks/e.js: 13 passed, 0 failed, exit 0, 53 s
+F8/checks/b.js: 142 passed, 0 failed, exit 0, 108 s
+F8/checks/c.js: 77 passed, 0 failed, exit 0, 107 s
+F8/checks/d.js: 83 passed, 2 failed, exit 0, 138 s
+    FAIL  D · before any edit: no mark anywhere (list, 3D name tag, top bar, Selected, evidence strip)  — {"rows":[],"listRows":72,"headerCount":null,"headerCountVisible":false,"headerTitle":"Reviewed boxes in this scene (all its frames): 1 of 2424 — 0 approved, 1 rejected (1 not edited yet), 0 uns
+    FAIL  D · with "Not saved" at 1300 px the two counts give way (still in the tooltip); at 1440 px they are shown  — 1 rejected (0 not edited yet), 0 unsure · 2 boxes edited in this scene
+F8/checks/e.js: 67 passed, 1 failed, exit 0, 120 s
+    FAIL  E · practice: after an edit, back in the panel, the answers are hidden again
+F8/checks/f.js: 18 passed, 4 failed, exit 1, 89 s
+    FAIL  F · back on the car: its edit is still there (Revert enabled), its undo steps are not (Undo disabled)  — {"undo":false,"revert":false}
+    FAIL  F · N / P typed into a number field do not leave the box  — scene-0916 f9 4591a9 [Rejected 2 / 4]
+    FAIL  F · N pressed WHILE dragging does not step; on release the drag is stored on the box that was dragged  — scene-0916 f9 4591a9 [Rejected 2 / 4] → scene-0916 f9 4591a9 [Rejected 2 / 4]
+    FAIL  F · … P goes to the nearest one before it (frame 9, the car — the last rejected box of that frame)  — scene-0061 f3 48d58b [Rejected 1 / 4]
+    DID NOT FINISH (no last line). The end of its output:
+    |     at C:\Users\kiria\Desktop\fullstack\ai_detection_viewer\docs\plan-feature\assets\F8\checks\f.js:274:31 {
+    |   name: 'TimeoutError'
+    | }
+    | 
+    | Node.js v22.22.3
+F8/checks/f2.js: 12 passed, 2 failed, exit 0, 52 s
+    FAIL  F2 · four rejected (one in this scene, scene-0061): the count "1 rejected" is now a button, and its tooltip says "1 rejected in this scene, 4 in all scenes"  — {"button":"1 rejected","shown":true,"title":"1 rejected in this scene, 4 in all scenes; 4 of them not edi"}
+    FAIL  F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280) — 93 px at 1280, 349 px at 1536  — 1024:153(hidden) 1279:408(hidden) 1280:54 1300:74 1
+F8/checks/g.js: 73 passed, 0 failed, exit 0, 316 s
+F8/checks/h.js: 34 passed, 0 failed, exit 0, 44 s
+F7.5/checks/b.js: 154 passed, 0 failed, exit 0, 42 s
+F7.5/checks/c.js: 72 passed, 0 failed, exit 0, 28 s
+F7.5/checks/d.js: 51 passed, 0 failed, exit 0, 24 s
+F7.5/checks/edge.js: 48 passed, 0 failed, exit 0, 134 s
+F7.5/checks/reg.js: 30 passed, 0 failed, exit 0, 35 s
+F7.5/checks/perf.js: 5 passed, 0 failed, exit 0, 28 s
+hide-coco/checks/hide.js: 67 passed, 0 failed, exit 0, 109 s
+F9/checks/b.js: 50 passed, 0 failed, exit 0, 120 s
+F9/checks/c.js: 26 passed, 0 failed, exit 0, 75 s
+F9/checks/d.js: 39 passed, 0 failed, exit 0, 162 s
+F10/checks/step0.js: 12 passed, 0 failed, exit 0, 24 s
+F10/checks/a.js: 82 passed, 0 failed, exit 0, 108 s
+F10/checks/b.js: 54 passed, 0 failed, exit 0, 72 s
+F10/checks/c.js: 83 passed, 1 failed, exit 1, 553 s
+    FAIL  C-62 a 1.07 GB file is read: 30,095 frames in the file, 162 used, 29,933 skipped, 13,279 boxes — and the page kept drawing (no gap of 100 ms or more)  — five_copies.json · 1.1 GB · read in 60.5 s · gap 133 ms
+fix-usage-3/checks/a.js: 52 passed, 0 failed, exit 0, 160 s
+fix-usage-3/checks/b.js: 52 passed, 0 failed, exit 0, 201 s
+fix-usage-3/checks/c.js: 22 passed, 0 failed, exit 0, 112 s
+F11/checks/a.js: 99 passed, 0 failed, exit 0, 137 s
+F11/checks/b.js: 27 passed, 0 failed, exit 0, 100 s
+F11/checks/edge.js: 20 passed, 0 failed, exit 0, 127 s
+fix-usage-4/checks/a.js: 59 passed, 0 failed, exit 0, 434 s
+fix-usage-4/checks/b.js: 35 passed, 0 failed, exit 0, 203 s
+fix-usage-4/checks/c.js: 54 passed, 0 failed, exit 0, 118 s
+fix-usage-4/checks/d.js: 66 passed, 0 failed, exit 0, 179 s
+
+finished 2026-12-03 02:15:48
+TOTAL: 2111 passed, 12 failed (43 scripts, one at a time; 1 did not finish)

@@ -1,0 +1,74 @@
+#24 1536x700 start  ["Reviewed 0 / 2424 · this scene","","0 rejected","0 unsure"]
+#24 1536x700 rejected: top bar  ["Reviewed 1 / 2424 · this scene","","1 rejected","0 unsure"]
+#24 1536x700 rejected: row  truck BR+ 10.3 m 7a770e
+#24 1536x700 rejected: controls  REVIEW Frame 1 · 1/40 Hide photo LiDAR 884 pts Visible 80–100% Seen by BR · FR ✓ Approve A ✕ Rejected R Unsure U Rejected · add a reason ✎ Edit box E K prev J next C clear 1 Wrong class 2 Wrong size 3 Wrong position 4 Wrong heading 5 Not an object 6 Other SELE
+#24 1536x700 editor on a rejected box: bar  EDIT BOX truck 7a770e · frame 1 Saved as an edit on top of the nuScenes label — the label itself is not changed Rejected 1 / 1 ‹ P › N 3D view V ↶ Undo Ctrl Z ↷ Redo Revert to label Done Esc
+#24 1536x700   walk  Rejected 1 / 1
+#24 1536x700   room in the edit bar (px)  214
+#24 1536x700   panel  The verdict stays Rejected
+#24 1536x700 after the edit: walk  Rejected 1 / 1
+#24 1536x700   panel  Changed from the label: length −0.79 m | The verdict stays Rejected
+#24 1536x700   room in the edit bar (px)  214
+#24 1536x700   panel scroller  {"client":170,"content":170,"free":0}
+#24 1536x700   after pressing A in the editor: stored verdict  ["rejected"]
+#24 1536x700 back in review: top bar  ["Reviewed 1 / 2424 · this scene","","1 rejected","0 unsure","1 edited"]
+#24 1536x700   tooltip  Reviewed boxes in this scene (all its frames): 1 of 2424 — 0 approved, 1 rejected, 0 unsure · 1 box edited in this scene
+#24 1536x700   row  truck ✎ BR+ 10.3 m 7a770e
+#24 1536x700   row marks  ["truck","Edited","Seen by CAM_BACK_RIGHT, CAM_FRONT_RIGHT","884 LiDAR points in box","7a770e392a814e7aa80e6eb74dfa91ef","Rejected"]
+#24 1536x700   controls  REVIEW Frame 1 · 1/40 Hide photo LiDAR 884 pts in label Visible 80–100% Seen by BR · FR ✓ Approve A ✕ Rejected R Unsure U Rejected · add a reason ✎ Edited · edit E K prev J next C clear 1 Wrong class 2 Wrong size 3 Wrong position 4 Wrong heading 5 Not an objec
+#24 1536x700   header height / children  {"h":44,"kids":[[16,564],[860,1520]]}
+#24 1536x700 two rejected, one edited: walk on the unedited one  Rejected 1 / 2
+#24 1536x700   N → walk  Rejected 2 / 2 | The verdict stays Rejected
+#24 1536x700   top bar  ["Reviewed 2 / 2424 · this scene","","2 rejected","0 unsure","1 edited"]
+#24 1536x700 stored  {"reviews":{"nuscenes":2,"nuscenes-practice":0,"nuscenes-false-alarms":0},"edits":{"nuscenes":1,"nuscenes-practice":0}}
+#24 1536x700 errors  []
+#24 1280x720 start  ["Reviewed 0 / 2424 · this scene","","0 rejected","0 unsure"]
+#24 1280x720 rejected: top bar  ["Reviewed 1 / 2424 · this scene","","1 rejected","0 unsure"]
+#24 1280x720 rejected: row  truck BR+ 10.3 m 7a770e
+#24 1280x720 rejected: controls  REVIEW Frame 1 · 1/40 Hide photo LiDAR 884 pts Visible 80–100% Seen by BR · FR ✓ Approve A ✕ Rejected R Unsure U Rejected · add a reason ✎ Edit box E K prev J next C clear 1 Wrong class 2 Wrong size 3 Wrong position 4 Wrong heading 5 Not an object 6 Other SELE
+#24 1280x720 editor on a rejected box: bar  EDIT BOX truck 7a770e · frame 1 Rejected 1 / 1 ‹ P › N 3D view V ↶ Undo Ctrl Z ↷ Redo Revert to label Done Esc
+#24 1280x720   walk  Rejected 1 / 1
+#24 1280x720   room in the edit bar (px)  383
+#24 1280x720   panel  The verdict stays Rejected
+#24 1280x720 after the edit: walk  Rejected 1 / 1
+#24 1280x720   panel  Changed from the label: length −0.79 m | The verdict stays Rejected
+#24 1280x720   room in the edit bar (px)  383
+#24 1280x720   panel scroller  {"client":216,"content":216,"free":0}
+#24 1280x720   after pressing A in the editor: stored verdict  ["rejected"]
+#24 1280x720 back in review: top bar  ["Reviewed 1 / 2424 · this scene","","1 rejected","0 unsure"]
+#24 1280x720   tooltip  Reviewed boxes in this scene (all its frames): 1 of 2424 — 0 approved, 1 rejected, 0 unsure · 1 box edited in this scene
+#24 1280x720   row  truck ✎ BR+ 10.3 m 7a770e
+#24 1280x720   row marks  ["truck","Edited","Seen by CAM_BACK_RIGHT, CAM_FRONT_RIGHT","884 LiDAR points in box","7a770e392a814e7aa80e6eb74dfa91ef","Rejected"]
+#24 1280x720   controls  REVIEW Frame 1 · 1/40 Hide photo LiDAR 884 pts in label Visible 80–100% Seen by BR · FR ✓ Approve A ✕ Rejected R Unsure U Rejected · add a reason ✎ Edited · edit E K prev J next C clear 1 Wrong class 2 Wrong size 3 Wrong position 4 Wrong heading 5 Not an objec
+#24 1280x720   header height / children  {"h":44,"kids":[[16,564],[658,1264]]}
+#24 1280x720 two rejected, one edited: walk on the unedited one  Rejected 1 / 2
+#24 1280x720   N → walk  Rejected 2 / 2 | The verdict stays Rejected
+#24 1280x720   top bar  ["Reviewed 2 / 2424 · this scene","","2 rejected","0 unsure"]
+#24 1280x720 stored  {"reviews":{"nuscenes":2,"nuscenes-practice":0,"nuscenes-false-alarms":0},"edits":{"nuscenes":1,"nuscenes-practice":0}}
+#24 1280x720 errors  []
+#24 1024x768 start  ["Reviewed 0 / 2424 · this scene",""]
+#24 1024x768 rejected: top bar  ["Reviewed 1 / 2424 · this scene",""]
+#24 1024x768 rejected: row  truck BR+ 10.3 m 7a770e
+#24 1024x768 rejected: controls  REVIEW Frame 1 · 1/40 Hide photo LiDAR 884 pts Visible 80–100% Seen by BR · FR ✓ Approve A ✕ Rejected R Unsure U Rejected · add a reason ✎ Edit box E K prev J next C clear 1 Wrong class 2 Wrong size 3 Wrong position 4 Wrong heading 5 Not an object 6 Other SELE
+#24 1024x768 editor on a rejected box: bar  EDIT BOX truck 7a770e · frame 1 Rejected 1 / 1 ‹ › 3D view V ↶ Ctrl Z ↷ Revert Done Esc
+#24 1024x768   walk  Rejected 1 / 1
+#24 1024x768   room in the edit bar (px)  288
+#24 1024x768   panel  The verdict stays Rejected
+#24 1024x768 after the edit: walk  Rejected 1 / 1
+#24 1024x768   panel  Changed from the label: length −0.79 m | The verdict stays Rejected
+#24 1024x768   room in the edit bar (px)  288
+#24 1024x768   panel scroller  {"client":264,"content":264,"free":0}
+#24 1024x768   after pressing A in the editor: stored verdict  ["rejected"]
+#24 1024x768 back in review: top bar  ["Reviewed 1 / 2424 · this scene",""]
+#24 1024x768   tooltip  Reviewed boxes in this scene (all its frames): 1 of 2424 — 0 approved, 1 rejected, 0 unsure · 1 box edited in this scene
+#24 1024x768   row  truck ✎ BR+ 10.3 m 7a770e
+#24 1024x768   row marks  ["truck","Edited","Seen by CAM_BACK_RIGHT, CAM_FRONT_RIGHT","884 LiDAR points in box","7a770e392a814e7aa80e6eb74dfa91ef","Rejected"]
+#24 1024x768   controls  REVIEW Frame 1 · 1/40 Hide photo LiDAR 884 pts in label Visible 80–100% Seen by BR · FR ✓ Approve A ✕ Rejected R Unsure U Rejected · add a reason ✎ Edited · edit E K prev J next C clear 1 Wrong class 2 Wrong size 3 Wrong position 4 Wrong heading 5 Not an objec
+#24 1024x768   header height / children  {"h":44,"kids":[[16,425],[579,1008]]}
+#24 1024x768 two rejected, one edited: walk on the unedited one  Rejected 1 / 2
+#24 1024x768   N → walk  Rejected 2 / 2 | The verdict stays Rejected
+#24 1024x768   top bar  ["Reviewed 2 / 2424 · this scene",""]
+#24 1024x768 stored  {"reviews":{"nuscenes":2,"nuscenes-practice":0,"nuscenes-false-alarms":0},"edits":{"nuscenes":1,"nuscenes-practice":0}}
+#24 1024x768 errors  []
+
+repro → C:\Users\kiria\Desktop\fullstack\ai_detection_viewer\docs\plan-feature\assets\fix-usage-4\2026-12-02_repro
