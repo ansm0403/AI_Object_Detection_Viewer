@@ -1,0 +1,35 @@
+F13 mock-up, 2026-12-03T19:09:05.326Z, http://localhost:3100
+html lang on ko-KR: ko
+shot_cells: scene button reads "scene-0916 7 / 10 ▾"
+marks: [{"n":1,"x":56,"y":14,"w":126,"h":24},{"n":2,"x":333,"y":9,"w":423,"h":54},{"n":3,"x":250,"y":14,"w":52,"h":24}]
+ko-KR Review | none | 1024: col 324 cell 16.2 | 1152: col 324 cell 19.4 | 1280: col 324 cell 22.5 | 1400: col 324 cell 25.4 | 1536: col 324 cell 28.7
+ko-KR Review | C? | 1024: col 346 cell 15.7 btn 24 | 1152: col 346 cell 18.8 btn 24 | 1280: col 346 cell 22 btn 24 | 1400: col 346 cell 24.9 btn 24 | 1536: col 346 cell 28.2 btn 24
+ko-KR Review | CG | 1024: col 381 cell 14.8 btn 60 | 1152: col 381 cell 18 btn 60 | 1280: col 381 cell 21.1 btn 60 | 1400: col 381 cell 24 btn 60 | 1536: col 381 cell 27.3 btn 60
+ko-KR Review | A? | 1024: col 324 cell 16.2 btn 24 | 1152: col 324 cell 19.4 btn 24 | 1280: col 324 cell 22.5 btn 24 | 1400: col 324 cell 25.4 btn 24 | 1536: col 324 cell 28.7 btn 24
+ko-KR Evaluate | none | 1024: col 324 cell 16.2 | 1152: col 324 cell 19.4 | 1280: col 324 cell 22.5 | 1400: col 324 cell 25.4 | 1536: col 324 cell 28.7
+ko-KR Evaluate | C? | 1024: col 346 cell 15.7 btn 24 | 1152: col 346 cell 18.8 btn 24 | 1280: col 346 cell 22 btn 24 | 1400: col 346 cell 24.9 btn 24 | 1536: col 346 cell 28.2 btn 24
+ko-KR Evaluate | CG | 1024: col 381 cell 14.8 btn 60 | 1152: col 381 cell 18 btn 60 | 1280: col 381 cell 21.1 btn 60 | 1400: col 381 cell 24 btn 60 | 1536: col 381 cell 27.3 btn 60
+ko-KR Evaluate | A? | 1024: col 324 cell 16.2 btn 24 | 1152: col 324 cell 19.4 btn 24 | 1280: col 324 cell 22.5 btn 24 | 1400: col 324 cell 25.4 btn 24 | 1536: col 324 cell 28.7 btn 24
+ko-KR Explore | none | 1024: col 324 cell 16.2 | 1152: col 324 cell 19.4 | 1280: col 324 cell 22.5 | 1400: col 324 cell 25.4 | 1536: col 324 cell 28.7
+ko-KR Explore | C? | 1024: col 346 cell 15.7 btn 24 | 1152: col 346 cell 18.8 btn 24 | 1280: col 346 cell 22 btn 24 | 1400: col 346 cell 24.9 btn 24 | 1536: col 346 cell 28.2 btn 24
+ko-KR Explore | CG | 1024: col 381 cell 14.8 btn 60 | 1152: col 381 cell 18 btn 60 | 1280: col 381 cell 21.1 btn 60 | 1400: col 381 cell 24 btn 60 | 1536: col 381 cell 27.3 btn 60
+ko-KR Explore | A? | 1024: col 324 cell 16.2 btn 24 | 1152: col 324 cell 19.4 btn 24 | 1280: col 324 cell 22.5 btn 24 | 1400: col 324 cell 25.4 btn 24 | 1536: col 324 cell 28.7 btn 24
+en-US Review | none | 1024: col 324 cell 16.2 | 1152: col 324 cell 19.4 | 1280: col 324 cell 22.5 | 1400: col 324 cell 25.4 | 1536: col 324 cell 28.7
+en-US Review | C? | 1024: col 346 cell 15.7 btn 24 | 1152: col 346 cell 18.8 btn 24 | 1280: col 346 cell 22 btn 24 | 1400: col 346 cell 24.9 btn 24 | 1536: col 346 cell 28.2 btn 24
+en-US Review | CG | 1024: col 381 cell 14.8 btn 60 | 1152: col 381 cell 18 btn 60 | 1280: col 381 cell 21.1 btn 60 | 1400: col 381 cell 24 btn 60 | 1536: col 381 cell 27.3 btn 60
+en-US Review | A? | 1024: col 324 cell 16.2 btn 24 | 1152: col 324 cell 19.4 btn 24 | 1280: col 324 cell 22.5 btn 24 | 1400: col 324 cell 25.4 btn 24 | 1536: col 324 cell 28.7 btn 24
+WORST (2424 · 1000 rejected · not saved) | none | 1024: col 324 cell 16.2 | 1152: col 324 cell 19.4 | 1280: col 324 cell 22.5 | 1400: col 324 cell 25.4 HEADER WRAPS | 1536: col 324 cell 28.7
+WORST (2424 · 1000 rejected · not saved) | C? | 1024: col 346 cell 15.7 btn 24 | 1152: col 346 cell 18.8 btn 24 | 1280: col 346 cell 22 btn 24 | 1400: col 346 cell 24.9 HEADER WRAPS btn 24 | 1536: col 346 cell 28.2 btn 24
+WORST (2424 · 1000 rejected · not saved) | CG | 1024: col 381 cell 14.8 btn 60 | 1152: col 381 cell 18 btn 60 | 1280: col 381 cell 21.1 btn 60 | 1400: col 381 cell 24 HEADER WRAPS btn 60 | 1536: col 381 cell 27.3 btn 60
+WORST (2424 · 1000 rejected · not saved) | A? | 1024: col 324 cell 16.2 btn 24 | 1152: col 324 cell 19.4 btn 24 | 1280: col 324 cell 22.5 btn 24 | 1400: col 324 cell 25.4 HEADER WRAPS btn 24 COVERED | 1536: col 324 cell 28.7 btn 24
+WORST header text: "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 2424 / 2424 · this scene 1000 rejected · 1000 left 1000 unsure NOT SAVED Export ▼ ?"
+box editor (E): {"frames":true,"lang":true,"editor":true}
+box editor, worst | none | 1024: col 324 cell 16.2 | 1152: col 324 cell 19.4 | 1280: col 324 cell 22.5 | 1400: col 324 cell 25.4 HEADER WRAPS | 1536: col 324 cell 28.7
+box editor, worst | C? | 1024: col 346 cell 15.7 btn 24 | 1152: col 346 cell 18.8 btn 24 | 1280: col 346 cell 22 btn 24 | 1400: col 346 cell 24.9 HEADER WRAPS btn 24 | 1536: col 346 cell 28.2 btn 24
+box editor, worst | CG | 1024: col 381 cell 14.8 btn 60 | 1152: col 381 cell 18 btn 60 | 1280: col 381 cell 21.1 btn 60 | 1400: col 381 cell 24 HEADER WRAPS btn 60 | 1536: col 381 cell 27.3 btn 60
+box editor, worst | A? | 1024: col 324 cell 16.2 btn 24 | 1152: col 324 cell 19.4 btn 24 | 1280: col 324 cell 22.5 btn 24 | 1400: col 324 cell 25.4 HEADER WRAPS btn 24 COVERED | 1536: col 324 cell 28.7 btn 24
+sample check: {"frames":true,"lang":true}
+sample check | none | 1024: col 324 cell 16.2 | 1152: col 324 cell 19.4 | 1280: col 324 cell 22.5 | 1400: col 324 cell 25.4 | 1536: col 324 cell 28.7
+sample check | C? | 1024: col 346 cell 15.7 btn 24 | 1152: col 346 cell 18.8 btn 24 | 1280: col 346 cell 22 btn 24 | 1400: col 346 cell 24.9 btn 24 | 1536: col 346 cell 28.2 btn 24
+sample check | CG | 1024: col 381 cell 14.8 btn 60 | 1152: col 381 cell 18 btn 60 | 1280: col 381 cell 21.1 btn 60 | 1400: col 381 cell 24 btn 60 | 1536: col 381 cell 27.3 btn 60
+sample check | A? | 1024: col 324 cell 16.2 btn 24 | 1152: col 324 cell 19.4 btn 24 | 1280: col 324 cell 22.5 btn 24 | 1400: col 324 cell 25.4 btn 24 | 1536: col 324 cell 28.7 btn 24

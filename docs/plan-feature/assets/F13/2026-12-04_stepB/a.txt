@@ -1,0 +1,43 @@
+PASS 1536x700-01 no sideways scroll | false
+PASS 1536x700-02 every picture loads, none missing, no failed request | {"broken":[],"missing":[],"failed":[]}
+PASS A-03 the page says it is Korean (lang="ko") and its title is Korean | {"lang":"ko","title":"사용법 — AI Detection Viewer"}
+PASS A-04 the table of contents has 15 entries, one per section, in order | {"toc":15,"sections":15}
+PASS A-05 every section shows its date | [true,true,true,true,true,true,true,true,true,true,true,true,true,true,true]
+PASS A-06 guide-link the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1],"look":[1]}
+PASS A-07 guide-link a cut-out picture is shown at its real size | {"shown":672,"real":672}
+PASS A-06 cells the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2,3,4,5,6,7],"look":[1,2,3,4,5,6,7]}
+PASS A-06 timeline the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2,3,4,5],"look":[1,2,3,4,5]}
+PASS A-07 timeline a cut-out picture is shown at its real size | {"shown":760,"real":760}
+PASS A-06 scenes the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1],"look":[1]}
+PASS A-07 scenes a cut-out picture is shown at its real size | {"shown":640,"real":640}
+PASS A-07 lang-ko a cut-out picture is shown at its real size | {"shown":400,"real":400}
+PASS A-07 lang-en a cut-out picture is shown at its real size | {"shown":400,"real":400}
+PASS A-06 box the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2,3,4,5],"look":[1,2,3,4,5]}
+PASS A-06 box-selected the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2,3],"look":[1,2,3]}
+PASS A-07 box-selected a cut-out picture is shown at its real size | {"shown":398,"real":398}
+PASS A-06 box-outside the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2],"look":[1,2]}
+PASS A-07 box-outside a cut-out picture is shown at its real size | {"shown":400,"real":400}
+PASS A-06 path-buttons the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2],"look":[1,2]}
+PASS A-07 path-buttons a cut-out picture is shown at its real size | {"shown":340,"real":340}
+PASS A-06 path the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1],"look":[1]}
+PASS A-07 path a cut-out picture is shown at its real size | {"shown":832,"real":832}
+PASS A-06 review-panel the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2,3],"look":[1,2,3]}
+PASS A-07 review-panel a cut-out picture is shown at its real size | {"shown":400,"real":400}
+PASS A-06 review-header the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2],"look":[1,2]}
+PASS A-07 review-header a cut-out picture is shown at its real size | {"shown":696,"real":696}
+PASS A-06 practice-header the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2],"look":[1,2]}
+PASS A-07 practice-header a cut-out picture is shown at its real size | {"shown":720,"real":720}
+PASS A-06 practice-score the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2],"look":[1,2]}
+PASS A-07 practice-score a cut-out picture is shown at its real size | {"shown":398,"real":398}
+PASS A-06 edit the numbers on the picture = the numbers in "보이는 것" below it | {"marks":[1,2,3,4,5,6],"look":[1,2,3,4,5,6]}
+PASS A-08 a contents link brings its section under the top bar and marks it as the one being read | [{"h":"#units","top":56,"current":"#units"},{"h":"#keys","top":439,"current":"#keys"},{"h":"#cells","top":56,"current":"#cells"},{"h":"#about","top":56,"current":"#about"}]
+PASS A-09 opening the guide stores nothing in the browser | []
+PASS 1280x720-01 no sideways scroll | false
+PASS 1280x720-02 every picture loads, none missing, no failed request | {"broken":[],"missing":[],"failed":[]}
+PASS 1024x768-01 no sideways scroll | false
+PASS 1024x768-02 every picture loads, none missing, no failed request | {"broken":[],"missing":[],"failed":[]}
+PASS 390x844-01 no sideways scroll | false
+PASS 390x844-02 every picture loads, none missing, no failed request | {"broken":[],"missing":[],"failed":[]}
+PASS A-10 ko-KR the ? explains itself in the screen language (English says the guide is Korean) | "사용법을 새 탭에서 엽니다"
+PASS A-10 en-US the ? explains itself in the screen language (English says the guide is Korean) | "Open the guide in a new tab (in Korean)"
+42 / 42

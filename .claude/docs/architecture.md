@@ -3151,6 +3151,59 @@ scene is loading (Edge_F#12 Case 1).
 서버와 브라우저의 첫 화면은 영어이고, 화면이 붙은 뒤에 언어를 정한다. 버튼은 타임라인의 장면 줄에 있다(맨 위 줄은 가장 긴 상태에서 1024px와 1400px에서 꺾인다). 장면을 불러오는 동안에는 그리지 않는다.
 -->
 
+## The usage guide (F13, 2026-12-04) — current
+
+A usage guide in Korean at **`/guide`**, opened **in a new tab** by the `?` at the right end of the top bar. The app
+tab is not reloaded, so its mode, scene, frame, filters and selection stay. README and the portfolio link to the
+same address.
+
+| Part | What it does |
+|---|---|
+| `components/header/GuideLink.tsx` | The `?`: a `next/link` to `/guide`, `target="_blank"`, `rel="noopener"`, **`prefetch={false}`** (the app does not fetch the guide ahead). The tooltip goes through `t()`; the English one says the guide is in Korean. A mouse click blurs it (Enter must not open a second tab). It is the last item of the Header's right-hand group, which now renders while loading too |
+| `app/guide/page.tsx` | A server component, prerendered static (`○ /guide`): top bar (title, capture date, "앱 열기"), contents, sections. **`lang="ko"` and `break-keep` sit on the page's own root** — the root layout's `<html lang="en">` belongs to the app. "앱 열기" is a same-tab link, prefetch off (the app's code is large; a second app tab would write the same records) |
+| `app/guide/_parts/Toc.tsx` | The only client code on the page: marks the section nearest the top. The links work without JavaScript |
+| `app/guide/_parts/ui.tsx` | `Shot` (a picture via `next/image` with `unoptimized` — no image service — and its number badges laid over it in %, read from `shots.json`), `Look` ("보이는 것": one line per number), `Card`, `Bullets`, `Steps`, and the inline `N` / `C` / `K` / `B` |
+| `app/guide/_parts/shots.json` | Written by the capture script: picture folder, date, each picture's size and marks. Imported at build time — **rebuild after a capture** |
+| `app/guide/_sections/` | One file per section (`s00_about.tsx` … `s14_keys.tsx`) and `index.ts` (order, group, title, the `made` date each section shows) |
+| `public/guide/<date>/` | The pictures, WebP quality 80: 34 pictures, about 1 MB (2026-12-04). A new capture date replaces the old folder |
+| `scripts/guide/` | `capture.js` + `lib.js` + `sections/sNN_*.js`: opens the production build in a fresh browser (`ko-KR`, 1536×700), takes each picture with its marks, and **records every fact the text relies on** (`facts.txt`; 171 confirmed, 0 different on 2026-12-04). `GUIDE_ONLY=s03_box,…` runs some sections while writing. Its `README.md` says how to add a section |
+
+Rules for the guide:
+
+- **A sentence about what the app does is a fact the capture script checks.** A "다름" means the app changed: fix
+  that section's text and its `made` date, rebuild. HANDOFF section 6 ("세션을 끝낼 때") runs it at the end of every
+  feature session; a new feature adds one section.
+- **Caveats are not dropped** (Rule #6): `docs/plan-feature/assets/F13/checks/a.js` A-11 looks for 12 phrases
+  ("모델의 일반적인 성능이 아닙니다", the sample's range, "대략적인 위치", "스크립트가 만든 것", …).
+- Pictures are cut to what a section explains and shown 1:1 when they fit the text column (about 1,100 px); full-screen
+  pictures only for overviews. The report dialog was taken in a 1536×1000 window (its first column does not fit in
+  700 px) and the page says so.
+- The numbers are not baked into the pictures: the capture reads each element's rectangle, so a new capture moves
+  pictures and numbers together. Each mark is `[n, selector, { pos, pad }]`; `pos` puts the badge top-right or
+  outside on the left where it would hide a word.
+- **The `?` takes 38 px of the top bar** (24 px + the group's gap). The bar's contents are tuned per width
+  (`ReviewProgress.tsx`), so the review progress bar was shortened from 80 to 40 px to give the room back: every
+  width has 2 px more than before F13 (Edge_F#13 Case 6). Anything added to the top bar later needs the same care.
+- `/guide` loads 123 KB of compressed JavaScript (the framework and a 2 KB page) against 497 KB for `/`: no three.js.
+- The older learning page `docs/learning/usage/` (git-ignored, 112 screens) is left as it was.
+
+<!-- KO (move to a localized file)
+## 사용법 페이지 (F13, 2026-12-04) — 현재
+
+한국어 사용법이 **`/guide`** 에 있고, 맨 위 줄 오른쪽 끝의 `?`가 **새 탭**으로 연다. 앱 탭은 다시 불러오지 않아 모드, 장면, 프레임, 필터, 선택이 그대로다. README와 포트폴리오도 같은 주소로 링크한다.
+
+- `components/header/GuideLink.tsx`: `?`. `/guide`로 가는 `next/link`, 새 탭, `rel="noopener"`, **미리 받기 끔**. 툴팁은 `t()`로(영어 툴팁은 사용법이 한국어라고 말한다). 마우스로 누르면 초점을 놓는다. Header 오른쪽 묶음의 맨 끝(그 묶음은 이제 불러오는 동안에도 그린다).
+- `app/guide/page.tsx`: 서버 컴포넌트, 정적 페이지. **`lang="ko"`와 `break-keep`을 페이지의 바깥 상자에** 단다(루트 레이아웃의 `<html lang="en">`은 앱의 것). "앱 열기"는 같은 탭, 미리 받기 끔.
+- `_parts/Toc.tsx`: 페이지의 유일한 브라우저 코드(읽는 중인 절 표시). JavaScript 없이도 링크는 동작한다.
+- `_parts/ui.tsx`: `Shot`(`next/image` `unoptimized` + `shots.json`의 번호를 %로 얹음), `Look`, `Card`, `Bullets`, `Steps` 등.
+- `_parts/shots.json`: 캡처 스크립트가 쓴다. 빌드할 때 읽으므로 **캡처한 뒤 다시 빌드**한다.
+- `_sections/`: 절마다 파일 하나 + `index.ts`(순서, 묶음, 제목, 절마다 보이는 기준 날짜 `made`).
+- `public/guide/<날짜>/`: WebP 그림 34장, 약 1MB. 새 날짜로 찍으면 옛 폴더를 지운다.
+- `scripts/guide/`: 실제 앱(배포용 빌드, `ko-KR`, 1536×700)을 찍고 **글이 기대는 사실을 모두 확인**한다(`facts.txt`: 2026-12-04에 확인 171, 다름 0). `GUIDE_ONLY=`로 일부 절만.
+
+규칙: ① 앱의 동작을 말하는 문장은 캡처 스크립트가 확인한 사실이다. `다름`이 나오면 그 절의 글과 `made`를 고치고 다시 빌드한다. 기능 세션을 끝낼 때 한 번 돌린다(HANDOFF 6장). 새 기능은 절 하나를 더한다 ② 주의 문구는 빼지 않는다: `a.js` A-11이 12개를 글자로 찾는다 ③ 그림은 설명할 부분만 잘라 본문 폭(약 1,100px) 안에서 1:1로. 보고서 창만 1536×1000에서 찍었고 페이지가 그렇게 말한다 ④ 번호는 그림에 굽지 않는다 ⑤ `?`는 맨 위 줄에서 38px을 쓴다. 맨 위 줄은 폭마다 보일 것을 실측으로 맞춰 두었으므로 검수 진행 막대를 80px → 40px로 줄여 돌려줬다(F13 전보다 모든 폭에서 2px 넓다, Edge_F#13 Case 6). 앞으로 맨 위 줄에 무엇을 더할 때도 같다 ⑥ `/guide`의 JS는 압축 123KB(`/`는 497KB), three.js 없음 ⑦ 옛 학습용 페이지 `docs/learning/usage/`는 그대로 둔다.
+-->
+
 ## Separation of Concerns
 
 | Layer            | Responsibility                         | Must NOT do                       |

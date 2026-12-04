@@ -3709,6 +3709,103 @@ Final build: `a` 26 / 26, `b` 42 / 42, `c` 85 / 85, `edge` 16 / 16.
 - **하지 않은 것:** 사용법 페이지(영어 화면, 건드리지 않음). 다음은 사용법의 작은 공개판.
 -->
 
+## F13 — The usage guide: a `?` that opens `/guide` in a new tab ✅ Done (2026-12-04; steps A–D, full regression)
+
+**Goal.** Someone who opens the app for the first time (a reviewer of the portfolio, anyone with the link) can find
+and read how to use it from inside the app, and the page has an address of its own for README and the portfolio.
+
+**Design:** `docs/plan-feature/F13_usage_guide.md` (approved 2026-12-04: "전부 추천대로 진행하자" — the `?` at the
+right end of the top bar; Korean only; 15 sections; WebP, about 1–2 MB; the guide check at the end of every feature
+session). **Structure:** `architecture.md` → "The usage guide (F13)". **Edge cases:** `docs/edgecases/Edge_F#13.md`.
+**Screens and checks:** `docs/plan-feature/assets/F13/` (`compare.html`: mock-ups, the built steps A–C; `checks/a.js`,
+`checks/edge.js`). **Pictures and facts:** `scripts/guide/`. Branch `feat/f13-guide-page`, from
+`docs/handoff-after-f12` (`b9e8f86` = `main` `fbd6ca2` + three HANDOFF commits).
+
+### Scope (as built)
+
+- **The `?`** at the right end of the top bar in every mode (also while loading). A link to `/guide` in a new tab,
+  no prefetch; the English tooltip says the guide is in Korean.
+- **`/guide`**: a static page in Korean (`lang="ko"` on its root), contents on the left (on top below 860 px),
+  15 sections on the right, each with the date it was checked against: 0 what the tool is (and what to know before
+  reading the numbers) · 1 the seven areas · 2 scene / frame / box, the language button · 3 one box · 4 Follow and
+  Path · 5 verdicts · 6 practice mode · 7 fixing a rejected box · 8 reading the scoring · 9 the numbers (thresholds,
+  day / night, distance, camera) · 10 the report and the sample check · 11 3D detection results · 12 Explore ·
+  13 records · 14 keys and terms.
+- **Pictures**: 34 WebP pictures, about 1 MB, of the production build in a Korean browser at 1536×700 (the report:
+  1536×1000), cut to what each section explains; numbers laid over them, not baked in.
+- **Facts**: `scripts/guide/capture.js` takes the pictures and checks every sentence about behaviour —
+  **171 confirmed, 0 different** (`scripts/guide/facts.txt`).
+- README links the guide. The learning page `docs/learning/usage/` is untouched.
+
+### Done when — and what was measured (production build, :3100)
+
+1. The `?` opens `/guide` in a new tab; the app tab keeps its URL, top bar, panel and 3D canvas — capture fact (s00),
+   `edge.js` E-06 (keyboard), E-07 (no focus left after a click).
+2. The top bar keeps its line count with the `?` at 1024 / 1152 / 1280 / 1400 / 1536 px in Review, Explore,
+   Evaluate, the sample check, the box editor, the widest state and with 3D results on screen — `edge.js` E-01–E-05,
+   and the older top-bar checks (fix-usage-2 `a`, F8 `d` / `e` / `f2`) after the progress bar was shortened.
+   The widest state wraps at 1400 px with and without the `?` (Edge_F#13 Case 1, not F13's).
+3. No sideways scroll at 1536×700, 1280×720, 1024×768, 390×844, 859 / 860 / 861 px; all 15 contents links land on
+   their section — `a.js`, `edge.js` E-12, E-14.
+4. Every picture loads; every number on a picture has its line in "보이는 것" — `a.js` A-02, A-06.
+5. Every sentence about behaviour is a checked fact: 171 / 0.
+6. The caveats are on the page (12 phrases, Rule #6) and no section is unwritten — `a.js` A-11, A-12.
+7. Every section shows its date — `a.js` A-05.
+8. `/guide` loads 123 KB of compressed JavaScript (framework + a 2 KB page) against 497 KB for `/`; the app does not
+   fetch `/guide` ahead — `edge.js` E-08.
+9. Opening the guide stores nothing; it works with storage blocked and without JavaScript — `a.js` A-09,
+   `edge.js` E-09, E-10.
+10. Pictures about 1 MB (decision 4: 1–2 MB).
+11. Unit tests 1,737 passed (no new: no logic in `lib/`), `tsc` 0 errors, lint 0 errors (the usual 19 warnings).
+    Full regression: 49 scripts one at a time (2026-12-04 17:44–19:33): **2,408 passed / 3 failed**; the three are timing items that also failed in F12's regression (F10 A-11 200 ms, B-01 183 ms, F8 `h`'s 0.1 s preview) and passed rerun alone (`h` 34 / 34, F10 `a` 82 / 82 and `b` 54 / 54, gaps 33 ms). The first run (2,396 / 15) found Case 6 (`assets/F13/2026-12-04_result/`).
+12. `docs/learning/usage/` unchanged: 96 pictures, 17,134,911 bytes — `edge.js` E-15.
+13. The user read the guide in the running app after each step ("넘어가자" after A, B and C).
+
+Final: `a.js` 68 / 68, `edge.js` 20 / 20, capture 171 / 0.
+
+### Decisions made while building (differences from the plan, and why)
+
+- **The review progress bar is 40 px instead of 80 px** (not planned). The first full regression found the `?`
+  wrapping the top bar at 1280 px with "2 edited", and in other states the design had not measured (Edge_F#13
+  Case 6). The design's "no cost in every measured case" held only for the cases it measured. The shorter bar gives
+  back 40 px for the `?`'s 38 px, so every width keeps the breakpoints measured before. The user agreed after the
+  regression ("진행 막대 줄인 건 좋다").
+- **"앱 열기" opens the app in the same tab** (planned: a new tab). A second app tab would write the same records.
+- **`prefetch={false}` on both links** (Edge_F#13 Case 2).
+- **Badges can sit top-right or outside on the left** (`pos`) and frames can be widened (`pad`): the top-left badge
+  hid the word it pointed at on small buttons and lines.
+- **Some pictures re-chosen after looking at them**: the path section shows the bus 8a26f7 (38.2 m through the
+  scene; the parked car first chosen showed no path); the practice score is taken with the photo hidden so the
+  answers fit; the note is typed before the shortcut test so the test letters are not in the picture.
+- **The report in a 1536×1000 window, one picture per column** (Edge_F#13 Case 3).
+- **Text corrected by the facts**: `N` / `P` skip edited boxes (Case 4); sentences that a script of this feature
+  did not check were removed or narrowed (the "no results for this scene" notice, exports being language-free, keys
+  "everywhere" → where they were pressed); two "why it was built this way" sentences removed.
+- **The check pairs a picture with the next "보이는 것" list** (pictures side by side share one).
+
+### Known limits
+
+- The guide is Korean only; an English-screen visitor reads Korean (the tooltip says so).
+- At 390 px the badges cover more of the shrunken full-screen pictures.
+- The facts are of 2026-12-04; a later feature that changes a screen must rerun the capture (HANDOFF section 6).
+- Not checked: a screen reader, a real GPU, touch, browsers other than Chromium, the Vercel deployment.
+
+### Not done
+
+- "The help in place" (opening the section of the current mode) — left for later, as the design said.
+- The 1400 px wrap of the widest top bar (HANDOFF section 10).
+
+<!-- KO (move to a localized file)
+## F13 — 사용법 공개판: `?`가 새 탭으로 `/guide`를 연다 ✅ 완료 (2026-12-04. 단계 A ~ D, 전체 회귀)
+- **목표:** 처음 보는 사람이 앱 안에서 사용법을 찾아 읽는다. 주소가 있어 README와 포트폴리오에서 링크한다.
+- **설계:** `docs/plan-feature/F13_usage_guide.md`(2026-12-04 승인 "전부 추천대로 진행하자": 맨 위 줄 오른쪽 `?`, 한국어 하나, 15절, WebP 1 ~ 2MB, 기능 세션의 끝에 사용법 확인). 구조는 `architecture.md`의 "The usage guide (F13)", 경계 사례는 `Edge_F#13.md`, 화면과 확인은 `assets/F13/`, 그림과 사실은 `scripts/guide/`. 브랜치 `feat/f13-guide-page`(`docs/handoff-after-f12`의 `b9e8f86`에서).
+- **만든 것:** 모든 모드의 맨 위 줄 오른쪽 끝 `?`(새 탭, 미리 받기 끔, 영어 툴팁은 "in Korean") / `/guide`: 한국어 정적 페이지, 왼쪽 목차(860px 아래에서는 위), 15절, 절마다 기준 날짜 / 그림 34장 약 1MB(배포용 빌드, 한국어 브라우저, 1536×700. 보고서만 1536×1000), 번호는 위에 얹음 / 캡처 스크립트가 동작 문장을 모두 확인: 확인 171, 다름 0 / README 링크 / 학습용 페이지는 그대로.
+- **완료 기준:** 새 탭과 앱 탭 그대로(키보드도) / 폭 다섯 × 화면 일곱 상태에서 `?` 때문에 맨 위 줄이 늘지 않음(1400px 가장 긴 상태는 `?` 없이도 꺾임) / 가로 스크롤 없음, 목차 15개 / 그림과 "보이는 것"의 번호 / 사실 171 / 0 / 주의 문구 12개, 빈 절 없음 / 절마다 날짜 / `/guide` JS 123KB(`/` 497KB), 미리 받지 않음 / 저장 없음, 저장 막힘과 JavaScript 꺼짐에서도 / 그림 약 1MB / 테스트 1,737개(새 테스트 없음), 타입 0, 린트 0 / 학습용 폴더 그대로 / 사용자가 단계마다 실제 페이지를 읽음. 마지막: `a.js` 68, `edge.js` 20, 캡처 171 / 0. 전체 회귀: 스크립트 49개를 하나씩(17:44 ~ 19:33) 2,408 통과 / 3 실패. 셋은 F12 회귀에서도 실패한 타이밍 항목(F10 A-11 200ms, B-01 183ms, F8 `h`의 0.1초 미리 보기)이고 혼자 다시 돌려 통과(`h` 34, F10 `a` 82, `b` 54, 간격 33ms). 첫 회(2,396 / 15)가 Case 6을 찾았다.
+- **만들면서 정한 것:** 검수 진행 막대 80px → 40px(사용자: "진행 막대 줄인 건 좋다". 첫 전체 회귀가 `?` 때문에 1280px에서 "2 edited"일 때 맨 위 줄이 꺾이는 것을 찾았다. 설계의 측정이 그 상태를 재지 않았다. Edge_F#13 Case 6) / "앱 열기"는 같은 탭 / 두 링크 모두 미리 받기 끔 / 번호를 오른쪽 위나 왼쪽 바깥에도 / 그림을 다시 고름(움직이는 버스, 사진을 접은 연습 점수, 메모를 먼저) / 보고서는 1000px에서 칸마다 / 사실이 글을 고침(`N` / `P`는 고친 박스를 건너뜀), 이번에 확인하지 않은 문장은 빼거나 좁힘 / 확인 스크립트는 그림과 그다음 "보이는 것"을 짝지음.
+- **알려진 한계:** 한국어만 / 390px에서 번호가 그림을 많이 가림 / 사실은 2026-12-04 기준(화면을 바꾸는 기능은 캡처를 다시) / 화면 읽기 프로그램, 실제 GPU, 터치, 다른 브라우저, Vercel은 확인하지 않음.
+- **하지 않은 것:** "그 자리의 도움말", 1400px 꺾임(HANDOFF 10장).
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for
