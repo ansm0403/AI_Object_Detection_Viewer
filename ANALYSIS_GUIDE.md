@@ -61,12 +61,11 @@ MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다
 
 | 성격 | 문서 | 읽는 법 |
 |---|---|---|
-| **지금의 사실** | README.md, architecture.md, domain-glossary.md, CLAUDE.md | 지금 코드와 맞춘다. 기능이 끝날 때마다 고친다 |
+| **지금의 사실** | README.md, architecture.md, domain-glossary.md, CLAUDE.md, [AGENTS.md](AGENTS.md) | 지금 코드와 맞춘다. 기능이 끝날 때마다 고친다. AGENTS.md는 `AGENTS.md`를 읽는 에이전트(예: Codex)를 위한 CLAUDE.md의 사본이다. 원본은 CLAUDE.md다 |
 | **진행 기록** | post-mvp-checklist.md, docs/edgecases/ | 기능마다 쌓인다. 그때의 숫자(테스트 수 등)는 당시 값이다 |
 | **당시의 기록 (고치지 않는다)** | PROJECT_DESIGN.md, mvp-checklist.md(🔒), `docs/plan-feature/F#_*.md` | 결과와 다른 곳이 있어도 일부러 고치지 않는다. 달라진 점은 체크리스트에 있다 |
 | **대화 원문 (결정이 아니다)** | [docs/plan-feature/candidates_2026-11-30.md](docs/plan-feature/candidates_2026-11-30.md) | 다음 기능 후보를 두고 나눈 대화. 사용자가 정한 것이 없다 |
 | **세션 사이의 인수인계** | HANDOFF.md | Claude Code 세션이 다음 세션에 넘기는 글. 세션 기록이 계속 쌓인다 |
-| **낡음 — 믿지 않는다** | [AGENTS.md](AGENTS.md) | Codex용으로 만든 예전 사본이다. 없는 `.Codex/docs/` 경로와 MVP 시절의 문서 구성이 적혀 있다. 대신 CLAUDE.md를 본다 |
 
 **문서끼리 다를 때:** 지금의 동작은 코드와 architecture.md가 기준이다. 처음 의도는 PROJECT_DESIGN.md가 기준이다.
 
@@ -197,6 +196,7 @@ mvp-checklist.md는 동결된 기록이라 위의 끊긴 링크를 고치지 않
 - [.claude/commands/plan-feature.md](.claude/commands/plan-feature.md) — 기능 세션 시작(인수인계를 읽고 설계 문서를 쓴다)
 - [.claude/commands/review-step.md](.claude/commands/review-step.md)
 - [.claude/skills/edgecase-review/SKILL.md](.claude/skills/edgecase-review/SKILL.md) · [.claude/skills/step-complete/SKILL.md](.claude/skills/step-complete/SKILL.md)
+- [.agents/skills/](.agents/skills/) — 같은 두 스킬을 `AGENTS.md`를 읽는 에이전트용으로 옮긴 것
 
 ---
 
