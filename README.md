@@ -112,7 +112,7 @@ MVP 이후에는 nuScenes 쪽을 **인지(perception) 데이터의 품질을 보
 
 🔗 https://aidviewer.ansmoon.dev (옛 주소 https://ai-object-detection-viewer-ai-detec.vercel.app 도 그대로 동작)
 
-📖 사용법: https://aidviewer.ansmoon.dev/guide — 앱 오른쪽 위의 `?`로도 새 탭에서 열립니다. 실제 화면을 찍은 그림과
+📖 사용법: https://aidviewer.ansmoon.dev/guide — 앱 맨 위 줄 왼쪽의 `가이드`(영어 화면에서는 `Guide`. Review에서는 Practice 옆)로도 새 탭에서 열립니다. 실제 화면을 찍은 그림과
 목차 15절(화면 읽기, 라벨 검수와 수정, 모델 평가와 그 숫자를 믿어도 되는지, 프레임 찾기, 기록). 한국어입니다.
 
 > 샘플 데이터가 내장되어 있습니다:
