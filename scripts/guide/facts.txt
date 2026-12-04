@@ -1,21 +1,23 @@
 # scripts/guide/capture.js — 2026-12-04, http://localhost:3100
-# 확인 171, 다름 0, 그림 34장 936KB
+# 확인 173, 다름 0, 그림 34장 933KB
 
 [s00_about]
 확인 | 장면은 10개다 | 10
 확인 | 데이터는 nuScenes v1.0-mini다 | {"dataset":"nuScenes","version":"v1.0-mini","license":"CC BY-NC-SA 4.0","url":"https://www.nuscenes.org/nuscenes"}
 확인 | 맨 위 줄에 MEASURED가 있고, 설명은 "실측 3D"다 | {"text":"MEASURED","title":"실측 3D — nuScenes가 실제 센서 데이터로 만든 라벨입니다"}
-확인 | 맨 위 줄 오른쪽 끝에 ? 링크가 있다(/guide, 새 탭) | {"href":"/guide","target":"_blank","text":"?","title":"사용법을 새 탭에서 엽니다","fromRight":16}
+확인 | Review의 맨 위 줄에서 Practice 바로 뒤에 "가이드" 링크가 있다(/guide, 새 탭) | {"href":"/guide","target":"_blank","text":"가이드","title":"사용법을 새 탭에서 엽니다","after":"Practice"}
+확인 | 영어 화면에서는 "Guide"다 | {"href":"/guide","target":"_blank","text":"Guide","title":"Open the guide in a new tab (in Korean)","after":"Practice"}
 확인 | 판정 하나가 이 브라우저(localStorage)에 저장된다 | {"stored":["ai-detection-viewer.review (343 chars)"],"reviewed":"1"}
 확인 | 판정해도 서버로 보내는 요청이 없다 | []
-확인 | ?를 누르면 새 탭에 /guide가 열린다 | "http://localhost:3100/guide"
+확인 | 가이드를 누르면 새 탭에 /guide가 열린다 | "http://localhost:3100/guide"
 확인 | 앱 탭은 그대로다(주소, 맨 위 줄, 패널, 같은 3D 캔버스) | "same"
+확인 | Evaluate에서는 "가이드"가 모드 버튼 바로 뒤에 있다 | {"text":"가이드","prevButtons":["Explore","Review","Evaluate"]}
 확인 | Evaluate의 모델은 yolov8n이다 | "yolov8n"
 확인 | Evaluate 패널에 "모델의 일반적인 성능이 아닙니다"가 있다 | true
 
 [s01_cells]
 확인 | 1536×700에서 페이지가 스크롤되지 않는다 | {"sh":700,"ch":700,"sw":1536,"cw":1536}
-확인 | 처음 화면은 Review 모드, scene-0916(7 / 10), 1번 프레임이다 | {"review":"Review","scene":"scene-0916 7 / 10 ▾","header":"AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 0 / 2424 · this scene 0 rejected 0 unsure Export ▼ ?"}
+확인 | 처음 화면은 Review 모드, scene-0916(7 / 10), 1번 프레임이다 | {"review":"Review","scene":"scene-0916 7 / 10 ▾","header":"nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 boxes Reviewed 0 / 2424 · this scene 0 rejected 0 unsure Export ▼"}
 확인 | Reviewed의 2424는 scene-0916의 41개 프레임의 박스를 모두 더한 값이다 | {"shown":2424,"sum":2424,"listed":2424,"frames":41}
 확인 | Explore · Review · Evaluate에서 일곱 칸의 자리가 같다 | {"Review":{"rects":["0,0,1536,44","0,44,1536,84","8,92,280,600","288,92,1120,600","1128,92,1528,360","1128,368,1528,600","8,608,1528,692"],"panel":"REVIEW"},"Explore":{"rects":["0,0,1536,44","0,44,1536,84","8,92,280,600","288,92,1120,600","1128,92,1528,360","1128,368,1528,600","8,608,1528,692"],"panel":"SEARCH"},"Evaluate":{"rects":["0,0,1536,44","0,44,1536,84","8,92,280,600","288,92,1120,600","1128,92,1528,360","1128,368,1528,600","8,608,1528,692"],"panel":"EVALUATION"}}
 확인 | 모드마다 패널의 내용(제목)이 다르다 | ["REVIEW","SEARCH","EVALUATION"]
@@ -27,8 +29,8 @@
 확인 | 장면 하나에 프레임 39 ~ 41개다 | [39,41]
 확인 | 프레임 간격은 0.4 ~ 0.6초다 | ["0.399","0.600"]
 확인 | 막대의 높이는 그 프레임의 박스 수에 비례한다(가장 많은 프레임이 가장 높다) | {"bars":41,"max":74,"worstGap":"0.005"}
-확인 | 막대를 누르면 그 프레임으로 가고, 맨 위 줄의 프레임 번호와 박스 수가 바뀐다 | {"head5":"AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 5/41 · 58 boxes Reviewed 0 / 2424 · this scene 0 rejected 0 unsure Export ▼ ?","bar5":58}
-확인 | ›는 다음 장면을 열고, 장면을 옮기면 1번 프레임부터 시작한다 | {"scene":"scene-1077 8 / 10 ▾","header":"AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 14 boxes Reviewed 0 / 909 · this scene 0 rejected 0 unsure Export ▼ ?"}
+확인 | 막대를 누르면 그 프레임으로 가고, 맨 위 줄의 프레임 번호와 박스 수가 바뀐다 | {"head5":"nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 5/41 · 58 boxes Reviewed 0 / 2424 · this scene 0 rejected 0 unsure Export ▼","bar5":58}
+확인 | ›는 다음 장면을 열고, 장면을 옮기면 1번 프레임부터 시작한다 | {"scene":"scene-1077 8 / 10 ▾","header":"nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 14 boxes Reviewed 0 / 909 · this scene 0 rejected 0 unsure Export ▼"}
 확인 | ‹는 앞 장면을 연다 | "scene-0916 7 / 10 ▾"
 확인 | 장면 목록에 장면 10개가 있다 | 10
 확인 | 목록의 칸: 장면, 주행 · 설명, 프레임 수, 박스 수, 검수한 수 | "SCENE | DRIVE · DESCRIPTION | FRAMES | BOXES | REVIEWED"
@@ -72,19 +74,19 @@
 확인 | 맨 위 줄, 패널, 목록의 숫자가 함께 바뀐다(Reviewed 1 / 2424, Frame 1 · 1/40, 39 to review) | {"panel":"REVIEW Frame 1 · 1/40 Hide pho","toReview":39}
 확인 | R(반려): 다음으로 넘어가지 않고 머문다 | "car BR 15.0 m a99167"
 확인 | 반려하면 사유 여섯 개가 나오고 "이유를 고르세요"라고 한다 | "REVIEW Frame 1 · 2/40 Hide photo LiDAR 42 pts Visible 40–60% Seen by BR ✓ Approve A ✕ Rejected R Unsure U 이유를 고르세요 ✎ Edit box E K prev J next C clear 1 Wrong class 2 Wrong size 3 Wrong position 4 Wrong heading 5 Not an object 6 Other SELECTED car Centre 13.72,"
-확인 | 맨 위 줄에 "1 rejected · 1 left" | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 2 / 2424 · this scene 1 rejected · 1 left 0 unsure Export ▼ ?"
+확인 | 맨 위 줄에 "1 rejected · 1 left" | "nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 boxes Reviewed 2 / 2424 · this scene 1 rejected · 1 left 0 unsure Export ▼"
 확인 | 숫자 키로 사유를 켠다. 여러 개를 함께 켤 수 있다(2, 4) | ["2 Wrong size","4 Wrong heading"]
 확인 | 메모 칸이 있다("메모 (선택)") | "메모 (선택)"
 확인 | Enter를 누르면 메모 칸에서 나온다 | "BODY"
 확인 | 메모를 치는 동안에는 단축키가 듣지 않는다(a, u, r을 쳐도 판정 그대로) | {"reviewed":2,"selected":"car BR 15.0 m a99167"}
-확인 | U(판단 불가): 판정이 남고 다음 미검수 박스로 넘어간다 | {"selected":"car FR 29.2 m 11a08f","head":"AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 3 / 2424 · this scene 1 rejected · 1 left 1 unsure Export ▼ ?"}
+확인 | U(판단 불가): 판정이 남고 다음 미검수 박스로 넘어간다 | {"selected":"car FR 29.2 m 11a08f","head":"nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 boxes Reviewed 3 / 2424 · this scene 1 rejected · 1 left 1 unsure Export ▼"}
 확인 | 판정한 박스를 다시 고르면 지금 판정과 "C clear"가 보인다 | "REVIEW Frame 1 · 3/40 Hide photo LiDAR 3 pts · weak Visible 40–60% Seen by BR ✓ Approve A ✕ Reject R Unsure U Unsure ✎ Edit box E K prev J next C clear SELECTED car Centre 16.95, 1.47, 12.21 Size 5.16"
-확인 | C를 누르면 판정이 지워진다 | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 2 / 2424 · this scene 1 rejected · 1 left 0 unsure Export ▼ ?"
+확인 | C를 누르면 판정이 지워진다 | "nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 boxes Reviewed 2 / 2424 · this scene 1 rejected · 1 left 0 unsure Export ▼"
 확인 | J는 목록의 다음 줄, K는 앞 줄로 간다 | {"first":"car BR 21.0 m e2878e","afterJ":"car FR 29.2 m 11a08f","back":"car BR 21.0 m e2878e"}
 확인 | 목록의 줄에 판정이 표시된다(a99167: Rejected) | "Rejected"
 
 [s06_practice]
-확인 | Practice를 누르면 맨 위의 MEASURED가 PRACTICE · LABELS MODIFIED로 바뀐다 | "AI Detection Viewer nuScenes PRACTICE · LABELS MODIFIED Explore Review Evaluate Practice F"
+확인 | Practice를 누르면 맨 위의 MEASURED가 PRACTICE · LABELS MODIFIED로 바뀐다 | "nuScenes PRACTICE · LABELS MODIFIED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 b"
 확인 | 3D 화면의 이름표도 바뀐다: LIDAR MEASURED · BOXES MODIFIED (PRACTICE) | "LIDAR MEASURED · BOXES MODIFIED (PRACTICE) ↺ Reset view 우리 차"
 확인 | 연습 모드에서는 Explore와 Evaluate가 꺼진다 | "Explore:off Review:on Evaluate:off"
 확인 | 연습의 검수 기록은 따로다(실제로 1개를 검수했지만 연습은 0에서 시작) | 0
@@ -95,11 +97,11 @@
 확인 | 바꾼 라벨을 승인하면 Missed가 오른다 | "This frame Found 1 / 4 Missed 1 False alarms 1 All frames Found 1 / 242"
 확인 | Hide photo로 패널을 키우면 점수 칸과 답이 한 번에 보인다 | {"score":[269,476],"panel":[135,600]}
 확인 | 답에는 무엇을 바꿨는지가 함께 나온다 | "PRACTICE SCORE Hide answers This frame Found 1 / 4 Missed 1 False alarms 1 All frames Found 1 / 242 그중 0개는 이유도 맞음 LiDAR와 Visible 값은 원래 라벨 기준입니다. 93d56d position a99167 heading 65acd0 position 44ee4e size 고친 박스 · 진짜 라벨까지의 거리 이 프레임에는 고친 박스가 없습니다. 박스를 고르고 E를 누르세요."
-확인 | 새로 고쳐도 연습 모드가 남는다 | "AI Detection Viewer nuScenes PRACTICE · LABELS MODIFIED Explore Review Evaluate Practice F"
-확인 | Practice를 끄면 MEASURED와 실제 기록(1개)으로 돌아온다 | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 1 / 2424 · this sc"
+확인 | 새로 고쳐도 연습 모드가 남는다 | "nuScenes PRACTICE · LABELS MODIFIED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 b"
+확인 | Practice를 끄면 MEASURED와 실제 기록(1개)으로 돌아온다 | "nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 boxes Reviewed 1 / 2424 · this scene 0 rejected 0"
 
 [s07_edit]
-확인 | 준비: 박스 둘을 반려했다 | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 2 / 2424 · this scene 2 rejected · 2 left 0 unsure Export ▼ ?"
+확인 | 준비: 박스 둘을 반려했다 | "nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 boxes Reviewed 2 / 2424 · this scene 2 rejected · 2 left 0 unsure Export ▼"
 확인 | E를 누르면 편집 화면이 열린다. 필터 줄이 편집 줄이 되고, 원래 라벨은 바뀌지 않는다고 말한다 | "EDIT BOX car a99167 · frame 1 nuScenes 라벨 위에 덧씌워 저장합니다. 원래 라벨은 바뀌지 않습니다 Rejected 2 / 2 · 2 left ‹ P › N 3D view V ↶ Undo Ctrl Z ↷ Redo Revert to label Done Esc"
 확인 | 위에서 본 화면, 옆에서 본 화면, 앞에서 본 화면이 함께 나온다 | ["Top view of the frame 791x506","Side view of the box 309x248","Front view of the box 309x248"]
 확인 | 숫자 칸 다섯: Length, Width, Height, Heading, Up/down | ["Length","Width","Height","Heading","Up/down"]
@@ -111,12 +113,12 @@
 확인 | N을 누르면 고칠 다음 반려 박스로 넘어간다(a99167 → 44ee4e) | "EDIT BOX bicycle_rack 44ee4e · frame 1 nuScenes 라벨 위에 덧씌워 저장"
 확인 | N / P는 아직 고치지 않은 반려 박스만 돈다: 고친 a99167은 건너뛰어 P를 눌러도 44ee4e에 머문다 | "EDIT BOX bicycle_rack 44ee4e · frame 1 nuScenes 라벨 위에 덧씌워 저장합니다. 원래 라벨은 바뀌지 않습니다 Rejected 1 / 2 · 1 left ‹ P › N 3D view V ↶ Undo Ctrl Z ↷ Redo Revert to label "
 확인 | Esc(또는 Done)를 누르면 검수 화면으로 돌아온다 | "DISTANCE All CLASSES car person bicycle "
-확인 | 맨 위 줄에 "1 edited", 고친 박스는 남은 개수에서 빠진다(2 rejected · 1 left) | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 2 / 2424 · this scene 2 rejected · 1 left 0 unsure 1 edited Export ▼ ?"
+확인 | 맨 위 줄에 "1 edited", 고친 박스는 남은 개수에서 빠진다(2 rejected · 1 left) | "nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 boxes Reviewed 2 / 2424 · this scene 2 rejected · 1 left 0 unsure 1 edited Export ▼"
 확인 | 목록의 그 줄에 연필(✎) 표시가 붙는다 | "car ✎ BR 15.7 m a99167"
 확인 | Evaluate는 원래 라벨로 채점하고 그렇다고 말한다("원래 라벨 기준 · 고친 박스 1개는 반영되지 않습니다") | "원래 라벨 기준 · 고친 박스 1개는 반영되지 않습니다"
 
 [s08_results]
-확인 | Evaluate의 맨 위 줄: 모델 yolov8n, 이 장면의 Precision 77% · Recall 68% | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Frame 1/41 · 40 boxes Report yolov8n This scene Precision 77% Recall 68% ?"
+확인 | Evaluate의 맨 위 줄: 모델 yolov8n, 이 장면의 Precision 77% · Recall 68% | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate 가이드 Frame 1/41 · 40 boxes Report yolov8n This scene Precision 77% Recall 68%"
 확인 | 목록은 지금 보는 사진 한 장(F)의 결과 13개이고, 다른 사진의 것은 "+ 27개 이 사진에 없음"으로 접혀 있다 | "RESULTS13 F photodistance · score Show only 10 0 3 0 person 19 m — 68d411 person"
 확인 | 패널의 Frame 1 줄: 23 missed · 5 false alarms · 21 found · 7 not scored(사진 6장의 합) | "Frame 1 23 missed 5 false alarms 21 found 7 not scored"
 확인 | 3D 화면의 범례: 어느 카메라든 찾음 / 모두 놓침 / 채점 제외 | "LIDAR · MEASURED 3D 어느 카메라든 찾음 모두 놓침 채점 제외 · 박스를 고르면 이유가 나옵니다 ↺ Reset view 우리 차의"
@@ -165,20 +167,20 @@
 확인 | 모델 메뉴: yolov8n(2D, 함께 든 결과) · Upload 3D results… · Download sample results(합성) | "MODEL TO SCORE yolov8n 2D SHIPPED 카메라 탐지 모델 · 사진 6장의 박스 · 프레임 404개 Upload 3D results… nuScenes 탐지 결과 파일(.json). 이 브라우저에서만 읽고 서버로 보내지 않습니다 Download sample results SYNTHETIC 이 앱의 라벨로 만든 연습용 파일(1.3 MB). "
 확인 | 실제 모델의 결과는 nuScenes가 공개한 파일(437 MB)로 볼 수 있다고 안내한다 | null
 확인 | 연습용 파일을 내려받는다(synthetic_3d_results.json) | "synthetic_3d_results.json"
-확인 | 쓰기 전에 창이 묻는다: 파일의 프레임 162 · 쓴 것 162 · 건너뜀 0 · 파일에 없음 242 · 박스 5,000 | "이 3D 결과를 쓸까요? synthetic_3d_results.json · 1.3 MB · 읽는 데 35 ms nuScenes 탐지 결과 파일 · 모델 입력: 파일에 없음 · 모델 이름: 파일에 없음 Frames in the file 162 Used 162 이 앱에 있는 프레임 · sc"
+확인 | 쓰기 전에 창이 묻는다: 파일의 프레임 162 · 쓴 것 162 · 건너뜀 0 · 파일에 없음 242 · 박스 5,000 | "이 3D 결과를 쓸까요? synthetic_3d_results.json · 1.3 MB · 읽는 데 0.2 s nuScenes 탐지 결과 파일 · 모델 입력: 파일에 없음 · 모델 이름: 파일에 없음 Frames in the file 162 Used 162 이 앱에 있는 프레임 · sc"
 확인 | 합성 파일이라 모델의 성능을 알 수 없다고 창이 말한다 | null
 확인 | 이 탭에만 남고 새로 고치면 사라지며 서버로 보내지 않는다 | null
-확인 | 맨 위 줄이 올린 파일과 이 장면(scene-0916)의 점수로 바뀐다 | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Frame 1/41 · 40 boxes 3D synthetic_3d_results.json SYNTHETIC This scene Precision 90% Recall 71% ?"
+확인 | 맨 위 줄이 올린 파일과 이 장면(scene-0916)의 점수로 바뀐다 | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate 가이드 Frame 1/41 · 40 boxes 3D synthetic_3d_results.json SYNTHETIC This scene Precision 90% Recall 71%"
 확인 | 필터 줄: 3D는 겹침이 아니라 중심 거리로 짝짓는다(MATCH WITHIN 0.5 · 1 · 2 · 4 m) | "MIN SCORE 0.30 MATCH WITHIN 0.5 1 2 4 m CLASSES car pedestri"
 확인 | 패널: 합성 파일이라 이 숫자로 모델의 성능을 알 수 없다 | null
 확인 | 패널: 파일 전체 Precision 90% · Recall 71% · mAP 0.618 · NDS 0.619(프레임 162개) | "SCENES IN THIS FILE Recall · 찾은 라벨 Precision 90%· Recall 71%· mAP 0.618· NDS 0.619 프레임 162개 파일에 든 장면 4개는 모두 nuScenes의 검증용(validation) 장면입니다"
 확인 | 3D 화면의 이름표: + MODEL BOXES | null
-확인 | 새로 고치면 올린 결과는 사라지고 yolov8n으로 돌아온다 | "0 boxes Report yolov8n This scene Precision 77% Recall 68% ?"
+확인 | 새로 고치면 올린 결과는 사라지고 yolov8n으로 돌아온다 | " 40 boxes Report yolov8n This scene Precision 77% Recall 68%"
 
 [s12_explore]
 확인 | 데이터: 설명에 "night"가 있는 장면은 3개, 프레임 121개 | ["scene-1077 41","scene-1094 40","scene-1100 40"]
 확인 | 처음에는 조건이 없어 404 / 404 프레임 | "FIND FRAMES WHERE 조건 없음: 모든 프레임이 나옵니다 + condition PRESETS Crowded No-LiDAR boxes"
-확인 | 프리셋 Night: 121 / 404 프레임, 장면 3개(데이터와 같다) | {"bar":"FIND FRAMES WHERE 밤 장면 × + condition PRESETS Crowded No-LiDA","head":"0 boxes 조건에 맞는 프레임 121개(전체 404개) · 장면 3개(전체 10개) ?"}
+확인 | 프리셋 Night: 121 / 404 프레임, 장면 3개(데이터와 같다) | {"bar":"FIND FRAMES WHERE 밤 장면 × + condition PRESETS Crowded No-LiDA","head":" 40 boxes 조건에 맞는 프레임 121개(전체 404개) · 장면 3개(전체 10개)"}
 확인 | 낮과 밤은 장면 설명에서 읽은 것이고 nuScenes에는 그 칸이 없다고 패널이 말한다 | null
 확인 | 결과 줄을 누르면 그 프레임이 열리고 패널이 "이 프레임은 조건에 맞습니다"라고 한다 | "SEARCH 장면 10개 전부 · 프레임 404개 Hide photo THIS FRAME#1 · 14 boxes 밤 장면 이 프레임은 조건에 맞습니다. MATCHING FRAMES BY SCENE scene-0061"
 확인 | + condition은 조건을 만드는 창을 연다 | "Count 어떤 클래스의 물체 LiDAR 점이 없는 박스 밤 장면 낮 장면 모델: 놓친 라벨 모델: 헛짚음 모델: 근처에 라벨이 없는 헛짚음 Class 모든 클래스 car person barrier trafficcone truck motorcycle bus bicycle construction pushable_pullable trailer bicycle_rack personal_mobility debris Within (m) At least 20 m 안의 person ≥ 5 Add 거리는 우리 차에서 3D 박스의 중심까지 잰 값입니다."
@@ -190,12 +192,12 @@
 확인 | 판정은 브라우저의 localStorage에 저장된다 | ["ai-detection-viewer.review"]
 확인 | 새로 고쳐도 판정이 남는다 | 1
 확인 | Export 메뉴: 저장된 개수, Download JSON · CSV(장면 10개 전부), Import JSON…, Delete all reviews…(모든 장면) | "모든 장면에서 검수한 박스 1개 · 이 브라우저에 저장됨 Download JSON 장면 10개 전부 · 프로그램용 Download CSV 장면 10개 전부 · 표 프로그램용 Import JSON… 여기서 내보낸 파일 Delete all reviews… 모든 장면"
-확인 | JSON 파일: 형식 review@3, 장면 10개, 판정 1개(승인) | {"name":"review_nuscenes_20261204-1727.json","format":"ai-detection-viewer/review@3","summary":{"totalBoxes":18538,"reviewed":1,"approved":1,"rejected":0,"unsure":0,"edited":0}}
-확인 | CSV 파일: 머리줄 + 판정 한 줄 | {"name":"review_nuscenes_20261204-1727.csv","head":"scene,frameIndex,frameId,objectId,annotationToken,class,verdict,reasons,note,reviewedAt,edited,editedAt,moved_m,lift_m,d"}
+확인 | JSON 파일: 형식 review@3, 장면 10개, 판정 1개(승인) | {"name":"review_nuscenes_20261204-2217.json","format":"ai-detection-viewer/review@3","summary":{"totalBoxes":18538,"reviewed":1,"approved":1,"rejected":0,"unsure":0,"edited":0}}
+확인 | CSV 파일: 머리줄 + 판정 한 줄 | {"name":"review_nuscenes_20261204-2217.csv","head":"scene,frameIndex,frameId,objectId,annotationToken,class,verdict,reasons,note,reviewedAt,edited,editedAt,moved_m,lift_m,d"}
 확인 | Delete all reviews…는 한 번 누르면 무엇을 지우고 무엇이 남는지 말하고, 한 번 더 눌러야 지운다 | "CSV 장면 10개 전부 · 표 프로그램용 Import JSON… 여기서 내보낸 파일 한 번 더 누르면 검수 기록 1개를 지웁니다 실제 검수 기록 · 장면 10개 전부 · 되돌릴 수 없습니다 남는 것: 연습 검수 기록 · 표본 검수 판정 · 고친 박스"
 확인 | 한 번 더 누르면 지워진다 | 0
-확인 | Import JSON…: 파일과 이 브라우저의 기록을 나란히 보여 주고 묻는다 | "IMPORT REVIEWS ✕ review_nuscenes_20261204-1727.json review@3 · 내보낸 때 2026-12-04 17:27 · 장면 10개 · 실제 라벨의 기록(연습 아님) IN THIS BROWSER IN THE FILE Reviews 0 1 승인 1 · 반려 0 · 판단 불가 0 Box edits 0 0 On the sam"
-확인 | Import를 누르면 판정이 들어온다(Reviewed 1) | "AI Detection Viewer nuScenes MEASURED Explore Review Evaluate Practice Frame 1/41 · 40 boxes Reviewed 1 / 2424 · this scene 0 rejected 0 uns"
+확인 | Import JSON…: 파일과 이 브라우저의 기록을 나란히 보여 주고 묻는다 | "IMPORT REVIEWS ✕ review_nuscenes_20261204-2217.json review@3 · 내보낸 때 2026-12-04 22:17 · 장면 10개 · 실제 라벨의 기록(연습 아님) IN THIS BROWSER IN THE FILE Reviews 0 1 승인 1 · 반려 0 · 판단 불가 0 Box edits 0 0 On the sam"
+확인 | Import를 누르면 판정이 들어온다(Reviewed 1) | "nuScenes MEASURED Explore Review Evaluate Practice 가이드 Frame 1/41 · 40 boxes Reviewed 1 / 2424 · this scene 0 rejected 0 unsure Export ▼"
 
 [s14_keys]
 확인 | Z: 사진을 전체 ↔ 확대로 바꾼다 | {"before":"CAM_BACK_RIGHT FULL ZOOM Z 3D box projected front","full":"CAM_BACK_RIGHT FULL ZOOM Z car car car car car car"}
