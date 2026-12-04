@@ -24,7 +24,7 @@ Python 스크립트로 정적 JSON을 만들어 싣는다.
 MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다. **2026-11-29부터 COCO 모드는 화면에서 숨겼지만**
 파서, 추정 로직, 테스트, 샘플 데이터는 저장소에 그대로 있다. 죽은 코드가 아니라 보존한 코드다.
 
-- 라이브 데모: https://ai-object-detection-viewer-ai-detec.vercel.app (앱 안의 `가이드` 버튼이 사용법 페이지 `/guide`를 연다)
+- 라이브 데모: https://aidviewer.ansmoon.dev (앱 안의 `가이드` 버튼이 사용법 페이지 `/guide`를 연다)
 - 기술: Next.js, TypeScript, Tailwind CSS, Zustand, Three.js + React Three Fiber + drei, 2D 박스는 SVG 오버레이, Nx 모노레포, Vitest, Vercel
 
 ## 2. 먼저 읽을 것 (이 순서로)
