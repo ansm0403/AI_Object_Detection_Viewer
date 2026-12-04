@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>[시안] 사용법 — AI Detection Viewer</title>
+<!-- F13 시안. 만든 것이 아니다: 앱의 /guide가 이런 모양이 된다는 제안이다.
+     그림은 배포용 빌드(3100번, ko-KR)에서 찍은 실제 화면이고, 번호의 자리는 marks.js에 있다(checks/mock.js가 만든다). -->
+<style>
+  :root { color-scheme: dark; --amber: #fbbf24; --line: #27272a; --panel: #18181b; --ink: #f4f4f5; --dim: #a1a1aa; --faint: #71717a; --sky: #bae6fd; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 56px; }
+  body { margin: 0; background: #09090b; color: #d4d4d8; font: 15px/1.7 system-ui, "Malgun Gothic", sans-serif; word-break: keep-all; }
+  .top { position: sticky; top: 0; z-index: 20; height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .top h1 { margin: 0; font-size: 15px; color: var(--ink); white-space: nowrap; }
+  .top .meta { color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top a.open { margin-left: auto; font-size: 12px; color: var(--sky); text-decoration: none; padding: 3px 10px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(56,189,248,.45); white-space: nowrap; }
+  .wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+  nav.toc { position: sticky; top: 44px; height: calc(100vh - 44px); overflow-y: auto; padding: 14px 10px 30px 18px; border-right: 1px solid var(--line); font-size: 13.5px; }
+  nav.toc .g { margin: 14px 0 4px; color: var(--faint); font-size: 11.5px; letter-spacing: .04em; }
+  nav.toc .g:first-child { margin-top: 0; }
+  nav.toc a { display: block; padding: 3px 8px; margin: 1px 0; border-radius: 6px; color: #d4d4d8; text-decoration: none; line-height: 1.45; }
+  nav.toc a:hover { background: #27272a; }
+  nav.toc a.on { background: rgba(14,165,233,.16); color: var(--sky); }
+  nav.toc a .no { display: inline-block; width: 20px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  main { padding: 22px 32px 120px; max-width: 1180px; }
+  section { margin-bottom: 56px; }
+  h2 { margin: 0 0 4px; font-size: 21px; color: var(--ink); }
+  .date { color: var(--faint); font-size: 12px; margin-bottom: 12px; }
+  .lead { margin: 0 0 14px; max-width: 760px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px 12px; margin: 12px 0; max-width: 860px; }
+  .card h3 { margin: 0 0 4px; font-size: 12.5px; color: var(--amber); font-weight: 600; letter-spacing: .02em; }
+  .card p { margin: 4px 0; }
+  .card ol, .card ul { margin: 4px 0; padding-left: 22px; }
+  .card li { margin: 3px 0; }
+  .card.warn { border-color: rgba(251,191,36,.35); }
+  b { color: var(--ink); }
+  code, kbd { font: 12.5px/1.4 ui-monospace, Consolas, monospace; }
+  code { color: #e4e4e7; background: #27272a; border-radius: 4px; padding: 1px 5px; }
+  .n { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px; background: var(--amber); color: #18181b; font: 700 12px/1 system-ui, sans-serif; vertical-align: 1px; }
+  figure { margin: 10px 0 6px; }
+  .shot { position: relative; display: inline-block; max-width: 100%; }
+  .shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; }
+  .mark { position: absolute; pointer-events: none; border: 2px solid rgba(251,191,36,.9); border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+  .mark .n { position: absolute; top: -10px; left: -10px; min-width: 22px; height: 22px; border-radius: 11px; font-size: 13px; box-shadow: 0 0 0 2px rgba(0,0,0,.75); }
+  figcaption { color: var(--faint); font-size: 12px; margin-top: 4px; }
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 14px; }
+    nav.toc .items { display: flex; flex-wrap: wrap; gap: 4px; }
+    nav.toc .g { width: 100%; margin: 8px 0 0; }
+    nav.toc a { background: #18181b; border: 1px solid #27272a; padding: 2px 8px; font-size: 13px; }
+    main { padding: 16px 14px 80px; }
+    .top .meta { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>AI Detection Viewer 사용법</h1>
+  <span class="meta">2026-12-04의 화면 기준 · 그림은 창 1536×700에서 찍었습니다</span>
+  <a class="open" href="#" title="시안에서는 동작하지 않습니다">앱 열기 ↗</a>
+</div>
+<div class="wrap">
+  <nav class="toc" aria-label="목차">
+    <div class="items">
+      <div class="g">시작하기</div>
+      <a href="#about" class="on"><span class="no">0</span>이 도구는 무엇인가</a>
+      <div class="g">화면</div>
+      <a href="#cells"><span class="no">1</span>화면 읽기: 일곱 칸</a>
+      <a href="#units"><span class="no">2</span>장면 · 프레임 · 박스</a>
+      <a href="#box"><span class="no">3</span>박스 하나 살펴보기</a>
+      <a href="#path"><span class="no">4</span>움직임 따라가기: Follow와 Path</a>
+      <div class="g">라벨 검수 · Review</div>
+      <a href="#review"><span class="no">5</span>승인 · 반려 · 판단 불가</a>
+      <a href="#practice"><span class="no">6</span>연습 모드로 해 보기</a>
+      <a href="#edit"><span class="no">7</span>반려한 박스 고치기</a>
+      <div class="g">모델 평가 · Evaluate</div>
+      <a href="#results"><span class="no">8</span>채점 결과 읽기</a>
+      <a href="#numbers"><span class="no">9</span>숫자 읽기: 거리 · 카메라 · 낮과 밤</a>
+      <a href="#trust"><span class="no">10</span>결과를 믿어도 되는지</a>
+      <a href="#upload3d"><span class="no">11</span>3D 탐지 결과 올리기</a>
+      <div class="g">데이터 찾기 · Explore</div>
+      <a href="#explore"><span class="no">12</span>조건으로 프레임 찾기</a>
+      <div class="g">기록</div>
+      <a href="#export"><span class="no">13</span>내보내기 · 불러오기 · 저장</a>
+      <a href="#keys"><span class="no">14</span>단축키와 용어</a>
+    </div>
+  </nav>
+  <main>
+    <section id="about">
+      <h2>이 도구는 무엇인가</h2>
+      <div class="date">2026-12-04 화면 기준</div>
+      <p class="lead">자율주행 공개 데이터셋 <b>nuScenes</b>의 작은 묶음(장면 10개)을 3D로 보면서, 데이터의 품질을 살피는 도구입니다. 하는 일은 세 가지입니다.</p>
+      <div class="card">
+        <ol>
+          <li><b>라벨 검수</b>(<code>Review</code>): 사람이 그린 3D 박스가 맞는지 승인하거나 반려하고, 반려한 박스를 고칩니다.</li>
+          <li><b>모델 평가</b>(<code>Evaluate</code>): 카메라 사진에서 2D 탐지 모델이 무엇을 찾고 무엇을 놓쳤는지 채점합니다.</li>
+          <li><b>데이터 찾기</b>(<code>Explore</code>): "밤에 사람이 많은 프레임"처럼 조건에 맞는 순간을 찾습니다.</li>
+        </ol>
+      </div>
+      <div class="card warn">
+        <h3>먼저 알아 둘 것</h3>
+        <ul>
+          <li>화면의 채점 숫자는 <b>이 데이터와 이 채점 규칙에서 나온 값</b>입니다. 모델의 일반적인 성능이 아닙니다.</li>
+          <li>검수와 수정 기록은 <b>이 브라우저에만</b> 저장됩니다. 서버로 보내지 않습니다.</li>
+          <li>그림 속 판정과 수정은 설명하려고 스크립트가 만든 것입니다. 사진을 보고 내린 판정이 아닙니다.</li>
+          <li>이 페이지는 앱 오른쪽 위의 <code>?</code> 버튼으로 언제든 새 탭에서 열 수 있습니다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="cells">
+      <h2>화면 읽기: 일곱 칸</h2>
+      <div class="date">2026-12-04 화면 기준</div>
+      <p class="lead">앱을 열면 스크롤 없는 한 화면에 칸이 일곱 개 있습니다. 모드를 바꿔도 칸의 자리는 그대로이고 내용만 바뀝니다.</p>
+      <figure>
+        <div class="shot" id="shot-cells"><img src="shot_cells.jpg" alt="앱을 처음 열었을 때의 화면" /></div>
+        <figcaption>scene-0916, 1번 프레임. 아무것도 누르지 않은 상태입니다.</figcaption>
+      </figure>
+      <div class="card">
+        <h3>보이는 것</h3>
+        <ol style="list-style:none;padding-left:0">
+          <li><span class="n">1</span> <b>맨 위 줄</b>: 지금 모드, 프레임, 검수한 박스 수.</li>
+          <li><span class="n">2</span> <b>필터 줄</b>: 화면에 보일 박스를 거리와 클래스로 거릅니다.</li>
+          <li><span class="n">3</span> <b>목록</b>: 지금 프레임의 박스가 한 줄에 하나씩.</li>
+          <li><span class="n">4</span> <b>3D 화면</b>: 이 도구의 가운데 화면. 점은 LiDAR가 잰 자리, 상자는 사람이 그린 라벨입니다.</li>
+          <li><span class="n">5</span> <b>카메라 사진</b>과 썸네일 6장: 같은 순간을 차의 카메라 6대로 찍은 것.</li>
+          <li><span class="n">6</span> <b>패널</b>: 지금 모드에서 하는 일의 버튼과 설명.</li>
+          <li><span class="n">7</span> <b>타임라인</b>: 장면을 고르고, 프레임을 옮기고, 재생합니다.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>헷갈리기 쉬운 것</h3>
+        <ul>
+          <li>패널과 목록만 안쪽에서 스크롤됩니다. 페이지 전체는 스크롤되지 않습니다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="units">
+      <h2>장면 · 프레임 · 박스</h2>
+      <div class="date">2026-12-04 화면 기준</div>
+      <p class="lead">데이터는 큰 것부터 <b>장면 → 프레임 → 박스</b>로 쌓여 있습니다. 타임라인 하나로 셋을 모두 옮깁니다.</p>
+      <figure>
+        <div class="shot" id="shot-units"><img src="shot_units.jpg" alt="타임라인만 잘라 낸 그림" /></div>
+        <figcaption>설명할 부분만 잘라 낸 그림의 예(타임라인).</figcaption>
+      </figure>
+      <div class="card">
+        <h3>보이는 것</h3>
+        <ol style="list-style:none;padding-left:0">
+          <li><span class="n">1</span> <b>장면</b>: 20초쯤의 주행 하나. 장면 10개 중 하나를 고릅니다.</li>
+          <li><span class="n">2</span> <b>프레임</b>: 막대 하나가 0.5초마다 찍은 한 순간입니다. 막대의 높이는 그 순간의 박스 수입니다.</li>
+          <li><span class="n">3</span> 화면의 문장을 한글 ↔ 영어로 바꾸는 버튼. 버튼 이름과 용어는 늘 영어입니다.</li>
+        </ol>
+      </div>
+      <p style="color:var(--faint)">(시안은 여기까지입니다. 나머지 절은 목차만 있습니다.)</p>
+    </section>
+  </main>
+</div>
+<script src="marks.js"></script>
+<script>
+  // marks.js: window.MARKS = { 'shot-cells': { w, h, marks: [{ n, x, y, w, h }] }, ... } — 그림 픽셀 기준.
+  for (const [id, spec] of Object.entries(window.MARKS || {})) {
+    const host = document.getElementById(id);
+    if (!host) continue;
+    for (const m of spec.marks) {
+      const el = document.createElement('div');
+      el.className = 'mark';
+      el.style.left = (m.x / spec.w * 100) + '%';
+      el.style.top = (m.y / spec.h * 100) + '%';
+      el.style.width = (m.w / spec.w * 100) + '%';
+      el.style.height = (m.h / spec.h * 100) + '%';
+      el.innerHTML = '<span class="n">' + m.n + '</span>';
+      host.appendChild(el);
+    }
+  }
+</script>
+</body>
+</html>

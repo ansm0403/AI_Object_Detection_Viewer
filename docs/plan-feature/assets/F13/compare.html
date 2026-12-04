@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>F13 사용법 공개판 — 만들기 전의 시안</title>
+<style>
+  body { margin: 0; background: #0b0b0d; color: #e4e4e7; font: 14px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+  .top { padding: 14px 20px 10px; position: sticky; top: 0; background: #0b0b0d; border-bottom: 1px solid #27272a; z-index: 2; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .hint { color: #a1a1aa; font-size: 12px; max-width: 1500px; }
+  .hint a { color: #7dd3fc; }
+  #buttons { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #buttons .g { color: #71717a; font-size: 12px; margin-left: 8px; }
+  #buttons .g:first-child { margin-left: 0; }
+  button { background: #18181b; color: #a1a1aa; border: 1px dashed #3f3f46; border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  button.done { border-style: solid; border-color: #047857; color: #a7f3d0; }
+  button[aria-pressed="true"] { background: #0c4a6e; color: #e0f2fe; border-color: #38bdf8; }
+  #say { margin-top: 8px; min-height: 44px; max-width: 1500px; font-size: 13px; }
+  .stage { padding: 16px 20px 40px; overflow-x: auto; }
+  .stage img { display: block; cursor: pointer; border: 1px solid #27272a; max-width: none; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>F13 사용법 공개판 — 만들기 전의 시안 (2026-12-04 KST)</h1>
+  <div class="hint">"버튼 자리"는 실제 앱(배포용 빌드, 한국어 브라우저) 위에 버튼을 끼워 넣은 그림이다(소스는 바뀌지 않았다). "/guide 모양"은 시안 HTML을 찍은 것이다: 직접 열어 보려면 <a href="2026-12-04_mockup/guide_mock.html">guide_mock.html</a>. 모두 실제 크기. ★ = 추천. 그림을 누르거나 ← → 로 넘긴다.</div>
+  <div id="buttons"></div>
+  <div id="say"></div>
+</div>
+<div class="stage"><img id="img" alt=""></div>
+<script>
+  const D = '2026-12-04_mockup/';
+  const S = [
+    ['결정 1 · 버튼 자리'],
+    ['A · 맨 위 줄 `?` ★', 'place_1536_Aq.jpg', '자리 A: 맨 위 줄 오른쪽 끝, Export 옆의 동그란 ?. 도움말이 흔히 있는 자리다. 폭 다섯 가지 × Explore · Review · Evaluate · 편집 화면 · 표본 검수에서 줄이 꺾이지 않았고 프레임 칸은 그대로다.'],
+    ['A · 확대', 'place_1536_Aq_crop.jpg', '같은 자리를 잘라 낸 것(오른쪽 위 700 × 44px).'],
+    ['A · 1024px 최악', 'place_1024_worst_Aq.jpg', '가장 긴 상태(검수 2,424 · 반려 1,000 · 판단 불가 1,000 · NOT SAVED)의 1024px. 한 줄 그대로다. 이 폭에서는 앱이 원래 반려 · 판단 불가 개수를 숨긴다.'],
+    ['1400px 최악 (전부터)', 'place_1400_worst_Aq.jpg', '같은 상태의 1400px. 맨 위 줄이 꺾여 둘째 줄이 필터 줄을 덮는다. 버튼이 없어도 똑같이 꺾인다(이번에 찾은 기존 현상, F13과 무관). 이 상태에서는 ?도 가려진다.'],
+    ['C · 타임라인 `?`', 'place_1536_Cq.jpg', '자리 C: 타임라인 장면 줄의 English 옆. 다른 것을 밀지 않지만 왼쪽 아래라 눈에 덜 띈다. 왼쪽 칸이 324 → 346px로 넓어져 프레임 칸이 0.5px씩 좁아진다(1536px 28.7 → 28.2).'],
+    ['C · 타임라인 `Guide ↗`', 'place_1536_CG.jpg', '자리 C에 글자 버튼. 무엇을 여는지 분명하지만 왼쪽 칸이 381px가 되어 프레임 칸이 1.4px씩 좁아진다(28.7 → 27.3).'],
+    ['C · 1024px `?`', 'place_1024_Cq.jpg', '가장 좁은 폭에서 자리 C의 ?. 프레임 칸 16.2 → 15.7px.'],
+    ['C · 1024px `Guide ↗`', 'place_1024_CG.jpg', '가장 좁은 폭에서 자리 C의 글자 버튼. 프레임 칸 16.2 → 14.8px(9% 좁아짐).'],
+    ['결정 2 · 3 · /guide 모양과 목차'],
+    ['/guide 첫 화면 ★', 'guide_1536_top.jpg', '새 탭에서 열리는 /guide의 첫 화면(창 1536 × 700). 왼쪽은 목차(절 15개), 오른쪽은 본문. 맨 위 줄에 기준 날짜와 "앱 열기". 글은 한국어, 짧은 존댓말. 첫 절에 "모델의 일반적인 성능이 아니다"와 "그림 속 판정은 스크립트가 만든 것"이 있다.'],
+    ['/guide 전체 화면 그림', 'guide_1536_cells.jpg', '"화면 읽기" 절. 앱 전체를 찍은 그림은 본문 폭에 맞춰 줄어든다(약 72%). 그래서 전체 화면 그림은 이런 개관 몇 장에만 쓰고, 나머지는 설명할 부분만 잘라 1:1로 싣는다. 번호는 그림에 굽지 않고 위에 얹는다(다시 찍으면 함께 바뀐다).'],
+    ['/guide 잘라 낸 그림', 'guide_1536_units.jpg', '"장면 · 프레임 · 박스" 절. 타임라인의 왼쪽 760px만 잘라 1:1로 실었다. 이 정도 폭이면 글자가 앱에서 보는 크기 그대로다.'],
+    ['/guide 휴대폰 폭', 'guide_390_top.jpg', '390px 폭. 목차가 위로 올라가 버튼처럼 늘어선다. 앱은 휴대폰 폭을 지원하지 않지만, 링크를 휴대폰으로 연 사람도 글은 읽을 수 있다.'],
+    ['/guide 휴대폰 · 그림', 'guide_390_cells.jpg', '390px 폭의 전체 화면 그림. 작아서 글자를 읽기 어렵다 — 잘라 낸 그림이 필요한 또 하나의 이유.'],
+    ['단계 A 결과 (만든 것)'],
+    ['A · 앱의 ?', '../2026-12-04_stepA/a_1536_app.jpg', '만든 뒤의 앱(배포용 빌드, 한국어 브라우저). 맨 위 줄 오른쪽 끝의 ?. 누르면 새 탭에 /guide가 열리고 앱 탭은 그대로다(scripts/guide/facts.txt).', 'done'],
+    ['A · /guide 첫 화면', '../2026-12-04_stepA/a_1536_top.jpg', '실제 /guide. 절 0 "이 도구는 무엇인가".', 'done'],
+    ['A · 절 1', '../2026-12-04_stepA/a_1536_cells.jpg', '절 1 "화면 읽기: 일곱 칸".', 'done'],
+    ['A · 절 2', '../2026-12-04_stepA/a_1536_units.jpg', '절 2 "장면 · 프레임 · 박스". 잘라 낸 타임라인은 1:1.', 'done'],
+    ['A · 절 2 장면 목록', '../2026-12-04_stepA/a_1536_scenes.jpg', '장면 목록 그림.', 'done'],
+    ['A · 절 2 언어', '../2026-12-04_stepA/a_1536_language.jpg', '언어 버튼: 같은 패널의 한글과 영어.', 'done'],
+    ['A · 1024px', '../2026-12-04_stepA/a_1024_top.jpg', '1024 × 768.', 'done'],
+    ['A · 390px', '../2026-12-04_stepA/a_390_units.jpg', '390 × 844. 목차가 위로 올라간다.', 'done'],
+    ['단계 B 결과 (만든 것)'],
+    ['B · 절 3 박스', '../2026-12-04_stepB/a_1536_box.jpg', '절 3 "박스 하나 살펴보기".', 'done'],
+    ['B · 절 4 Path', '../2026-12-04_stepB/a_1536_path.jpg', '절 4 "움직임 따라가기: Follow와 Path". 버스 8a26f7의 길.', 'done'],
+    ['B · 절 5 판정', '../2026-12-04_stepB/a_1536_review.jpg', '절 5 "승인 · 반려 · 판단 불가".', 'done'],
+    ['B · 절 6 연습', '../2026-12-04_stepB/a_1536_practice.jpg', '절 6 "연습 모드로 해 보기".', 'done'],
+    ['B · 절 7 고치기', '../2026-12-04_stepB/a_1536_edit.jpg', '절 7 "반려한 박스 고치기".', 'done'],
+    ['단계 C 결과 (만든 것)'],
+    ['C · 절 8 채점 결과', '../2026-12-04_stepC/a_1536_results.jpg', '절 8 "채점 결과 읽기".', 'done'],
+    ['C · 절 9 숫자', '../2026-12-04_stepC/a_1536_numbers.jpg', '절 9 "숫자 읽기: 거리 · 카메라 · 낮과 밤".', 'done'],
+    ['C · 절 10 믿어도 되는지', '../2026-12-04_stepC/a_1536_trust.jpg', '절 10 "결과를 믿어도 되는지": 보고서와 표본 검수.', 'done'],
+    ['C · 절 11 3D 결과', '../2026-12-04_stepC/a_1536_upload3d.jpg', '절 11 "3D 탐지 결과 올리기".', 'done'],
+    ['C · 절 12 Explore', '../2026-12-04_stepC/a_1536_explore.jpg', '절 12 "조건으로 프레임 찾기".', 'done'],
+    ['C · 절 13 기록', '../2026-12-04_stepC/a_1536_export.jpg', '절 13 "내보내기 · 불러오기 · 저장".', 'done'],
+    ['C · 절 14 단축키와 용어', '../2026-12-04_stepC/a_1536_keys.jpg', '절 14 "단축키와 용어".', 'done'],
+    ['비교 · 지금의 학습용 페이지', 'old_usage_1536.jpg', '지금의 112화면 학습용 페이지(docs/learning/usage/, 저장소 밖, 지우지 않는다). 묶음 → 화면 단추로 한 장씩 넘긴다. 공개판은 한 페이지를 스크롤하며 목차로 뛴다.'],
+  ];
+  let at = 1;
+  const box = document.getElementById('buttons');
+  S.forEach(([label, file, , kind], i) => {
+    if (!file) { const g = document.createElement('span'); g.className = 'g'; g.textContent = label; box.appendChild(g); return; }
+    const b = document.createElement('button'); b.textContent = label; if (kind) b.className = kind; b.onclick = () => show(i); box.appendChild(b);
+  });
+  const real = S.map((s, i) => (s[1] ? i : -1)).filter((i) => i >= 0);
+  function show(i) {
+    at = i;
+    document.getElementById('img').src = D + S[at][1];
+    document.getElementById('say').textContent = S[at][2];
+    [...box.querySelectorAll('button')].forEach((b, k) => b.setAttribute('aria-pressed', String(real[k] === at)));
+  }
+  const step = (d) => { const k = real.indexOf(at); show(real[(k + d + real.length) % real.length]); };
+  document.getElementById('img').onclick = () => step(1);
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+  show(1);
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+rerun alone after the full regression · production build on :3100 · 2026-12-04 19:37 (clock of the shell)
+the three scripts that failed only on timing in regression_summary.txt, run one at a time with nothing else running
+
+F8/checks/h.js: 34 passed, 0 failed
+F10/checks/a.js: 82 passed, 0 failed
+    PASS  A-11 the page keeps drawing while the file is read: no gap between two frames of 100 ms or more  — 33 ms
+F10/checks/b.js: 54 passed, 0 failed
+    PASS  B-01 the page keeps drawing while the file is read AND scored: no gap of 100 ms or more  — 33 ms

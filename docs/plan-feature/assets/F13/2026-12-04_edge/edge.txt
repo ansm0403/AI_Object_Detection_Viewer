@@ -1,0 +1,21 @@
+PASS E-01 Review the ? adds no top-bar line at 1024–1536px | ["1024:one","1152:one","1280:one","1400:one","1536:one"]
+PASS E-01 Explore the ? adds no top-bar line at 1024–1536px | ["1024:one","1152:one","1280:one","1400:one","1536:one"]
+PASS E-01 Evaluate the ? adds no top-bar line at 1024–1536px | ["1024:one","1152:one","1280:one","1400:one","1536:one"]
+PASS E-01 sample check the ? adds no top-bar line at 1024–1536px | ["1024:one","1152:one","1280:one","1400:one","1536:one"]
+PASS E-02 widest top bar (2424 · 1000 rejected · 1000 left · 1000 unsure · NOT SAVED): the ? adds no line (1400px wraps without it too) | ["1024:one","1152:one","1280:one","1400:wraps(wraps without) COVERED","1536:one"]
+PASS E-03 box editor, widest bar: the ? adds no line | ["1024:one","1152:one","1280:one","1400:wraps(wraps without) COVERED","1536:one"]
+PASS E-04 the app keeps working when storage refuses writes: the ? is there and points to /guide | null
+PASS E-05 Evaluate with 3D results on screen: the ? adds no top-bar line | ["1024:one","1152:one","1280:one","1400:one","1536:one"]
+PASS E-06 the ? can be reached and opened with the keyboard (Enter → new tab /guide) | {"focused":"guide","url":"http://localhost:3100/guide"}
+PASS E-07 after a mouse click the focus is not left on the ? (a later Enter would open another tab) | "BODY"
+PASS E-08 loading the app does not fetch /guide ahead | []
+PASS E-09 storage blocked: the guide still shows its 15 sections, no page error | {"n":15,"errors":[]}
+PASS E-10 without JavaScript the guide is all there (sent as HTML): 15 sections, 15 contents links, every picture and number | {"sections":15,"toc":15,"imgs":34,"marks":75}
+PASS E-11 an English browser gets the same Korean guide, marked as Korean (the page root says lang="ko") | ["en","ko"]
+PASS E-12 a link to /guide#trust opens at that section, under the top bar, marked in the contents | {"top":56,"current":"#trust"}
+PASS E-13 "앱 열기" opens the app in the same tab | {"url":"http://localhost:3100/","tabs":1}
+PASS E-14 859px no sideways scroll at the layout switch (contents above below 860px, beside from 860px) | {"side":false,"sticky":"static"}
+PASS E-14 860px no sideways scroll at the layout switch (contents above below 860px, beside from 860px) | {"side":false,"sticky":"sticky"}
+PASS E-14 861px no sideways scroll at the layout switch (contents above below 860px, beside from 860px) | {"side":false,"sticky":"sticky"}
+PASS E-15 docs/learning/usage is untouched: 96 pictures, 17,134,911 bytes | {"pictures":96,"bytes":17134911}
+edge: 20 / 20 passed

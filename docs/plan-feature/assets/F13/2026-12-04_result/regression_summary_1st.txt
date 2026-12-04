@@ -1,0 +1,70 @@
+full regression · production build on :3100 · started 2026-12-04 15:54:00 (clock of the shell)
+source: branch feat/f13-guide-page, HEAD b9e8f86, working tree: 13 changed files
+
+fix-usage-2/checks/a.js: 30 passed, 2 failed, exit 1, 106 s
+    FAIL  A-28 real annotations, widest content ("2424 / N", "888 rejected", "888 unsure", "88 edited", "Not saved"): the top bar is one line at 13 widths, ≥ 8 px to spare  — 1024:16 1040:32 1100:92 1180:172 1279:271 1280:73 1300:93 1320:113 1366:159 1399:192 1400:WRAPS 1440:WRAPS 1536:86
+    FAIL  A-29 practice set, widest content ("2424 / N", "888 rejected", "888 unsure", "88 edited", "Not saved"): the top bar is one line at 13 widths, ≥ 8 px to spare  — 1024:21 1040:37 1100:97 1180:177 1279:276 1280:121 1300:141 1320:161 1366:207 1399:240 1400:102 1440:142 1536:WRAPS
+fix-usage-2/checks/b.js: 32 passed, 0 failed, exit 0, 53 s
+fix-usage-2/checks/c.js: 32 passed, 0 failed, exit 0, 67 s
+fix-usage-2/checks/d.js: 32 passed, 0 failed, exit 0, 111 s
+fix-usage-2/checks/e.js: 37 passed, 0 failed, exit 0, 162 s
+fix-usage-2/checks/f.js: 14 passed, 0 failed, exit 0, 126 s
+fix-usage/checks/a.js: 41 passed, 0 failed, exit 0, 100 s
+fix-usage/checks/b.js: 26 passed, 0 failed, exit 0, 62 s
+fix-usage/checks/c.js: 50 passed, 0 failed, exit 0, 88 s
+fix-usage/checks/d.js: 39 passed, 0 failed, exit 0, 78 s
+fix-usage/checks/e.js: 13 passed, 0 failed, exit 0, 52 s
+F8/checks/b.js: 142 passed, 0 failed, exit 0, 108 s
+F8/checks/c.js: 77 passed, 0 failed, exit 0, 106 s
+F8/checks/d.js: 82 passed, 3 failed, exit 0, 139 s
+    FAIL  D · top bar, 18 widths from 1024 to 1536 px, 2 boxes edited: always one line; "N edited" shown from 1440 px  — PROBLEM at 1280 · room left (px) 1024:115 1100:191 1200:291 1279:370 1280:WRAPS 1300:36 1320:56 1340:76 1360:96 1380:116 1399:135 1400:136 1420:156 1439:175 1440:123 1460:143 1500
+    FAIL  D · top bar, 18 widths from 1024 to 1536 px, widest texts ("2424" reviewed, "156 edited"): always one line; "N edited" shown from 1440 px  — PROBLEM at 1280, 1300 · room left (px) 1024:95 1100:171 1200:271 1279:350 1280:WRAPS 1300:WRAPS 1320:35 1340:55 1360:75 1380:95 1399:114 1400:115 142
+    FAIL  D · top bar, 18 widths from 1024 to 1536 px, with "Not saved" AND the widest texts: always one line; "N edited" shown from 1440 px  — PROBLEM at 1440 · room left (px) 1024:16 1100:92 1200:192 1279:271 1280:73 1300:93 1320:113 1340:133 1360:153 1380:173 1399:192 1400:37 1420:57 1439:76 1440
+F8/checks/e.js: 67 passed, 1 failed, exit 0, 121 s
+    FAIL  E · practice: top bar, 19 widths from 1024 to 1536 px, widest texts ("2424", "156 edited") + "Not saved": always one line  — PROBLEM: 1536 wraps · room left (px) 1024:21 1100:97 1200:197 1279:276 1280:121 1300:141 1320:161 1340:181 1360:201 1380:221 1399:240 1400:102 1420:122 1439:141 1440
+F8/checks/f.js: 53 passed, 0 failed, exit 0, 167 s
+F8/checks/f2.js: 12 passed, 2 failed, exit 0, 52 s
+    FAIL  F2 · top bar with the count as a button, 8 widths: one line, the button on the text line and as tall as its neighbour, shown from 1280 px  — room left (px) 1024:115(hidden) 1279:370(hidden) 1280:WRAPS 1300:36 1320:56 1400:136 1440:176 1536:272
+    FAIL  F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280), minus "· 1 left" (39 px from 1280) — 54 px at 1280, 310 px at 1536  — 1024:115(hidde
+F8/checks/g.js: 73 passed, 0 failed, exit 0, 317 s
+F8/checks/h.js: 34 passed, 0 failed, exit 0, 45 s
+F7.5/checks/b.js: 154 passed, 0 failed, exit 0, 42 s
+F7.5/checks/c.js: 72 passed, 0 failed, exit 0, 28 s
+F7.5/checks/d.js: 51 passed, 0 failed, exit 0, 25 s
+F7.5/checks/edge.js: 48 passed, 0 failed, exit 0, 134 s
+F7.5/checks/reg.js: 30 passed, 0 failed, exit 0, 35 s
+F7.5/checks/perf.js: 5 passed, 0 failed, exit 0, 29 s
+hide-coco/checks/hide.js: 67 passed, 0 failed, exit 0, 108 s
+F9/checks/b.js: 50 passed, 0 failed, exit 0, 120 s
+F9/checks/c.js: 26 passed, 0 failed, exit 0, 75 s
+F9/checks/d.js: 39 passed, 0 failed, exit 0, 162 s
+F10/checks/step0.js: 12 passed, 0 failed, exit 0, 24 s
+F10/checks/a.js: 77 passed, 5 failed, exit 1, 108 s
+    FAIL  A-02 Evaluate still reads "yolov8n This scene Precision 77% Recall 68%"  —  19/41 · 72 boxes Report yolov8n This scene Precision 77% Recall 68% ?
+    FAIL  A-12 the chip now reads "3D megvii_val.json"; the bar gives this scene's precision and recall (the numbers themselves: b.js)  — 41 · 72 boxes 3D megvii_val.json This scene Precision 85% Recall 81% ?
+    FAIL  A-54 a scene the file does not cover: no model boxes, and the list and the panel say why  — {"empty":"The result file has no entry for this frame.","head":"this scene is not in the file"}
+    FAIL  A-56 choosing yolov8n: the 2D evaluation is back exactly — "Report yolov8n This scene Precision 77% Recall 68%", score 0.25, IoU choice, Sample check  — 2 boxes Report yolov8n This scene Precision 77% Recall 68% ? | MIN SCORE 0.25 MIN OVERLAP (IOU) 0.3 0.5 this tool’s default
+    FAIL  A-59 "Remove uploaded results": back to yolov8n, and the menu no longer lists the file  — 2 boxes Report yolov8n This scene Precision 77% Recall 68% ?
+F10/checks/b.js: 53 passed, 1 failed, exit 1, 72 s
+    FAIL  B-43 back on yolov8n: "Report yolov8n This scene Precision 77% Recall 68%", score 0.25, the IoU choice and Sample check; nothing of the 3D results in the scene  — 2 boxes Report yolov8n This scene Precision 77% Recall 68% ?
+F10/checks/c.js: 83 passed, 1 failed, exit 1, 156 s
+    FAIL  C-60 "Remove uploaded results": the 2D evaluation is back exactly ("Report yolov8n This scene Precision 77% Recall 68%"), nothing of the model boxes in the scene, the same draw calls  — 2 boxes Report yolov8n This scene Precision 77% Recall 68% ?
+fix-usage-3/checks/a.js: 52 passed, 0 failed, exit 0, 125 s
+fix-usage-3/checks/b.js: 52 passed, 0 failed, exit 0, 172 s
+fix-usage-3/checks/c.js: 22 passed, 0 failed, exit 0, 92 s
+F11/checks/a.js: 99 passed, 0 failed, exit 0, 114 s
+F11/checks/b.js: 27 passed, 0 failed, exit 0, 57 s
+F11/checks/edge.js: 20 passed, 0 failed, exit 0, 90 s
+fix-usage-4/checks/a.js: 59 passed, 0 failed, exit 0, 304 s
+fix-usage-4/checks/b.js: 35 passed, 0 failed, exit 0, 130 s
+fix-usage-4/checks/c.js: 54 passed, 0 failed, exit 0, 101 s
+fix-usage-4/checks/d.js: 66 passed, 0 failed, exit 0, 152 s
+F12/checks/a.js: 26 passed, 0 failed, exit 0, 67 s
+F12/checks/b.js: 42 passed, 0 failed, exit 0, 147 s
+F12/checks/c.js: 85 passed, 0 failed, exit 0, 233 s
+F12/checks/edge.js: 16 passed, 0 failed, exit 0, 86 s
+F13/checks/a.js: 68 passed, 0 failed, exit 0, 22 s
+F13/checks/edge.js: 20 passed, 0 failed, exit 0, 77 s
+
+finished 2026-12-04 17:20:10
+TOTAL: 2396 passed, 15 failed (49 scripts, one at a time; 0 did not finish)
