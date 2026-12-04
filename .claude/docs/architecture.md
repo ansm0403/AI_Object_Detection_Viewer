@@ -3153,20 +3153,22 @@ scene is loading (Edge_F#12 Case 1).
 
 ## The usage guide (F13, 2026-12-04) — current
 
-A usage guide in Korean at **`/guide`**, opened **in a new tab** by the `?` at the right end of the top bar. The app
+A usage guide in Korean at **`/guide`**, opened **in a new tab** by the link **"Guide" / "가이드"** on the left of
+the top bar (after Practice in Review, after the mode switch elsewhere). It was first a round `?` at the right end of
+the bar; the user did not find it there and asked for a word next to Practice (2026-12-04, Edge_F#13 Case 7). The app
 tab is not reloaded, so its mode, scene, frame, filters and selection stay. README and the portfolio link to the
 same address.
 
 | Part | What it does |
 |---|---|
-| `components/header/GuideLink.tsx` | The `?`: a `next/link` to `/guide`, `target="_blank"`, `rel="noopener"`, **`prefetch={false}`** (the app does not fetch the guide ahead). The tooltip goes through `t()`; the English one says the guide is in Korean. A mouse click blurs it (Enter must not open a second tab). It is the last item of the Header's right-hand group, which now renders while loading too |
+| `components/header/GuideLink.tsx` | The word `t('Guide', '가이드')` — the user's exception to F12's rule that control names stay English: a `next/link` to `/guide`, `target="_blank"`, `rel="noopener"`, **`prefetch={false}`** (the app does not fetch the guide ahead). The tooltip goes through `t()`; the English one says the guide is in Korean. A mouse click blurs it (Enter must not open a second tab). It is the last item of the Header's left-hand group (after Practice / the mode switch), shown while loading too |
 | `app/guide/page.tsx` | A server component, prerendered static (`○ /guide`): top bar (title, capture date, "앱 열기"), contents, sections. **`lang="ko"` and `break-keep` sit on the page's own root** — the root layout's `<html lang="en">` belongs to the app. "앱 열기" is a same-tab link, prefetch off (the app's code is large; a second app tab would write the same records) |
 | `app/guide/_parts/Toc.tsx` | The only client code on the page: marks the section nearest the top. The links work without JavaScript |
 | `app/guide/_parts/ui.tsx` | `Shot` (a picture via `next/image` with `unoptimized` — no image service — and its number badges laid over it in %, read from `shots.json`), `Look` ("보이는 것": one line per number), `Card`, `Bullets`, `Steps`, and the inline `N` / `C` / `K` / `B` |
 | `app/guide/_parts/shots.json` | Written by the capture script: picture folder, date, each picture's size and marks. Imported at build time — **rebuild after a capture** |
 | `app/guide/_sections/` | One file per section (`s00_about.tsx` … `s14_keys.tsx`) and `index.ts` (order, group, title, the `made` date each section shows) |
 | `public/guide/<date>/` | The pictures, WebP quality 80: 34 pictures, about 1 MB (2026-12-04). A new capture date replaces the old folder |
-| `scripts/guide/` | `capture.js` + `lib.js` + `sections/sNN_*.js`: opens the production build in a fresh browser (`ko-KR`, 1536×700), takes each picture with its marks, and **records every fact the text relies on** (`facts.txt`; 171 confirmed, 0 different on 2026-12-04). `GUIDE_ONLY=s03_box,…` runs some sections while writing. Its `README.md` says how to add a section |
+| `scripts/guide/` | `capture.js` + `lib.js` + `sections/sNN_*.js`: opens the production build in a fresh browser (`ko-KR`, 1536×700), takes each picture with its marks, and **records every fact the text relies on** (`facts.txt`; 173 confirmed, 0 different on 2026-12-04, after the link became "가이드"). `GUIDE_ONLY=s03_box,…` runs some sections while writing. Its `README.md` says how to add a section |
 
 Rules for the guide:
 
@@ -3181,27 +3183,30 @@ Rules for the guide:
 - The numbers are not baked into the pictures: the capture reads each element's rectangle, so a new capture moves
   pictures and numbers together. Each mark is `[n, selector, { pos, pad }]`; `pos` puts the badge top-right or
   outside on the left where it would hide a word.
-- **The `?` takes 38 px of the top bar** (24 px + the group's gap). The bar's contents are tuned per width
-  (`ReviewProgress.tsx`), so the review progress bar was shortened from 80 to 40 px to give the room back: every
-  width has 2 px more than before F13 (Edge_F#13 Case 6). Anything added to the top bar later needs the same care.
+- **The guide link takes room in the top bar**, whose contents are tuned per width (`ReviewProgress.tsx`). The first
+  `?` took 38 px, so the review progress bar was shortened from 80 to 40 px (Edge_F#13 Case 6). The word that
+  replaced it takes 57 px in English and 61 px in Korean, and the Review bar wrapped again at 1280 / 1400 / 1440 /
+  1536 px in its widest states, so **in Review the app name "AI Detection Viewer" shows only from 1600 px** (about
+  140 px; the user chose this over showing fewer counts). Evaluate and Explore keep the name from 1280 px. Anything
+  added to the top bar later needs the same care.
 - `/guide` loads 123 KB of compressed JavaScript (the framework and a 2 KB page) against 497 KB for `/`: no three.js.
 - The older learning page `docs/learning/usage/` (git-ignored, 112 screens) is left as it was.
 
 <!-- KO (move to a localized file)
 ## 사용법 페이지 (F13, 2026-12-04) — 현재
 
-한국어 사용법이 **`/guide`** 에 있고, 맨 위 줄 오른쪽 끝의 `?`가 **새 탭**으로 연다. 앱 탭은 다시 불러오지 않아 모드, 장면, 프레임, 필터, 선택이 그대로다. README와 포트폴리오도 같은 주소로 링크한다.
+한국어 사용법이 **`/guide`** 에 있고, 맨 위 줄 왼쪽의 **"가이드" / "Guide"**(Review에서는 Practice 옆, 다른 모드에서는 모드 버튼 옆)가 **새 탭**으로 연다. 처음에는 오른쪽 끝의 `?`였는데 사용자가 찾지 못해 글자로 바꿔 옮겼다(2026-12-04, Edge_F#13 Case 7). 앱 탭은 다시 불러오지 않아 모드, 장면, 프레임, 필터, 선택이 그대로다. README와 포트폴리오도 같은 주소로 링크한다.
 
-- `components/header/GuideLink.tsx`: `?`. `/guide`로 가는 `next/link`, 새 탭, `rel="noopener"`, **미리 받기 끔**. 툴팁은 `t()`로(영어 툴팁은 사용법이 한국어라고 말한다). 마우스로 누르면 초점을 놓는다. Header 오른쪽 묶음의 맨 끝(그 묶음은 이제 불러오는 동안에도 그린다).
+- `components/header/GuideLink.tsx`: 글자 `t('Guide', '가이드')`(버튼 이름은 영어로 둔다는 F12 규칙의 예외, 사용자가 정함). `/guide`로 가는 `next/link`, 새 탭, `rel="noopener"`, **미리 받기 끔**. 툴팁은 `t()`로(영어 툴팁은 사용법이 한국어라고 말한다). 마우스로 누르면 초점을 놓는다. Header 왼쪽 묶음의 맨 끝(불러오는 동안에도 보인다).
 - `app/guide/page.tsx`: 서버 컴포넌트, 정적 페이지. **`lang="ko"`와 `break-keep`을 페이지의 바깥 상자에** 단다(루트 레이아웃의 `<html lang="en">`은 앱의 것). "앱 열기"는 같은 탭, 미리 받기 끔.
 - `_parts/Toc.tsx`: 페이지의 유일한 브라우저 코드(읽는 중인 절 표시). JavaScript 없이도 링크는 동작한다.
 - `_parts/ui.tsx`: `Shot`(`next/image` `unoptimized` + `shots.json`의 번호를 %로 얹음), `Look`, `Card`, `Bullets`, `Steps` 등.
 - `_parts/shots.json`: 캡처 스크립트가 쓴다. 빌드할 때 읽으므로 **캡처한 뒤 다시 빌드**한다.
 - `_sections/`: 절마다 파일 하나 + `index.ts`(순서, 묶음, 제목, 절마다 보이는 기준 날짜 `made`).
 - `public/guide/<날짜>/`: WebP 그림 34장, 약 1MB. 새 날짜로 찍으면 옛 폴더를 지운다.
-- `scripts/guide/`: 실제 앱(배포용 빌드, `ko-KR`, 1536×700)을 찍고 **글이 기대는 사실을 모두 확인**한다(`facts.txt`: 2026-12-04에 확인 171, 다름 0). `GUIDE_ONLY=`로 일부 절만.
+- `scripts/guide/`: 실제 앱(배포용 빌드, `ko-KR`, 1536×700)을 찍고 **글이 기대는 사실을 모두 확인**한다(`facts.txt`: 2026-12-04에 확인 173, 다름 0). `GUIDE_ONLY=`로 일부 절만.
 
-규칙: ① 앱의 동작을 말하는 문장은 캡처 스크립트가 확인한 사실이다. `다름`이 나오면 그 절의 글과 `made`를 고치고 다시 빌드한다. 기능 세션을 끝낼 때 한 번 돌린다(HANDOFF 6장). 새 기능은 절 하나를 더한다 ② 주의 문구는 빼지 않는다: `a.js` A-11이 12개를 글자로 찾는다 ③ 그림은 설명할 부분만 잘라 본문 폭(약 1,100px) 안에서 1:1로. 보고서 창만 1536×1000에서 찍었고 페이지가 그렇게 말한다 ④ 번호는 그림에 굽지 않는다 ⑤ `?`는 맨 위 줄에서 38px을 쓴다. 맨 위 줄은 폭마다 보일 것을 실측으로 맞춰 두었으므로 검수 진행 막대를 80px → 40px로 줄여 돌려줬다(F13 전보다 모든 폭에서 2px 넓다, Edge_F#13 Case 6). 앞으로 맨 위 줄에 무엇을 더할 때도 같다 ⑥ `/guide`의 JS는 압축 123KB(`/`는 497KB), three.js 없음 ⑦ 옛 학습용 페이지 `docs/learning/usage/`는 그대로 둔다.
+규칙: ① 앱의 동작을 말하는 문장은 캡처 스크립트가 확인한 사실이다. `다름`이 나오면 그 절의 글과 `made`를 고치고 다시 빌드한다. 기능 세션을 끝낼 때 한 번 돌린다(HANDOFF 6장). 새 기능은 절 하나를 더한다 ② 주의 문구는 빼지 않는다: `a.js` A-11이 12개를 글자로 찾는다 ③ 그림은 설명할 부분만 잘라 본문 폭(약 1,100px) 안에서 1:1로. 보고서 창만 1536×1000에서 찍었고 페이지가 그렇게 말한다 ④ 번호는 그림에 굽지 않는다 ⑤ 맨 위 줄은 폭마다 보일 것을 실측으로 맞춰 두었다. 처음의 `?`(38px) 때문에 검수 진행 막대를 80px → 40px로 줄였고(Edge_F#13 Case 6), 그 자리의 글자(영어 57px, 한국어 61px) 때문에 **Review에서는 앱 이름 "AI Detection Viewer"를 1600px부터만 보인다**(약 140px. 개수를 덜 보이는 대신 사용자가 고름. Evaluate · Explore는 1280px부터 그대로). 앞으로 맨 위 줄에 무엇을 더할 때도 같다 ⑥ `/guide`의 JS는 압축 123KB(`/`는 497KB), three.js 없음 ⑦ 옛 학습용 페이지 `docs/learning/usage/`는 그대로 둔다.
 -->
 
 ## Separation of Concerns

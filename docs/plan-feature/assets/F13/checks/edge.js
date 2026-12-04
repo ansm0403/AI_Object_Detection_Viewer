@@ -1,4 +1,4 @@
-// F13 step D: edge checks for the ? link and /guide (production build on :3100).
+// F13 step D: edge checks for the guide link and /guide (production build on :3100).
 // usage: node edge.js <repoRoot> <outDir>
 // Context locale is always set (this machine's Playwright opens in Korean otherwise).
 const repo = process.argv[2];
@@ -18,7 +18,7 @@ const check = (id, text, ok, seen) => {
 };
 const WIDTHS = [1024, 1152, 1280, 1400, 1536];
 
-/** How many lines the top bar takes, with the ? shown and with it hidden (display: none). */
+/** How many lines the top bar takes, with the guide link shown and with it hidden (display: none). */
 const LINES = () => {
   const header = document.querySelector('header');
   const lines = () => {
@@ -83,18 +83,18 @@ async function sweep(page, label, worst) {
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
-  // E-01 … the top bar with the ? in every mode, five widths.
+  // E-01 … the top bar with the guide link in every mode, five widths.
   {
     const { context, page } = await app(browser);
     for (const mode of ['Review', 'Explore', 'Evaluate']) {
       if (mode !== 'Review') { await page.getByRole('button', { name: mode, exact: true }).first().click(); await page.waitForTimeout(4000); }
       const s = await sweep(page, mode);
-      check(`E-01 ${mode}`, 'the ? adds no top-bar line at 1024–1536px', s.newWrap === 0, s.rows);
+      check(`E-01 ${mode}`, 'the guide link adds no top-bar line at 1024–1536px', s.newWrap === 0, s.rows);
     }
     await page.getByRole('button', { name: /Sample check/ }).first().click();
     await page.waitForTimeout(4000);
     const s = await sweep(page, 'sample');
-    check('E-01 sample check', 'the ? adds no top-bar line at 1024–1536px', s.newWrap === 0, s.rows);
+    check('E-01 sample check', 'the guide link adds no top-bar line at 1024–1536px', s.newWrap === 0, s.rows);
     await page.keyboard.press('Escape');
     await context.close();
   }
@@ -105,13 +105,13 @@ async function sweep(page, label, worst) {
     await page.keyboard.press('r');
     await page.waitForTimeout(500);
     const worst = await sweep(page, 'worst', true);
-    check('E-02', 'widest top bar (2424 · 1000 rejected · 1000 left · 1000 unsure · NOT SAVED): the ? adds no line (1400px wraps without it too)', worst.newWrap === 0, worst.rows);
+    check('E-02', 'widest top bar (2424 · 1000 rejected · 1000 left · 1000 unsure · NOT SAVED): the guide link adds no line (1400px wraps without it too)', worst.newWrap === 0, worst.rows);
     await page.keyboard.press('e');
     await page.waitForTimeout(1500);
     const ed = await sweep(page, 'editor', true);
-    check('E-03', 'box editor, widest bar: the ? adds no line', ed.newWrap === 0, ed.rows);
+    check('E-03', 'box editor, widest bar: the guide link adds no line', ed.newWrap === 0, ed.rows);
     await page.keyboard.press('Escape');
-    check('E-04', 'the app keeps working when storage refuses writes: the ? is there and points to /guide', (await page.locator('header [data-part="guide"]').getAttribute('href')) === '/guide', null);
+    check('E-04', 'the app keeps working when storage refuses writes: the guide link is there and points to /guide', (await page.locator('header [data-part="guide"]').getAttribute('href')) === '/guide', null);
     await context.close();
   }
   {
@@ -130,7 +130,7 @@ async function sweep(page, label, worst) {
     await page.getByRole('button', { name: /Use these results/ }).click();
     await page.waitForTimeout(4000);
     const s = await sweep(page, '3d');
-    check('E-05', 'Evaluate with 3D results on screen: the ? adds no top-bar line', s.newWrap === 0, s.rows);
+    check('E-05', 'Evaluate with 3D results on screen: the guide link adds no top-bar line', s.newWrap === 0, s.rows);
     await page.setViewportSize({ width: 1024, height: 700 });
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT, 'e_1024_3d_results.jpg'), clip: { x: 0, y: 0, width: 1024, height: 90 } });
@@ -138,19 +138,19 @@ async function sweep(page, label, worst) {
     await context.close();
   }
 
-  // E-06 keyboard: Tab to the ?, Enter opens the guide in a new tab; a mouse click leaves no focus on it.
+  // E-06 keyboard: Tab to the guide link, Enter opens the guide in a new tab; a mouse click leaves no focus on it.
   {
     const { context, page } = await app(browser);
     await page.locator('header [data-part="guide"]').focus();
     const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-part'));
     const [tab] = await Promise.all([context.waitForEvent('page'), page.keyboard.press('Enter')]);
     await tab.waitForLoadState('load');
-    check('E-06', 'the ? can be reached and opened with the keyboard (Enter → new tab /guide)', focused === 'guide' && new URL(tab.url()).pathname === '/guide', { focused, url: tab.url() });
+    check('E-06', 'the guide link can be reached and opened with the keyboard (Enter → new tab /guide)', focused === 'guide' && new URL(tab.url()).pathname === '/guide', { focused, url: tab.url() });
     await tab.close();
     const [tab2] = await Promise.all([context.waitForEvent('page'), page.locator('header [data-part="guide"]').click()]);
     await tab2.close();
     const after = await page.evaluate(() => document.activeElement?.getAttribute('data-part') || document.activeElement?.tagName);
-    check('E-07', 'after a mouse click the focus is not left on the ? (a later Enter would open another tab)', after !== 'guide', after);
+    check('E-07', 'after a mouse click the focus is not left on the guide link (a later Enter would open another tab)', after !== 'guide', after);
     // The app does not fetch /guide ahead (prefetch off).
     const reqs = [];
     page.on('request', (r) => reqs.push(r.url()));

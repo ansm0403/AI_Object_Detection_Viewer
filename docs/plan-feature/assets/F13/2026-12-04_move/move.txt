@@ -1,0 +1,14 @@
+ko Review: 1024:one x437 w49 | 1152:one x437 w49 | 1280:one x576 w49 | 1400:one x576 w49 | 1536:one x576 w49
+(edited count on the bar: true)
+ko Review, rejected + edited: 1024:one x437 w49 | 1152:one x437 w49 | 1280:one x576 w49 | 1400:one x576 w49 | 1536:one x576 w49
+ko Review, widest counts: 1024:one x437 w49 | 1152:one x437 w49 | 1280:WRAPS(wraps without) x576 w49 | 1400:one x576 w49 | 1536:one x576 w49
+ko Practice: 1024:one x432 w49 | 1152:one x432 w49 | 1280:one x529 w49 | 1400:one x668 w49 | 1536:one x668 w49
+ko Evaluate: 1024:one x359 w49 | 1152:one x359 w49 | 1280:one x498 w49 | 1400:one x498 w49 | 1536:one x498 w49
+ko Explore: 1024:one x359 w49 | 1152:one x359 w49 | 1280:one x498 w49 | 1400:one x498 w49 | 1536:one x498 w49
+en Review: 1024:one x437 w45 | 1152:one x437 w45 | 1280:one x576 w45 | 1400:one x576 w45 | 1536:one x576 w45
+(edited count on the bar: true)
+en Review, rejected + edited: 1024:one x437 w45 | 1152:one x437 w45 | 1280:one x576 w45 | 1400:one x576 w45 | 1536:one x576 w45
+en Review, widest counts: 1024:one x437 w45 | 1152:one x437 w45 | 1280:WRAPS(wraps without) x576 w45 | 1400:one x576 w45 | 1536:one x576 w45
+en Practice: 1024:one x432 w45 | 1152:one x432 w45 | 1280:one x529 w45 | 1400:one x668 w45 | 1536:one x668 w45
+en Evaluate: 1024:one x359 w45 | 1152:one x359 w45 | 1280:one x498 w45 | 1400:one x498 w45 | 1536:one x498 w45
+en Explore: 1024:one x359 w45 | 1152:one x359 w45 | 1280:one x498 w45 | 1400:one x498 w45 | 1536:one x498 w45
