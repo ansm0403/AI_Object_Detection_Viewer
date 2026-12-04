@@ -84,6 +84,15 @@ Detail per file:
   **Never edit this file.** If new information would change a decision, record it in
   `architecture.md` or `post-mvp-checklist.md` — never alter the original record. Preserving the
   original vision is what lets it serve as a comparison baseline for future decisions.
+- `ANALYSIS_GUIDE.md` (repo root) — **entry point for readers who analyse the repository from GitHub**
+  (claude.ai or the Claude app connected to the repo, reviewers). Written in Korean only. Reading order,
+  how far to trust each doc, what is not in the repo (git-ignored or outside it), and one index of every
+  doc link. It is not a working doc for these sessions. Keep no drifting numbers in it.
+  <!-- KO (move to a localized file)
+  `ANALYSIS_GUIDE.md`(저장소 루트) — **GitHub에서 저장소를 분석하는 사람과 AI**(저장소를 연결한 claude.ai나 Claude 앱,
+  리뷰어)를 위한 입구. 한글로만 쓴다. 읽는 순서, 문서마다 얼마나 믿을지, 저장소에 없는 것(.gitignore 또는 저장소 밖),
+  모든 문서 링크의 색인. 이 세션들이 일할 때 쓰는 문서는 아니다. 바뀌는 숫자는 넣지 않는다.
+  -->
 
 Routing shortcuts:
 - Unsure about a 3D/AI term → read `domain-glossary.md` before answering.
@@ -92,6 +101,10 @@ Routing shortcuts:
 - Starting or continuing F3 or later → read `docs/plan-feature/HANDOFF.md` first, then that
   feature's design doc in `docs/plan-feature/` (write it first if it does not exist yet).
 - User references "step N" → read `mvp-checklist.md` (🔒 frozen; and any Edge_#N.md it links).
+- A feature lands, or a doc is added, removed or renamed → update `ANALYSIS_GUIDE.md` §7 (not in the
+  repo) and §9 (link index), and check that its links still point to tracked files.
+  <!-- KO: 기능이 끝나거나 문서가 생기거나 없어지거나 이름이 바뀌면 → `ANALYSIS_GUIDE.md`의 7장(저장소에 없는 것)과
+  9장(링크 모음)을 고치고, 링크가 모두 git이 추적하는 파일을 가리키는지 확인한다. -->
 
 ## Immutable Rules
 
