@@ -105,6 +105,11 @@ Routing shortcuts:
   repo) and §9 (link index), and check that its links still point to tracked files.
   <!-- KO: 기능이 끝나거나 문서가 생기거나 없어지거나 이름이 바뀌면 → `ANALYSIS_GUIDE.md`의 7장(저장소에 없는 것)과
   9장(링크 모음)을 고치고, 링크가 모두 git이 추적하는 파일을 가리키는지 확인한다. -->
+- You edit `CLAUDE.md` → make the same change in `AGENTS.md` in the same commit. `AGENTS.md` is its
+  mirror for agents that read that file (e.g. Codex): change only the references to the file itself,
+  and keep the `.claude/docs/` paths.
+  <!-- KO: `CLAUDE.md`를 고치면 → 같은 커밋에서 `AGENTS.md`도 똑같이 고친다. `AGENTS.md`는 그 파일을 읽는 에이전트(예: Codex)를
+  위한 사본이다. 파일 자신을 가리키는 곳만 바꾸고, `.claude/docs/` 경로는 그대로 둔다. -->
 
 ## Immutable Rules
 
