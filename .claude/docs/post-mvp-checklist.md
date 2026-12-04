@@ -3709,7 +3709,7 @@ Final build: `a` 26 / 26, `b` 42 / 42, `c` 85 / 85, `edge` 16 / 16.
 - **하지 않은 것:** 사용법 페이지(영어 화면, 건드리지 않음). 다음은 사용법의 작은 공개판.
 -->
 
-## F13 — The usage guide: a `?` that opens `/guide` in a new tab ✅ Done (2026-12-04; steps A–D, full regression)
+## F13 — The usage guide: a "Guide" link that opens `/guide` in a new tab ✅ Done (2026-12-04; steps A–D, full regression)
 
 **Goal.** Someone who opens the app for the first time (a reviewer of the portfolio, anyone with the link) can find
 and read how to use it from inside the app, and the page has an address of its own for README and the portfolio.
@@ -3723,7 +3723,8 @@ session). **Structure:** `architecture.md` → "The usage guide (F13)". **Edge c
 
 ### Scope (as built)
 
-- **The `?`** at the right end of the top bar in every mode (also while loading). A link to `/guide` in a new tab,
+- **The link `Guide` / `가이드`** after Practice in Review, after the mode switch in Evaluate and Explore (also
+  while loading); first built as a `?` at the right end of the bar (see the last decision below). A link to `/guide` in a new tab,
   no prefetch; the English tooltip says the guide is in Korean.
 - **`/guide`**: a static page in Korean (`lang="ko"` on its root), contents on the left (on top below 860 px),
   15 sections on the right, each with the date it was checked against: 0 what the tool is (and what to know before
@@ -3761,10 +3762,17 @@ session). **Structure:** `architecture.md` → "The usage guide (F13)". **Edge c
 12. `docs/learning/usage/` unchanged: 96 pictures, 17,134,911 bytes — `edge.js` E-15.
 13. The user read the guide in the running app after each step ("넘어가자" after A, B and C).
 
-Final: `a.js` 68 / 68, `edge.js` 20 / 20, capture 171 / 0.
+Final: `a.js` 68 / 68, `edge.js` 20 / 20, capture 171 / 0. After the `?` became "가이드" (Case 7): `a.js` 70 / 70,
+`edge.js` 20 / 20, capture 173 / 0.
 
 ### Decisions made while building (differences from the plan, and why)
 
+- **After the commits: the `?` became the word `Guide` / `가이드` next to Practice, and in Review the app name
+  shows only from 1600 px** (Edge_F#13 Case 7). The user did not find the `?` at the right end ("오른쪽 끝이 눈에
+  잘 들어오지 않네"), asked for a word ("물음표를 떼고 글자만 붙여줘. 한글판에는 '가이드'": an exception to F12's
+  English control names), and, when the wider word wrapped the Review bar again at 1280 / 1400 / 1440 / 1536 px,
+  chose hiding the app name over showing fewer counts. Rerun: fix-usage-2 `a`, F8 `b` / `d` / `e` / `f2`, hide-coco,
+  `edge.js`, `a.js`, the capture. The other scripts that read the top bar's text were not rerun (Case 7).
 - **The review progress bar is 40 px instead of 80 px** (not planned). The first full regression found the `?`
   wrapping the top bar at 1280 px with "2 edited", and in other states the design had not measured (Edge_F#13
   Case 6). The design's "no cost in every measured case" held only for the cases it measured. The shorter bar gives
@@ -3796,10 +3804,11 @@ Final: `a.js` 68 / 68, `edge.js` 20 / 20, capture 171 / 0.
 - The 1400 px wrap of the widest top bar (HANDOFF section 10).
 
 <!-- KO (move to a localized file)
-## F13 — 사용법 공개판: `?`가 새 탭으로 `/guide`를 연다 ✅ 완료 (2026-12-04. 단계 A ~ D, 전체 회귀)
+## F13 — 사용법 공개판: "가이드"가 새 탭으로 `/guide`를 연다 ✅ 완료 (2026-12-04. 단계 A ~ D, 전체 회귀)
 - **목표:** 처음 보는 사람이 앱 안에서 사용법을 찾아 읽는다. 주소가 있어 README와 포트폴리오에서 링크한다.
 - **설계:** `docs/plan-feature/F13_usage_guide.md`(2026-12-04 승인 "전부 추천대로 진행하자": 맨 위 줄 오른쪽 `?`, 한국어 하나, 15절, WebP 1 ~ 2MB, 기능 세션의 끝에 사용법 확인). 구조는 `architecture.md`의 "The usage guide (F13)", 경계 사례는 `Edge_F#13.md`, 화면과 확인은 `assets/F13/`, 그림과 사실은 `scripts/guide/`. 브랜치 `feat/f13-guide-page`(`docs/handoff-after-f12`의 `b9e8f86`에서).
-- **만든 것:** 모든 모드의 맨 위 줄 오른쪽 끝 `?`(새 탭, 미리 받기 끔, 영어 툴팁은 "in Korean") / `/guide`: 한국어 정적 페이지, 왼쪽 목차(860px 아래에서는 위), 15절, 절마다 기준 날짜 / 그림 34장 약 1MB(배포용 빌드, 한국어 브라우저, 1536×700. 보고서만 1536×1000), 번호는 위에 얹음 / 캡처 스크립트가 동작 문장을 모두 확인: 확인 171, 다름 0 / README 링크 / 학습용 페이지는 그대로.
+- **커밋 뒤에 바꾼 것(Edge_F#13 Case 7):** 사용자가 오른쪽 끝의 `?`를 찾지 못했다 → Practice 옆의 글자 `가이드` / `Guide`(F12의 "버튼 이름은 영어" 규칙의 예외, 사용자가 정함) → 글자가 더 넓어 Review의 맨 위 줄이 1280 · 1400 · 1440 · 1536px에서 다시 꺾였다 → Review에서는 앱 이름을 1600px부터만 보인다(개수를 덜 보이는 대신 사용자가 고름). 다시 돌린 것: fix-usage-2 `a`, F8 `b` · `d` · `e` · `f2`, hide-coco, `edge.js`, `a.js`, 캡처. 맨 위 줄 글자를 읽는 나머지 스크립트는 다시 돌리지 않았다.
+- **만든 것:** 모든 모드의 맨 위 줄 오른쪽 끝 `?`(처음 만든 것. 위에서 바꿈. 새 탭, 미리 받기 끔, 영어 툴팁은 "in Korean") / `/guide`: 한국어 정적 페이지, 왼쪽 목차(860px 아래에서는 위), 15절, 절마다 기준 날짜 / 그림 34장 약 1MB(배포용 빌드, 한국어 브라우저, 1536×700. 보고서만 1536×1000), 번호는 위에 얹음 / 캡처 스크립트가 동작 문장을 모두 확인: 확인 171, 다름 0 / README 링크 / 학습용 페이지는 그대로.
 - **완료 기준:** 새 탭과 앱 탭 그대로(키보드도) / 폭 다섯 × 화면 일곱 상태에서 `?` 때문에 맨 위 줄이 늘지 않음(1400px 가장 긴 상태는 `?` 없이도 꺾임) / 가로 스크롤 없음, 목차 15개 / 그림과 "보이는 것"의 번호 / 사실 171 / 0 / 주의 문구 12개, 빈 절 없음 / 절마다 날짜 / `/guide` JS 123KB(`/` 497KB), 미리 받지 않음 / 저장 없음, 저장 막힘과 JavaScript 꺼짐에서도 / 그림 약 1MB / 테스트 1,737개(새 테스트 없음), 타입 0, 린트 0 / 학습용 폴더 그대로 / 사용자가 단계마다 실제 페이지를 읽음. 마지막: `a.js` 68, `edge.js` 20, 캡처 171 / 0. 전체 회귀: 스크립트 49개를 하나씩(17:44 ~ 19:33) 2,408 통과 / 3 실패. 셋은 F12 회귀에서도 실패한 타이밍 항목(F10 A-11 200ms, B-01 183ms, F8 `h`의 0.1초 미리 보기)이고 혼자 다시 돌려 통과(`h` 34, F10 `a` 82, `b` 54, 간격 33ms). 첫 회(2,396 / 15)가 Case 6을 찾았다.
 - **만들면서 정한 것:** 검수 진행 막대 80px → 40px(사용자: "진행 막대 줄인 건 좋다". 첫 전체 회귀가 `?` 때문에 1280px에서 "2 edited"일 때 맨 위 줄이 꺾이는 것을 찾았다. 설계의 측정이 그 상태를 재지 않았다. Edge_F#13 Case 6) / "앱 열기"는 같은 탭 / 두 링크 모두 미리 받기 끔 / 번호를 오른쪽 위나 왼쪽 바깥에도 / 그림을 다시 고름(움직이는 버스, 사진을 접은 연습 점수, 메모를 먼저) / 보고서는 1000px에서 칸마다 / 사실이 글을 고침(`N` / `P`는 고친 박스를 건너뜀), 이번에 확인하지 않은 문장은 빼거나 좁힘 / 확인 스크립트는 그림과 그다음 "보이는 것"을 짝지음.
 - **알려진 한계:** 한국어만 / 390px에서 번호가 그림을 많이 가림 / 사실은 2026-12-04 기준(화면을 바꾸는 기능은 캡처를 다시) / 화면 읽기 프로그램, 실제 GPU, 터치, 다른 브라우저, Vercel은 확인하지 않음.

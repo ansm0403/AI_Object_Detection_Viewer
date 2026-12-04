@@ -130,14 +130,19 @@ const check = (id, text, ok, seen) => {
     await context.close();
   }
 
-  // The app: the ? sits at the right end of the top bar in both languages.
+  // The app: the guide link is a word after Practice (가이드 / Guide), in both languages.
   for (const locale of ['ko-KR', 'en-US']) {
     const context = await browser.newContext({ locale, viewport: { width: 1536, height: 700 } });
     const page = await context.newPage();
     await page.goto(URL, { waitUntil: 'networkidle' });
     await page.waitForSelector('header [data-part="guide"]', { timeout: 60000 });
-    const t = await page.locator('header [data-part="guide"]').getAttribute('title');
-    check(`A-10 ${locale}`, 'the ? explains itself in the screen language (English says the guide is Korean)', locale === 'en-US' ? /in Korean/.test(t) : /새 탭/.test(t), t);
+    await page.waitForTimeout(1500);
+    const link = page.locator('header [data-part="guide"]');
+    const t = await link.getAttribute('title');
+    const word = (await link.innerText()).trim();
+    const after = await link.evaluate((a) => (a.previousElementSibling ? a.previousElementSibling.innerText.trim() : null));
+    check(`A-10 ${locale}`, 'the guide link explains itself in the screen language (English says the guide is Korean)', locale === 'en-US' ? /in Korean/.test(t) : /새 탭/.test(t), t);
+    check(`A-13 ${locale}`, 'the guide link is the word "가이드" / "Guide", right after Practice', word === (locale === 'en-US' ? 'Guide' : '가이드') && after === 'Practice', { word, after });
     if (locale === 'ko-KR') await page.screenshot({ path: path.join(OUT, 'a_1536_app.png') });
     await context.close();
   }

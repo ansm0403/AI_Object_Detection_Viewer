@@ -10,10 +10,12 @@ import { useTr } from '@/components/language';
  * frame, filters and selection while the reader goes back and forth (a
  * same-tab visit would reload the app and reset all of them).
  *
- * It sits at the right end of the top bar, where help usually is. Measured
- * before building (docs/plan-feature/F13_usage_guide.md §2.5): at 1024–1536px in
- * every mode the bar's line count is the same with and without it, and the
- * timeline's frame cells keep their width.
+ * It sits with the controls on the left of the top bar (after Practice in
+ * Review), as a word: "Guide", or "가이드" on the Korean screen. It was first a
+ * round "?" at the right end of the bar, which the user did not find
+ * (2026-12-04: "오른쪽 끝이 눈에 잘 들어오지 않네", then "물음표를 떼고 글자만
+ * 붙여줘. 한글판에는 '가이드'"). The Korean word is the user's exception to
+ * F12's rule that control names stay English.
  *
  * The guide is written in Korean only, so the English tooltip says so.
  */
@@ -27,16 +29,15 @@ export function GuideLink() {
       target="_blank"
       rel="noopener"
       data-part="guide"
-      aria-label="Guide"
       title={t('Open the guide in a new tab (in Korean)', '사용법을 새 탭에서 엽니다')}
       onClick={(event) => {
         // A mouse click must not leave the focus here: Enter would open
         // another tab while the reviewer is using the keys.
         if (event.detail > 0) event.currentTarget.blur();
       }}
-      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-sky-200 ring-1 ring-inset ring-sky-400/45 transition-colors hover:bg-sky-500/10 hover:ring-sky-300/70"
+      className="inline-flex h-6 shrink-0 items-center rounded-md px-2 text-[11px] font-medium whitespace-nowrap text-sky-200 ring-1 ring-inset ring-sky-400/45 transition-colors hover:bg-sky-500/10 hover:ring-sky-300/70"
     >
-      ?
+      {t('Guide', '가이드')}
     </Link>
   );
 }

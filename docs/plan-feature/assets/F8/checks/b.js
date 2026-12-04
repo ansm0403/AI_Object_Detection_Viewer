@@ -113,7 +113,8 @@ const field = (page, name) => page.locator(`${SEL.details} input[data-field="${n
     const { context, page } = await open(browser, w, 768);
     const review = await topBar(page);
     check(`0 · ${w}px review: the top bar is one line`, review.oneLine, `spare ${review.spare}px`);
-    check(`0 · ${w}px: the app name is ${w >= 1280 ? 'shown' : 'hidden'}`, review.title === (w >= 1280));
+    // (2026-12-04, F13 follow-up) In Review the app name shows only from 1600 px: the guide link next to Practice took its room.
+    check(`0 · ${w}px: the app name is ${w >= 1600 ? 'shown' : 'hidden'} in Review (from 1600 px since F13)`, review.title === (w >= 1600));
     if (w === 1024) {
       // the widest case: every box reviewed + the "Not saved" warning
       await page.evaluate(() => {

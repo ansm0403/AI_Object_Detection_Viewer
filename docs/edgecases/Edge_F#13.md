@@ -84,6 +84,33 @@ regression, and they passed rerun alone (`assets/F13/2026-12-04_result/rerun_tim
 **Also stale, not wrong:** seven F10 items read the top bar's text up to its end (`…Recall 68%$`); the text now
 ends with "?". `lib10.js` reads the text before the link.
 
+## Case 7 — The user did not find the `?` at the right end; it became a word next to Practice (user's call; fixed after the first commit)
+
+**Symptom.** After the commits the user said the `?` was hard to find: "오른쪽 끝이 눈에 잘 들어오지 않네". The
+right end of the bar is where help usually is, but here the eye stays on the left, where the mode switch and
+Practice are.
+
+**Fix (the user's choice at each step).** ① The link moved to the end of the left-hand group: after Practice in
+Review, after the mode switch in Evaluate and Explore (Practice is only in Review). ② "물음표를 떼고 글자만
+붙여줘. 한글판에는 '가이드'": the link is the word `Guide` / `가이드` — an exception to F12's rule that control names
+stay English. ③ The word is 21–25 px wider than the `?` (45 px English, 49 px Korean, + 12 px gap), and the Review
+bar wrapped again at 1280 px (widest texts, F8 `d`), 1400 px (four-digit counts, `edge.js` E-02 / E-03), 1440 px
+(fix-usage-2 A-28) and 1536 px (practice, A-29) — the widths where a count first shows. Of the two ways offered
+(hide the app name in Review / show the counts from wider widths), the user chose the first: **in Review the name
+"AI Detection Viewer" shows only from 1600 px** (it gives 139 px from 1280 px). Evaluate and Explore keep it.
+
+**Checked (production build).** `move.js` (`assets/F13/2026-12-04_move/move.txt`): both languages, Review / rejected
+and edited / widest counts / practice / Evaluate / Explore, 1024–1536 px: one line everywhere except the widest
+counts at 1280 px, which wrap with the link hidden too (same kind as Case 1). Then fix-usage-2 `a.js` 32 / 32,
+F8 `d.js` 85 / 85, `e.js` 68 / 68, `edge.js` 20 / 20; after the updates below F8 `b.js` 142 / 142, `f2.js` 14 / 14,
+hide-coco `hide.js` 67 / 67; the guide recaptured (173 confirmed, 0 different) and `a.js` 70 / 70. Expectations updated (stale, not wrong): F8 `f2.js` (room left
+1280:176, 1536:432), F8 `b.js` and hide-coco `hide.js` (the app name in Review from 1600 px). `lib10.js` went back
+to its pre-F13 form (the bar no longer ends with the link).
+
+**Not rerun after this change** (to keep the change small; the user found the reruns slow): the other ~15 scripts
+that read the top bar's text (F7.5 `perf`, F8 `c` / `g`, F10 `a` / `b` / `c`, F12 `a` / `edge`, fix-usage-2 `f`,
+fix-usage-3 `b` / `c`). The next feature's full regression covers them.
+
 ## Could not be verified
 
 - A screen reader, a real GPU, a touch device, browsers other than Chromium.

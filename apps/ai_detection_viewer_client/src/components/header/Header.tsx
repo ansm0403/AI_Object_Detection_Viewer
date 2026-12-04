@@ -115,10 +115,16 @@ export function Header({
             may wrap, so the name is shown again. The page title still carries it.
             (F8) On the practice set the badge is about 92px wider ("Practice ·
             labels modified"), and the bar wrapped at 1280–1320px: the name then
-            comes back at 1400px instead of 1280px. */}
+            comes back at 1400px instead of 1280px.
+            (F13) In Review (where the Practice toggle is) the name comes back
+            only from 1600px: the guide link "가이드" / "Guide" next to Practice
+            is 21–25px wider than the "?" it replaced, and the Review bar wrapped
+            at 1280 / 1400 / 1440 / 1536px in its widest states. The name gives
+            about 140px; the user chose this over showing fewer counts
+            (2026-12-04). Evaluate and Explore keep the name from 1280px. */}
         <span
           className={`text-sm font-semibold text-zinc-100 tracking-tight lg:hidden ${
-            practiceActive ? 'min-[1400px]:inline' : 'xl:inline'
+            onTogglePractice ? 'min-[1600px]:inline' : 'xl:inline'
           }`}
         >
           AI Detection Viewer
@@ -205,11 +211,17 @@ export function Header({
             Practice
           </button>
         )}
+
+        {/* (F13) The guide link ("Guide" / "가이드") sits with the controls on
+            the left — after Practice in Review, after the mode switch
+            elsewhere, also while loading. It was first a "?" at the right end
+            of the bar, where the user did not find it (2026-12-04). */}
+        <GuideLink />
       </div>
 
       {/* (F3) The header is also shown while loading / on error (so a dataset
           switcher, when there is one, stays usable); there is no frame meta to
-          show then. (F13) The guide link is always there, at the very end. */}
+          show then. */}
       <div className="flex items-center flex-wrap gap-x-3.5 gap-y-1">
         {frameCount > 0 && (
           <>
@@ -235,7 +247,6 @@ export function Header({
             )}
           </>
         )}
-        <GuideLink />
       </div>
     </header>
   );
