@@ -229,9 +229,14 @@ added **alongside** COCO via a dataset switcher (not a replacement — the Step 
 confidence / histogram work stays live). This removes the project's headline weakness
 ("3D is estimated") for nuScenes frames while keeping the estimated-3D story for COCO.
 
-Decided in the F2 study + planning sessions (`docs/learning/REAL_3D_DATASET_STUDY.md`):
+Decided in the F2 study + planning sessions (`docs/learning/REAL_3D_DATASET_STUDY.md` — private study
+notes, git-ignored, not in the repository; the decision and its reasons are the ones recorded here):
 nuScenes over KITTI/Waymo. Web-friendly JSON, modern/360°, leverages the user's relational-DB
 experience; KITTI was the cheap stepping-stone to learn label structure + coordinate frames.
+<!-- KO (move to a localized file)
+F2 학습·계획 세션에서 정했다(`docs/learning/REAL_3D_DATASET_STUDY.md` — 개인 학습 노트로 `.gitignore`에 걸려 저장소에 없다.
+결정과 그 이유는 아래에 적은 그대로다).
+-->
 
 Structure/contract notes live in `architecture.md` ("nuScenes Integration").
 

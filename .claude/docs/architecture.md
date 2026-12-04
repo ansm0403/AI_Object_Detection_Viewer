@@ -31,7 +31,12 @@ and timeline badges all count `detections3D` (the 3D view's basis); shared panel
 For step-by-step history and per-Step decisions, see `mvp-checklist.md` (🔒 frozen).
 Post-MVP feature work (in progress) is tracked in `post-mvp-checklist.md`.
 For the original vision behind these decisions, see `docs/PROJECT_DESIGN.md` (read-only).
-For Step 9.5 UI feature candidates and adopt/exclude rationale, see `docs/etc/NEW_UI.md` (private notes, not in the public repo).
+For Step 9.5 UI feature candidates and adopt/exclude rationale, see `mvp-checklist.md` → "Step 9.5 — UI Density & Polish"
+(adopted phases + "Excluded from Step 9.5"). The longer private note it was drawn from (`docs/etc/NEW_UI.md`) is no longer kept.
+<!-- KO (move to a localized file)
+Step 9.5 UI 기능 후보와 채택/제외 이유는 `mvp-checklist.md`의 "Step 9.5 — UI Density & Polish"(채택한 단계 + "Excluded from
+Step 9.5")에 있다. 그 근거가 된 더 긴 비공개 메모(`docs/etc/NEW_UI.md`)는 더 이상 보관하지 않는다.
+-->
 
 ## Folder Structure
 
@@ -686,7 +691,12 @@ their current pose (no jump, no NaN). All visible boxes tween (cost negligible).
 
 All Step 9.5 components follow the same controlled-component pattern as
 Step 5+ (props in, callbacks out; `page.tsx` is the single wire point).
-Adopt/exclude rationale lives in `docs/etc/NEW_UI.md` (private notes, not in the public repo).
+Adopt/exclude rationale lives in `mvp-checklist.md` → "Step 9.5 — UI Density & Polish" (the longer private
+note `docs/etc/NEW_UI.md` is no longer kept).
+<!-- KO (move to a localized file)
+채택/제외 이유는 `mvp-checklist.md`의 "Step 9.5 — UI Density & Polish"에 있다(더 긴 비공개 메모 `docs/etc/NEW_UI.md`는
+더 이상 보관하지 않는다).
+-->
 
 | Component | Phase | Responsibility |
 |---|---|---|

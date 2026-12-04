@@ -210,7 +210,12 @@ state which one was used.
 
 ## Real-3D / Coordinate Terms (F2 — nuScenes)
 
-Introduced for the F2 nuScenes integration. Background: `docs/learning/REAL_3D_DATASET_STUDY.md`.
+Introduced for the F2 nuScenes integration. Background: `docs/learning/REAL_3D_DATASET_STUDY.md`
+(private study notes, git-ignored, not in the repository).
+<!-- KO (move to a localized file)
+F2 nuScenes 통합 때 들어온 용어들이다. 배경: `docs/learning/REAL_3D_DATASET_STUDY.md`(개인 학습 노트, `.gitignore`에 걸려
+저장소에 없다).
+-->
 
 **Ego Vehicle (에고 차량)**
 The vehicle carrying all the sensors — the car doing the recording. "Ego" is Latin for "self."
