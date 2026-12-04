@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * (F13) The usage guide, opened in a new tab by the app's `?` link. One page:
+ * (F13) The usage guide, opened in a new tab by the app's guide link ("가이드" / "Guide"). One page:
  * the table of contents on the left, the sections on the right. Korean only
  * (docs/plan-feature/F13_usage_guide.md, decision 2), so the page says so with
  * `lang="ko"` on its own root — the root layout's <html lang="en"> belongs to

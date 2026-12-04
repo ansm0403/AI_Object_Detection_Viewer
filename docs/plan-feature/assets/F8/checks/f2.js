@@ -185,7 +185,10 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     // where the counts are shown; below 1280 they are hidden, so nothing changes there): 1280:54 1536:310.
     // (2026-12-04, F13) The guide's "?" at the end of the bar takes 38 px (24 px + the group's gap) and the
     // review progress bar shrank from 80 to 40 px to give it back: +2 px at every width — 1024:155 1280:56 1536:312.
-    check('F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280), minus "· 1 left" (39 px from 1280), minus the guide\'s "?" (38 px) plus the shorter progress bar (40 px) — 56 px at 1280, 312 px at 1536', out.includes('1280:56') && out.includes('1536:312') && out.includes('1024:155(hidden)'), out.join(' '));
+    // (2026-12-04, F13 follow-up) The guide link became the word "Guide" after Practice (45 px + the left group's
+    // 12 px gap = 57 px, 19 px more than the "?"), and in Review the app name now shows only from 1600 px (it
+    // gives 139 px from 1280 px; below 1280 it was hidden already): 1024:136 1279:391 1280:176 1536:432.
+    check('F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280), minus "· 1 left" (39 px from 1280), minus the guide link "Guide" (57 px) plus the shorter progress bar (40 px), plus the app name hidden in Review (139 px from 1280) — 176 px at 1280, 432 px at 1536', out.includes('1280:176') && out.includes('1536:432') && out.includes('1024:136(hidden)'), out.join(' '));
     await context.close();
   }
 

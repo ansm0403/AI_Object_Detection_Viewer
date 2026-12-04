@@ -83,7 +83,7 @@ const barClip = (w) => ({ x: 0, y: 0, width: w, height: 88 });
     const b = await bar(page);
     check(`1 · ${w}px: no COCO button, no dataset switcher, the word COCO is nowhere on the page`, hidden(b), JSON.stringify({ cocoButtons: b.cocoButtons, switchers: b.switchers, cocoText: b.cocoText }));
     check(`1 · ${w}px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)`, b.name === 'nuScenes' && b.nameVisible && b.nameCut === false && b.nameTag === 'SPAN', JSON.stringify({ name: b.name, tag: b.nameTag, cut: b.nameCut, visible: b.nameVisible }));
-    check(`1 · ${w}px: the name sits just before the "Measured" badge${w >= 1280 ? ' and after the app name' : ' (the app name is hidden below 1280px, as before)'}`, b.beforeBadge === true && /^measured$/i.test(b.badge || '') && b.titleShown === (w >= 1280) && (w >= 1280 ? b.afterTitle === true : true), JSON.stringify({ badge: b.badge, gap: b.gapToBadge, titleShown: b.titleShown, afterTitle: b.afterTitle }));
+    check(`1 · ${w}px: the name sits just before the "Measured" badge${w >= 1600 ? ' and after the app name' : ' (in Review the app name is hidden below 1600px since F13)'}`, b.beforeBadge === true && /^measured$/i.test(b.badge || '') && b.titleShown === (w >= 1600) && (w >= 1600 ? b.afterTitle === true : true), JSON.stringify({ badge: b.badge, gap: b.gapToBadge, titleShown: b.titleShown, afterTitle: b.afterTitle }));
     check(`1 · ${w}px: the top bar is one line and the page does not scroll`, b.oneLine && !b.pageScroll);
     await shot(page, `1_${w}_bar`, barClip(w));
     if (w === 1536 || w === 1024) await shot(page, `1_${w}_full`);
