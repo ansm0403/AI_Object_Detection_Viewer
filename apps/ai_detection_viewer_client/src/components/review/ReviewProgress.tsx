@@ -114,7 +114,11 @@ export function ReviewProgress({
         aria-valuemin={0}
         aria-valuemax={counts.total}
         aria-valuenow={counts.reviewed}
-        className="flex w-20 h-1 rounded-full bg-zinc-800 overflow-hidden"
+        // (F13) 40px, not 80px: the guide's "?" at the end of the top bar takes
+        // 38px (24px + the group's gap), and the widths above were measured
+        // without it. The 2026-12-04 regression found the bar wrapping at
+        // 1280px with "2 edited" (F8 d) until this gave the room back.
+        className="flex w-10 h-1 rounded-full bg-zinc-800 overflow-hidden"
       >
         <span className="bg-emerald-400" style={{ width: width(counts.approved) }} />
         <span className="bg-zinc-400" style={{ width: width(counts.unsure) }} />

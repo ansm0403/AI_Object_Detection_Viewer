@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Frame } from '@/lib/types';
 import { useTr } from '@/components/language';
+import { GuideLink } from './GuideLink';
 
 export type DatasetId = 'coco' | 'nuscenes';
 
@@ -208,31 +209,34 @@ export function Header({
 
       {/* (F3) The header is also shown while loading / on error (so a dataset
           switcher, when there is one, stays usable); there is no frame meta to
-          show then. */}
-      {frameCount > 0 && (
-        <div className="flex items-center flex-wrap gap-x-3.5 gap-y-1">
-          <span className="text-xs text-zinc-400 tabular-nums">
-            Frame {frameIndex}/{frameCount}
-            {/* (F4) With the review progress next to it, the bar does not fit
-                one line below 1280px: the box count yields (it is also the
-                "OBJECTS n" title of the list). Without review content it stays. */}
-            <span className={children ? 'hidden xl:inline' : undefined}>
-              {' '}
-              {/* nuScenes boxes are labels a person drew, not what a model
-                  detected — "detections" is kept for COCO, whose boxes are
-                  model output (usage finding #2). */}
-              · {detectionCount} {datasetId === 'coco' ? 'detections' : 'boxes'}
+          show then. (F13) The guide link is always there, at the very end. */}
+      <div className="flex items-center flex-wrap gap-x-3.5 gap-y-1">
+        {frameCount > 0 && (
+          <>
+            <span className="text-xs text-zinc-400 tabular-nums">
+              Frame {frameIndex}/{frameCount}
+              {/* (F4) With the review progress next to it, the bar does not fit
+                  one line below 1280px: the box count yields (it is also the
+                  "OBJECTS n" title of the list). Without review content it stays. */}
+              <span className={children ? 'hidden xl:inline' : undefined}>
+                {' '}
+                {/* nuScenes boxes are labels a person drew, not what a model
+                    detected — "detections" is kept for COCO, whose boxes are
+                    model output (usage finding #2). */}
+                · {detectionCount} {datasetId === 'coco' ? 'detections' : 'boxes'}
+              </span>
             </span>
-          </span>
-          {/* (F4) Review progress / actions for datasets that are reviewed. */}
-          {children && (
-            <>
-              <span aria-hidden="true" className="hidden lg:block w-px h-5 bg-zinc-800" />
-              {children}
-            </>
-          )}
-        </div>
-      )}
+            {/* (F4) Review progress / actions for datasets that are reviewed. */}
+            {children && (
+              <>
+                <span aria-hidden="true" className="hidden lg:block w-px h-5 bg-zinc-800" />
+                {children}
+              </>
+            )}
+          </>
+        )}
+        <GuideLink />
+      </div>
     </header>
   );
 }

@@ -105,7 +105,8 @@ const READ_UI = () => {
   const cut = (root) => (root ? [...root.querySelectorAll('span, button, p, h2, h3, dt, dd')].filter((e) => e.scrollWidth > e.clientWidth + 1 && !e.className.includes('truncate') && getComputedStyle(e).overflowX !== 'visible').map((e) => clean(e).slice(0, 30)) : []);
   const menuRect = menu ? menu.getBoundingClientRect() : null;
   return {
-    header: clean(header),
+    // (F13) The top bar ends with the guide's "?" link since 2026-12-04; the checks read the text before it.
+    header: (clean(header) || '').replace(/ \?$/, ''),
     headerHeight: Math.round(header.getBoundingClientRect().height),
     chip: chip ? { text: clean(chip), label: chip.getAttribute('aria-label'), expanded: chip.getAttribute('aria-expanded') } : null,
     menu: menu ? {
