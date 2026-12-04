@@ -1,0 +1,100 @@
+{
+  "measuredAt": "2026-12-02T03:32:43.375Z",
+  "url": "http://localhost:3100",
+  "viewport": [
+    1440,
+    900
+  ],
+  "gl": "soft",
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "objects": 40,
+  "seconds": 5,
+  "runs": 5,
+  "cases": [
+    {
+      "case": "선택 없음",
+      "jsSelf": {
+        "median": 16.2,
+        "min": 14.6,
+        "max": 24.7
+      },
+      "scripting": {
+        "median": 32.3,
+        "min": 27.5,
+        "max": 42
+      },
+      "shader": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "drawCalls": 41,
+      "fps": 60.1,
+      "top": [
+        {
+          "fn": "(anonymous) 7dc00ad2-90b40a115c08d3ce.js",
+          "msPerSec": 5
+        },
+        {
+          "fn": "updateMatrixWorld 845b2500-121e551e73890dbf.js",
+          "msPerSec": 2.1
+        },
+        {
+          "fn": "clear (native)",
+          "msPerSec": 1.4
+        },
+        {
+          "fn": "renderBufferDirect 7dc00ad2-90b40a115c08d3ce.js",
+          "msPerSec": 1.2
+        },
+        {
+          "fn": "eM e11d087c-83f8f2921c7c02fd.js",
+          "msPerSec": 0.8
+        }
+      ]
+    },
+    {
+      "case": "박스 하나 선택",
+      "jsSelf": {
+        "median": 13.1,
+        "min": 10.5,
+        "max": 16.9
+      },
+      "scripting": {
+        "median": 32.7,
+        "min": 30,
+        "max": 36.5
+      },
+      "shader": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "drawCalls": 41,
+      "fps": 60.1,
+      "top": [
+        {
+          "fn": "(anonymous) 7dc00ad2-90b40a115c08d3ce.js",
+          "msPerSec": 4.9
+        },
+        {
+          "fn": "renderBufferDirect 7dc00ad2-90b40a115c08d3ce.js",
+          "msPerSec": 1.1
+        },
+        {
+          "fn": "updateMatrixWorld 845b2500-121e551e73890dbf.js",
+          "msPerSec": 1.1
+        },
+        {
+          "fn": "clear (native)",
+          "msPerSec": 0.6
+        },
+        {
+          "fn": "bindVertexArray (native)",
+          "msPerSec": 0.6
+        }
+      ]
+    }
+  ],
+  "pageErrors": []
+}
