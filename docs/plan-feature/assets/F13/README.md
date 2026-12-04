@@ -31,3 +31,9 @@ node docs/plan-feature/assets/F13/checks/edge.js "$(pwd)" "$(pwd)/docs/plan-feat
 ```
 
 사용법의 그림과 사실 확인은 여기가 아니라 `scripts/guide/`에 있다(`/guide`가 쓰는 그림을 만드는 스크립트라 앱 쪽에 둔다).
+
+## 커밋 뒤에 바꾼 것: `?` → Practice 옆의 `가이드` (2026-12-04)
+
+- `2026-12-04_move/` — 옮긴 뒤의 맨 위 줄(한국어 `_ko`, 영어 `_en`; Review, 연습, Evaluate, Explore, 1024px)과 처음의 `?`(`move_1536_before.jpg`),
+  잰 기록 `move.txt`(폭 다섯 × 상태 여섯에서 줄 수, 링크를 숨겼을 때와 비교). `compare.html`의 "가이드 버튼" 묶음.
+- `checks/move.js` — 그 측정 스크립트(배포용 빌드, `ko-KR`과 `en-US`).
