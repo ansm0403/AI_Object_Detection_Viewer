@@ -7,6 +7,7 @@ export default [
   ...nx.configs['flat/react-typescript'],
   ...baseConfig,
   {
-    ignores: ['.next/**/*', '**/out-tsc'],
+    // src/lib/replay/gen is generated from proto/ (F14) — regenerate it, never edit or lint it.
+    ignores: ['.next/**/*', '**/out-tsc', 'src/lib/replay/gen/**/*'],
   },
 ];

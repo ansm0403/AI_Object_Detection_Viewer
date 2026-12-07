@@ -1,0 +1,30 @@
+PASS  four messages arrive after Open  — got 4
+PASS  every message carries the epoch that Open gave (7)
+PASS  first message is SceneInfo
+PASS  scene name  — scene-0916
+PASS  start / end time equal the bundle index
+PASS  41 keyframe times  — 41
+PASS  LiDAR unit is 0.01 m
+PASS  camera intrinsic has 9 numbers
+PASS  camera size 960x540, source 1600x900
+PASS  LiDAR sweep arrives
+PASS  point count equals the index  — 34560
+PASS  points are pointCount × 3 int16  — 207360 bytes
+PASS  time equals the index
+PASS  ego pose equals the index
+PASS  original file has the same number of points  — 34560
+PASS  every coordinate is within 0.5 cm of the original  — worst 0.500 cm
+PASS  camera photo arrives and is a WebP file  — RIFF.Y..WEBP
+PASS  first keyframe has 40 boxes (same as the app shows for frame 1)  — 40
+PASS  box ids are instance tokens (32 hex characters)
+PASS  box time is the first keyframe
+PASS  unknown scene → Error message  — No recording named "scene-9999".
+PASS  server still answers afterwards
+
+message sizes on the wire (bytes):
+  sceneInfo: 725  (decoded in 0.80 ms)
+  boxes: 5403  (decoded in 0.35 ms)
+  lidar: 207445  (decoded in 0.14 ms)
+  camera: 23093  (decoded in 0.05 ms)
+
+22 passed, 0 failed

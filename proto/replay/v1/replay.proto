@@ -1,0 +1,207 @@
+// F14 — the messages the replay server and the browser exchange over one WebSocket.
+//
+// This file is the single contract. The Java classes (apps/replay_server) and the TypeScript
+// code (apps/ai_detection_viewer_client/src/lib/replay/gen) are both GENERATED from it, so the
+// two sides cannot disagree about a field.
+//
+// What travels is a RECORDED nuScenes drive replayed at its original pace (log replay). Nothing
+// here is live vehicle data.
+//
+// No coordinate math happens on the wire (Immutable Rule #3): LiDAR points stay in the LiDAR
+// sensor frame, boxes stay in the global (map) frame, and every message carries the ego pose it
+// was recorded with. The browser (lib/replay) converts.
+//
+// Times are nuScenes timestamps: microseconds, absolute (about 1.5e15, which still fits a
+// JavaScript number exactly).
+//
+// Changing this file: add fields with new numbers; never reuse or renumber an existing field.
+
+syntax = "proto3";
+
+package replay.v1;
+
+option java_package = "viewer.replay.proto";
+option java_multiple_files = true;
+
+// ---------------------------------------------------------------------------------------------
+// Shared shapes
+// ---------------------------------------------------------------------------------------------
+
+message Vec3 {
+  double x = 1;
+  double y = 2;
+  double z = 3;
+}
+
+// A rotation as a quaternion, in nuScenes order (w first).
+message Quat {
+  double w = 1;
+  double x = 2;
+  double y = 3;
+  double z = 4;
+}
+
+// Where something is and how it is turned, relative to its parent frame:
+//   an ego pose        = the car in the global (map) frame
+//   a calibrated sensor = the sensor in the car's frame
+message Pose {
+  Vec3 translation = 1;
+  Quat rotation = 2;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Browser -> server
+// ---------------------------------------------------------------------------------------------
+
+message ClientMessage {
+  oneof command {
+    Open open = 1;
+    Play play = 2;
+    Pause pause = 3;
+    Seek seek = 4;
+    SetSpeed set_speed = 5;
+  }
+}
+
+// Choose the scene to replay. The server answers with SceneInfo and stays paused at the start.
+message Open {
+  string scene = 1;
+  // See ServerMessage.epoch.
+  uint32 epoch = 2;
+}
+
+message Play {}
+
+message Pause {}
+
+// Jump to a moment. `time_us` is an absolute nuScenes timestamp inside the scene.
+message Seek {
+  int64 time_us = 1;
+  // See ServerMessage.epoch.
+  uint32 epoch = 2;
+}
+
+// 1 = the pace the drive was recorded at.
+message SetSpeed {
+  double speed = 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Server -> browser
+// ---------------------------------------------------------------------------------------------
+
+message ServerMessage {
+  // The generation this message belongs to. The browser raises the number with every Open and
+  // Seek; the server stamps what it sends with the latest number it was given. A message that is
+  // still on its way when the user jumps therefore carries an OLD number, and the browser drops
+  // it instead of drawing a moment the user already left.
+  uint32 epoch = 1;
+
+  oneof payload {
+    SceneInfo scene_info = 2;
+    LidarSweep lidar = 3;
+    CameraImage camera = 4;
+    Boxes boxes = 5;
+    Clock clock = 6;
+    End end = 7;
+    Error error = 8;
+  }
+}
+
+// Sent once after Open: everything about the scene that does not change while it plays.
+message SceneInfo {
+  string name = 1;
+  string description = 2;
+  int64 start_time_us = 3;
+  int64 end_time_us = 4;
+  LidarInfo lidar = 5;
+  CameraInfo camera = 6;
+  // The moments that have hand-made labels (about 2 per second). Boxes exist ONLY at these.
+  repeated int64 keyframe_times_us = 7;
+}
+
+message LidarInfo {
+  string channel = 1;
+  // One int16 step, in metres (0.01 = 1 cm). Coordinates on the wire are rounded to this.
+  double unit_m = 2;
+  // The LiDAR in the car's frame.
+  Pose calibrated_sensor = 3;
+  uint32 sweeps = 4;
+}
+
+message CameraInfo {
+  string channel = 1;
+  // "webp"
+  string format = 2;
+  // Size of the picture that is sent.
+  uint32 width = 3;
+  uint32 height = 4;
+  // Size of the original photo; the intrinsic below is in THESE pixels.
+  uint32 source_width = 5;
+  uint32 source_height = 6;
+  // The camera in the car's frame.
+  Pose calibrated_sensor = 7;
+  // 3x3, row by row.
+  repeated double intrinsic = 8;
+  uint32 photos = 9;
+}
+
+// One LiDAR sweep (20 per second).
+message LidarSweep {
+  int64 time_us = 1;
+  // The car at the moment of this sweep.
+  Pose ego_pose = 2;
+  uint32 point_count = 3;
+  // point_count * 3 little-endian int16: x, y, z, x, y, z, ... in the LiDAR sensor frame,
+  // in steps of LidarInfo.unit_m. Kept as bytes so the browser can view it as an Int16Array
+  // without decoding number by number.
+  bytes points = 4;
+  bool is_key_frame = 5;
+}
+
+// One photo (about 12 per second).
+message CameraImage {
+  int64 time_us = 1;
+  // The car at the moment the photo was taken (not the moment of any LiDAR sweep).
+  Pose ego_pose = 2;
+  bytes data = 3;
+  bool is_key_frame = 4;
+}
+
+// The labels of ONE keyframe. Sent about half a second EARLY (at the previous keyframe's time),
+// which only a recording allows: the browser then knows the labels on both sides of "now" and can
+// fill the gap. `time_us` is the moment the labels are true for.
+message Boxes {
+  int64 time_us = 1;
+  string sample_token = 2;
+  repeated Box boxes = 3;
+}
+
+message Box {
+  // The object's id across the whole scene. The same id the rest of the app uses for this
+  // object (Immutable Rule #1).
+  string instance_token = 1;
+  string category = 2;
+  // Centre, in the global (map) frame.
+  Vec3 center = 3;
+  // nuScenes order: width, length, height (metres).
+  Vec3 size = 4;
+  Quat rotation = 5;
+}
+
+// The server's playback position, sent a few times per second (also while paused).
+message Clock {
+  int64 time_us = 1;
+  bool playing = 2;
+  double speed = 3;
+  // Messages the SERVER left out because this connection could not take them in time.
+  uint64 dropped_lidar = 4;
+  uint64 dropped_camera = 5;
+}
+
+// The recording has reached its end. The server pauses there.
+message End {}
+
+message Error {
+  string message = 1;
+}
