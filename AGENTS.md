@@ -40,7 +40,12 @@ tests and the sample data are kept, so every rule below that mentions COCO still
 Next.js, TypeScript, Tailwind CSS, Zustand, Three.js, React Three Fiber, @react-three/drei,
 SVG overlay for 2D bounding boxes, Vercel for deployment.
 
-Do NOT add TanStack Query, Recharts (until post-MVP), database, backend, or auth in the MVP.
+Replay server (F14 only, since 2026-12-08): Java, Spring Boot, WebSocket, Protobuf — a thin server
+that replays a recorded nuScenes drive at its original pace. It keeps no data: no database, no auth,
+no multi-user state.
+
+Do NOT add TanStack Query, Recharts (until post-MVP), database, or auth. The only backend is the
+F14 replay server; do not add other server features without explicit user approval.
 
 ## Reference Documents
 
@@ -156,9 +161,12 @@ These rules must never be broken. If a request conflicts with them, propose an a
 
 - Unit tests only until Step 5. Integration tests begin at Step 5 (2D↔3D sync).
 - Test only: `lib/coco/` parsing, `lib/geometry/` conversion, `store/` selectors/actions.
+  (F14) `lib/replay/` stream handling is tested the same way.
   Do NOT test UI rendering or React component structure.
 - Test files live next to the module they test: `parser.ts` → `parser.test.ts`.
 - Tool: **Vitest**. Introduce at end of Step 1. No `@testing-library/react` in MVP.
+- Replay server (F14): JUnit for the pacing, seeking and recording-reader logic, plus one WebSocket
+  round-trip test.
 - Step-by-step test scope: see `mvp-checklist.md` Tests sub-items.
 - Writing rules and layer boundaries: see `architecture.md` Testing Boundaries section.
 
