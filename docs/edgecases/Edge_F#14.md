@@ -4,8 +4,8 @@
 > and `docs/plan-feature/assets/F14/` (`checks/`, the per-step `result.md` files). The checklist
 > entry and the architecture section are written when the feature is finished.
 >
-> This file grows per step: **Step A (the replay server)**, **Step B (the receiving side)** and
-> **Step C (the Stream mode on screen)**, all 2026-12-08.
+> This file grows per step: **Step A (the replay server)**, **Step B (the receiving side)**,
+> **Step C (the Stream mode on screen)** and **Step D (slow and absent, measured)**, all 2026-12-08.
 
 ## Step A — the replay server (`apps/replay_server`)
 
@@ -301,4 +301,27 @@ shows only the chip and the scene name. At 1024 px and above nothing changed (41
 - The longest Review top bar (many reviewed + edits + NOT SAVED) with the fourth mode button, and
   the older scripts that read the top bar's text: the full regression of step E.
 - A frame with more than 320 boxes (the layer's capacity; the largest keyframe in nuScenes-mini has 156).
+
+---
+
+## Step D — slow and absent, measured (no app code changed) — 2026-12-08
+
+Numbers and method: `docs/plan-feature/assets/F14/2026-12-08_stepD/result.md` (`checks/d.js`).
+Nothing in the app failed. Two things are worth keeping from the measuring itself:
+
+- **`Page.setWebLifecycleState({ state: 'frozen' })` did not freeze the headless page at all.** The
+  first version of the "tab in the background" check used it: the page kept drawing (150 sweeps
+  across the "freeze"), so the check measured nothing and three of its items failed
+  (`d_first_run.txt`). The condition is now produced directly — `requestAnimationFrame` is held back
+  for six seconds, which is what a hidden tab does to drawing: 2 sweeps drawn, 117 of 120 given
+  back and counted, memory flat, in step again 0.19 s behind after 1.5 s. A hidden tab's timer
+  throttling is not part of that.
+- **Waiting for "ended" right after pressing Play at the end reads the previous play's "ended".**
+  The repeated-play check lost its place that way; it now waits for the new play to start first.
+  (The app shows "ended" until the new epoch arrives — a few milliseconds; nothing to fix.)
+
+Measured: with the screen's thread slowed six times, the keyframe view's way of handling a sweep
+falls 2.7 s behind in ten seconds (19 fps, 23 long tasks); the Stream mode stays 0.07 s behind
+(58 fps, none). At full speed both keep up, and the difference is headroom: 118 → 41 ms of script
+per second, 47.7 → 7.5 MB of new JS memory per second, 43 → 3 large collections in ten seconds.
 
