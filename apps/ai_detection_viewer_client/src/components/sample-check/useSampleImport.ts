@@ -62,7 +62,7 @@ export function useSampleImport({ scope, order, ready, records }: Options): {
           return fail(
             t(
               'This is a label-review export (verdicts on labels). Import it in Review → Export.',
-              '라벨 검수에서 내보낸 파일입니다(라벨에 대한 판정). Review → Export에서 불러오세요.',
+              '라벨 검수에서 내보낸 파일입니다(라벨에 대한 판정). 검수 → Export에서 불러오세요.',
             ),
           );
         }

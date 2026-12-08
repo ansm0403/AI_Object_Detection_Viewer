@@ -247,7 +247,7 @@ export function ResultList({
             className="min-w-0 truncate"
             title={t(
               '3D boxes that are not in this photo (another camera may show them), or of a class the model cannot name. They are still in the 3D view and in Review mode.',
-              '이 사진에 없는 3D 박스이거나 모델이 모르는 클래스입니다. 다른 카메라에는 보일 수 있고, 3D 화면과 Review 모드에는 그대로 있습니다.',
+              '이 사진에 없는 3D 박스이거나 모델이 모르는 클래스입니다. 다른 카메라에는 보일 수 있고, 3D 화면과 검수 모드에는 그대로 있습니다.',
             )}
           >
             {notEvaluated > 0 && (

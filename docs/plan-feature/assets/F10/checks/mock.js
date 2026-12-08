@@ -199,7 +199,7 @@ const MOCK_UI = (d) => {
     if (spans[0]) spans[0].textContent = `${d.scene.precision}%`;
     if (spans[1]) spans[1].textContent = `${d.scene.recall}%`;
   }
-  const modeBtn = [...header.querySelectorAll('[aria-label="Mode"] button')].find((b) => b.innerText.trim() === 'Evaluate');
+  const modeBtn = [...header.querySelectorAll('[aria-label="Mode"] button')].find((b) => b.dataset.mode === 'evaluate');
   // ---- filter bar: IoU → match distance; no sample check
   const iou = q('[aria-label="Minimum overlap (IoU)"]');
   if (iou) {

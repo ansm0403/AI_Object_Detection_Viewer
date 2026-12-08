@@ -53,7 +53,7 @@ export function SampleBar({
   const t = useTr();
   const fixedNote = t(
     `The same boxes every time: all false alarms with no label nearby at score ≥ ${minScore.toFixed(2)}, shuffled once with a fixed seed. Moving the score slider or choosing another IoU in evaluate mode does not change this set.`,
-    `언제나 같은 박스가 나옵니다. 점수 ${minScore.toFixed(2)} 이상이고 근처에 라벨이 없는 헛짚음을 모두 모아, 정해진 순서(seed)로 한 번만 섞었습니다. Evaluate에서 점수나 IoU를 바꿔도 이 표본은 바뀌지 않습니다.`,
+    `언제나 같은 박스가 나옵니다. 점수 ${minScore.toFixed(2)} 이상이고 근처에 라벨이 없는 헛짚음을 모두 모아, 정해진 순서(seed)로 한 번만 섞었습니다. 평가 모드에서 점수나 IoU를 바꿔도 이 표본은 바뀌지 않습니다.`,
   );
   return (
     <div className="flex items-center flex-wrap lg:flex-nowrap gap-x-4 gap-y-2 h-full bg-zinc-900/60 border-b border-zinc-800 px-4 py-1.5">

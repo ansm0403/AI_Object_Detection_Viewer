@@ -1,0 +1,37 @@
+
+[D1] before / after, alternately, 10 s of playback each (screen thread; software rendering)
+     before = every sweep handled on the screen's thread the keyframe view's way (checks/before-page.tsx)
+     after  = the Stream mode (worker, pooled buffers, drop rule), with its whole UI around it
+     before 1x | script  116 ms/s | tasks  163 ms/s |  60 fps | long tasks   0 (max 0 ms) | sweeps 202 handled | behind 0.00 s | heap +45.8 MB/s, 42 collections | per sweep 4.6 ms (95%: 7.4)
+     after  1x | script   44 ms/s | tasks   79 ms/s |  60 fps | long tasks   0 (max 0 ms) | sweeps 197 drawn, 0 dropped | behind 0.14 s | heap +7.7 MB/s, 2 collections
+     before 1x | script  121 ms/s | tasks  171 ms/s |  60 fps | long tasks   0 (max 0 ms) | sweeps 201 handled | behind 0.00 s | heap +49.5 MB/s, 44 collections | per sweep 4.7 ms (95%: 7.7)
+     after  1x | script   38 ms/s | tasks   71 ms/s |  60 fps | long tasks   0 (max 0 ms) | sweeps 198 drawn, 0 dropped | behind 0.11 s | heap +7.3 MB/s, 3 collections
+PASS  after: the screen's thread runs less script per second than before  — before 118 ms/s → after 41 ms/s
+PASS  after: it allocates less JS memory per second on the screen's thread  — before +47.7 MB/s (43 collections in 10 s) → after +7.5 MB/s (3)
+PASS  after: no more long tasks than before  — before 0.0 → after 0.0
+
+[D2] the same with the screen's thread slowed 6×
+     before 6x | script  643 ms/s | tasks  917 ms/s |  19 fps | long tasks  23 (max 69 ms) | sweeps 147 handled | behind 2.69 s | heap +48.2 MB/s, 24 collections | per sweep 36.0 ms (95%: 56.3)
+     after  6x | script  423 ms/s | tasks  691 ms/s |  58 fps | long tasks   0 (max 0 ms) | sweeps 190 drawn, 1 dropped | behind 0.07 s | heap +6.8 MB/s, 3 collections
+PASS  after, slowed 6×: what is on screen stays within 0.5 s of the server's clock (it drops instead of queueing)  — 66 ms behind; 190 drawn, 1 dropped
+PASS  after, slowed 6×: drawn + dropped accounts for what was sent in the window  — 190 + 1 = 191 (about 200 sent)
+     before, slowed 6×, has no drop rule: after 10 s it had handled 147 of about 200 sweeps and was 2.7 s behind
+
+[D3] drawing is held back for 6 s (what a hidden tab does: no animation frames), then comes back
+     Simulated by holding back requestAnimationFrame. (The CDP "frozen" page state did not stop this headless
+     page at all: first run, d_first_run.txt. A hidden tab's timer throttling is not simulated.)
+PASS  while drawing is held back nothing is drawn, and every sweep that arrives is given back and counted  — drawn +2, dropped here +117 in 6 s (120 sent)
+PASS  nothing piles up meanwhile: the screen thread's memory stays where it was  — 46.3 MB → 46.0 MB
+PASS  on coming back it shows now, not the 6 s it missed: within 0.5 s of the server's clock after 1.5 s  — 186 ms behind; 7.5 s later on screen; 28 sweeps drawn in the 1.5 s after
+
+[D4] the recording played five times in a row (2×): memory of the screen's thread
+PASS  after the fifth play the JS memory is within 10% of what it was after the first  — 45.6, 45.8, 45.3, 45.7, 45.6 MB
+
+[D5] an https page connecting to a server on this computer (ws://localhost)
+     from https://example.com → ws://localhost:9092 (a server that allows that origin): open
+     from https://example.com → ws://localhost:9090 (the default server, localhost origins only): error
+PASS  this Chromium lets an https page open ws://localhost when the server allows the page's origin  — open
+PASS  and the default server refuses a page that is not on its origin list  — error
+PASS  no uncaught error in any page of this run
+
+7 passed, 0 failed

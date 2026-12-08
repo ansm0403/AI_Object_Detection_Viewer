@@ -1,0 +1,58 @@
+
+[1] scene list, open
+PASS  GET /api/scenes lists the scene with its length and counts  — {"name":"scene-0916","description":"Parking lot, bicycle rack, parked bicycles, bus, many peds, parked scooters, parked motorcycle","durationSeconds":19.901,"sweeps":399,"photos":240,"keyframes":41}
+PASS  first message is the scene info
+PASS  the scene starts at the first sweep, not at the earlier first photo  — first photo 34.8 ms before the first sweep
+PASS  open sends one sweep (the first) and one photo (the first), and stays paused
+PASS  open sends the first labels
+PASS  the clock is sent while paused, and says paused at the start  — 3 clock messages in 0.6 s
+
+[2] play at 1× to the end (19.90 s)
+PASS  every sweep arrives exactly once, in order  — 399 of 399
+PASS  every photo arrives exactly once, in order  — 240 of 240
+PASS  the labels of every keyframe arrive exactly once  — 41 of 41
+PASS  it takes as long as the recording (±0.2 s)  — 19.919 s vs 19.901 s
+PASS  sweeps arrive 50 ms apart (median, ±5 ms)  — median 50.1 ms, 5%–95% 44.7–55.1 ms, max 66.1 ms
+PASS  no sweep is more than 30 ms late against the recorded time, and lateness does not grow  — median 16.1 ms, 95% 20.3 ms, max 30.5 ms; first 50 16.4 → last 50 16.6
+PASS  photos arrive about 83–100 ms apart (median)  — median 99.1 ms
+PASS  the labels of a keyframe arrive before the sweep of that moment (about half a second)  — median 513 ms early, 39 keyframes
+PASS  at the end it is paused at the end time, nothing dropped  — dropped lidar 0, camera 0
+PASS  every message carried epoch 1
+      sweep payload: 83.1 MB in 19.9 s = 4.17 MB/s
+
+[3] pause and resume
+PASS  while paused for 1.2 s no sweep and no photo arrives  — 4 messages, all clock
+PASS  the clock does not move while paused
+PASS  it paused about 3 s in  — 3.011 s
+PASS  play continues with the very next sweep  — last before pause #60, first after #61
+
+[4] seek while playing
+PASS  after the first message of the new epoch, no message of the old epoch arrives  — 62 messages; 1 old ones were still on their way
+PASS  the first sweep is the newest one at or before the target  — 50.3 ms before the target
+PASS  no sweep older than that follows, and none is skipped  — 31 sweeps
+PASS  the jump re-sends the labels on both sides of the target  — 11.90 s and 12.40 s around 12.30 s
+PASS  it keeps playing after the jump
+      seek sent → first sweep of the new moment received: 11.0 ms (old epoch 2 → 3)
+PASS  a seek past the end lands on the end
+PASS  a seek before the start lands on the start
+
+[5] speed
+PASS  at 2× the recording takes half as long (±0.2 s)  — 9.966 s vs 9.950 s
+PASS  at 2× sweeps arrive 25 ms apart (median, ±4 ms) and none is left out  — median 24.9 ms, 398 sweeps
+PASS  at 0.5× sweeps arrive 100 ms apart (median, ±8 ms)  — median 100.9 ms
+PASS  at 0.5× four seconds of real time move the recording two seconds  — 2.001 s
+PASS  a speed outside 0.25–4 is refused with an error  — Speed must be between 0.25 and 4.0.
+
+[6] a connection that stops reading, next to one that reads
+PASS  the stalled connection is told how many sweeps it did not get  — dropped lidar 116, camera 68
+PASS  received + dropped = all sweeps of the recording  — 283 received + 116 dropped = 399 (recording has 399; 20 had arrived before the stall)
+PASS  what it did get is still in order, with the labels all there  — 41 label messages
+PASS  the stalled connection still reached the end on time (the recording did not wait for it)
+PASS  the other connection was not slowed down: full length, 50 ms apart, nothing dropped  — 19.918 s, median 50.0 ms, 399 sweeps, dropped 0
+
+[7] the server after all this
+PASS  a command before Open is answered with an error, not a crash
+PASS  an unknown scene is answered with an error
+PASS  and the same connection can then open a real scene
+
+40 passed, 0 failed

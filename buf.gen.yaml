@@ -1,0 +1,9 @@
+# F14 — generates the browser's TypeScript from proto/ (run from the repository root: `npx buf generate`).
+# The output is committed, so Vercel and CI build without running the generator.
+version: v2
+clean: true
+plugins:
+  - local: protoc-gen-es
+    out: apps/ai_detection_viewer_client/src/lib/replay/gen
+    opt:
+      - target=ts

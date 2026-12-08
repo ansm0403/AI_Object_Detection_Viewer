@@ -1,0 +1,61 @@
+
+[C1] entering Stream with no server running
+PASS  the 3D view is covered by an explanation: why, and the three commands that start a server  — 재생 서버에 연결할 수 없습니다
+PASS  the top bar says there is no replay server, and when it tries again  — ● 재생 서버에 연결할 수 없습니다 · 1초 뒤 다시 (1번째)
+PASS  the play button and the time bar are switched off
+PASS  the other modes still work (Explore shows its results list)
+PASS  when the server starts, the screen connects by itself and the cover goes away
+
+[C2] opened, paused at the first moment
+PASS  the first sweep is on screen: all of its points  — 34,560 points (the keyframe view of this moment shows ≈5,400)
+PASS  the first moment is a keyframe: its boxes are the labels, drawn as measured, and no "interpolated" note  — 40 boxes, measured
+PASS  the 3D view says what it shows: LiDAR · 20 Hz · recorded drive
+PASS  the row under the top bar says it is a recording, not live
+PASS  the photo is painted (960x540), with its time difference from the sweep in the tag  — CAM_FRONT · PHOTO −35 MS
+PASS  there are no 2D boxes on the photo and no six-camera strip
+PASS  the same 3D canvas as before entering the mode
+PASS  one line of top bar, no page scroll (1536x700)
+PASS  the left pane is titled 스트리밍 in a Korean browser
+
+[C3] play to the end (19.90 s)
+PASS  five seconds in: about 20 sweeps a second are received  — Received 20 /s, Drawn 20 /s (software rendering)
+PASS  the moment on screen follows the server (within 0.4 s of 5 s)  — 4.80 s on screen after 5.06 s
+PASS  between keyframes the boxes are marked interpolated, and the amber note names the two labels  — Boxes · interpolated · 4.40 s와 4.90 s의 라벨 사이를 채운 값
+PASS  it took as long as the recording (±0.5 s)  — 19.99 s
+PASS  drawn + dropped here + dropped by the server = all sweeps  — 398 drawn + 1 + 0 = 399 (recording has 399)
+PASS  the last moment on screen is the last sweep, and play shows ▶ again  — 19.901 / 19.901 s
+      screen thread during playback: 0 tasks over 50 ms — software rendering, 34,700 points 20 times a second
+      drawn 398 of 399 sweeps
+
+[C4] play again from the end, the time bar, speed
+PASS  Play at the end starts over from the beginning  — 1.35 s
+PASS  a click in the middle of the time bar jumps to the middle and keeps playing  — 10.75 s
+PASS  2× moves the recording about 4 s in 2 s  — 3.85 s
+PASS  Pause stops it (nothing more is drawn)
+PASS  dragging the time bar while paused shows the moment under the pointer and stays paused  — 11.90 s (released at 11.94 s)
+
+[C5] one selection across modes; a box between two labels; "to the label"
+PASS  the object picked in Review is the selected object here (same id)  — 34daad · Hide photo Object
+PASS  paused between two labels: the box says interpolated, and why  — 이 순간(1.950 s)에는 라벨이 없습니다. 1.90 s와 2.40 s의 라벨 사이를 직선으로 채운 값입니다.
+PASS  …and the amber note is on the 3D view while paused too
+PASS  "to the label" jumps to the keyframe before it: measured boxes, no note  — 1.901 s, measured
+PASS  back in Review the same object is still selected
+PASS  the same 3D canvas all along
+PASS  leaving the mode closes its connection to the server  — 0 connections
+PASS  the keyframe view is back as it was (its own name tag, the six-camera strip)
+PASS  the review records and box edits in the browser are byte-for-byte what they were
+
+[C6] the server goes away while playing, and comes back
+PASS  the top bar turns to "connection lost · retry in …"; the last picture stays; no cover  — ● 연결이 끊겼습니다 · 1초 뒤 다시 (1번째)
+PASS  it reconnects and goes on from where it was; the panel counts one reconnect  — was at 3.35 s, now 3.90 s
+
+[C7] another scene
+PASS  the scene list offers the server's recordings; choosing one opens it at its first moment  — 34,624 points, 14 boxes
+
+[C8] other widths, and an English browser
+PASS  1280x720: one line of top bar, one line under it, no scrolling either way  — {"header":44,"scroll":false,"bar":40,"sideways":false}
+PASS  1024x768: one line of top bar, one line under it, no scrolling either way  — {"header":44,"scroll":false,"bar":40,"sideways":false}
+PASS  in an English browser the pane is titled STREAM and the sentences are English
+PASS  no uncaught error in any page of this run
+
+41 passed, 0 failed

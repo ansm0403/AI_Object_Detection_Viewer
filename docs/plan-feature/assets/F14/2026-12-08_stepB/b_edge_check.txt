@@ -1,0 +1,29 @@
+
+[BE1] a scene name the server does not have
+PASS  the server's error is shown, the connection stays open, nothing crashes  — No recording named "scene-9999".
+PASS  the same page can then open a real scene
+
+[BE2] 30 seeks in a row, then play / pause 60 times
+PASS  the last seek wins and only its sweeps reach the screen  — target 13.1 s, now at 14.55 s, 31 sweeps, wrong epoch 0
+PASS  after all that it is paused, the buffers are all back, and nothing more arrives  — 3 of 3 buffers free, paused: true
+PASS  no sweep was repeated or went backwards through the pauses
+
+[BE3] the server restarts while paused
+PASS  it comes back paused, at the moment it was paused at  — paused at 48.485 s before, 48.485 s after
+PASS  and stays paused (no data flows)
+
+[BE4] another scene, to its end
+PASS  scene-1077: every sweep, photo and label set  — 400/400 sweeps, 240/240 photos, 41/41 label sets
+
+[BE5] a screen that keeps each sweep for 2 seconds
+PASS  it does not lock up: sweeps keep coming (about 1.5 a second), each no older than the hold  — 13 sweeps in 8 s, newest 38 ms behind the clock
+PASS  shown + dropped = all, and the labels all arrived  — 31 + 368 + 0 = 399
+
+[BE6] two tabs at once, then reloads, then everything closed
+PASS  each tab has its own playback  — tab 1 at 3.00 s, tab 2 at 13.00 s
+PASS  the server has two connections  — 2
+PASS  after five reloads in the middle of playback the server still has two connections, not seven  — 2
+PASS  when the pages are gone the server has none left  — 0
+PASS  no uncaught error in any page of this run
+
+15 passed, 0 failed

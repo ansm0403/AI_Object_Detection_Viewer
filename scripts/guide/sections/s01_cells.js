@@ -23,7 +23,7 @@ module.exports = async (g) => {
     scene: document.querySelector('section[aria-label="Frames"] button').innerText.replace(/\s+/g, ' '),
     header: document.querySelector('header').innerText.replace(/\s+/g, ' '),
   }));
-  g.fact('처음 화면은 Review 모드, scene-0916(7 / 10), 1번 프레임이다', top.review === 'Review' && /scene-0916 7 \/ 10/.test(top.scene) && /Frame 1\/41/.test(top.header), top);
+  g.fact('처음 화면은 검수 모드, scene-0916(7 / 10), 1번 프레임이다', top.review === '검수' && /scene-0916 7 \/ 10/.test(top.scene) && /Frame 1\/41/.test(top.header), top);
 
   const scene = g.readJson('scenes/scene-0916/frames.json');
   const sum = scene.frames.reduce((s, f) => s + f.annotations.length, 0);
@@ -42,7 +42,7 @@ module.exports = async (g) => {
   const panelHead = () => page.evaluate(() => document.querySelector('section[aria-label="Details"]').innerText.trim().split('\n')[0]);
   const seen = { Review: { rects: await rects(), panel: await panelHead() } };
   for (const mode of ['Explore', 'Evaluate']) {
-    await page.getByRole('button', { name: mode, exact: true }).first().click();
+    await page.locator(`[data-mode="${mode.toLowerCase()}"]`).first().click();
     await page.waitForTimeout(4000);
     seen[mode] = { rects: await rects(), panel: await panelHead() };
   }
@@ -51,11 +51,11 @@ module.exports = async (g) => {
     const b = seen.Review.rects[i].split(',').map(Number);
     return r !== 'missing' && a.every((v, k) => Math.abs(v - b[k]) <= 1);
   }));
-  g.fact('Explore · Review · Evaluate에서 일곱 칸의 자리가 같다', same, seen);
+  g.fact('탐색 · 검수 · 평가에서 일곱 칸의 자리가 같다', same, seen);
   const heads = new Set(Object.values(seen).map((s) => s.panel));
   g.fact('모드마다 패널의 내용(제목)이 다르다', heads.size === 3, [...heads]);
 
-  await page.getByRole('button', { name: 'Review', exact: true }).first().click();
+  await page.locator('[data-mode="review"]').first().click();
   await page.waitForTimeout(3000);
   const inner = await page.evaluate(() => {
     const scrolls = (sel) => [...document.querySelectorAll(`${sel} *`)].some((e) => {

@@ -61,8 +61,8 @@ export function Practice() {
         title="헷갈리기 쉬운 것"
         items={[
           <>
-            연습 중에는 <C>Explore</C>와 <C>Evaluate</C>가 꺼집니다. 다시 <C>Practice</C>를 누르면 실제 기록으로
-            돌아옵니다.
+            연습 중에는 <C>탐색</C>, <C>평가</C>, <C>스트리밍</C>이 꺼집니다. 다시 <C>Practice</C>를 누르면 실제
+            기록으로 돌아옵니다.
           </>,
           <>새로 고쳐도 연습 모드가 남습니다. 실제 판정을 하려면 맨 위의 표시가 MEASURED인지 먼저 봅니다.</>,
           <>LiDAR와 Visible 값은 원래 라벨 기준입니다(패널에도 적혀 있습니다).</>,

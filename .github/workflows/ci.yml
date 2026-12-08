@@ -39,3 +39,21 @@ jobs:
       # Nx Cloud recommends fixes for failures to help you get CI green faster. Learn more: https://nx.dev/ci/features/self-healing-ci
       - run: npx nx fix-ci
         if: always()
+
+  # F14 — the replay server (Java, Spring Boot). Built by Gradle, not by Nx, so it has its own job.
+  # Its tests use a tiny made-up recording written by the tests themselves; no nuScenes download.
+  replay-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/replay_server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      - run: ./gradlew test

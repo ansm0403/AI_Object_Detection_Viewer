@@ -80,6 +80,11 @@ type Viewer3DProps = {
   // that moment: same Canvas, same WebGL context, only the camera moves. Left
   // undefined (COCO, one-scene data) the framing is fixed for the component's life.
   framingKey?: string;
+  // (F14) More things to draw INSIDE the same canvas, after the frame's own
+  // points and boxes (the Stream mode's layers). The canvas is not re-created.
+  sceneExtra?: ReactNode;
+  // (F14) Something laid over the whole view (the "no replay server" message).
+  cover?: ReactNode;
 };
 
 export function Viewer3D({
@@ -102,6 +107,8 @@ export function Viewer3D({
   modelBoxes,
   selectedModelBoxId,
   framingKey,
+  sceneExtra,
+  cover,
 }: Viewer3DProps) {
   const t = useTr();
   // Bumped by the "Reset view" button; the scene puts the camera back when it
@@ -203,8 +210,11 @@ export function Viewer3D({
           selectedModelBoxId={selectedModelBoxId}
           // (usage finding #5) Measured frames are relative to our own car.
           egoMarker={isMeasured}
-        />
+        >
+          {sceneExtra}
+        </Scene>
       </Canvas>
+      {cover}
       {label && <ViewerLabel>{label}</ViewerLabel>}
       {(legend || note || pathLegend) && (
         // Under the name tag. pointer-events-none: drags and clicks go to the scene.

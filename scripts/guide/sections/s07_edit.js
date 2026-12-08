@@ -76,7 +76,7 @@ module.exports = async (g) => {
   const row = await g.text(page, `${LIST} li:has(span.font-mono[title^="a99167"])`);
   g.fact('목록의 그 줄에 연필(✎) 표시가 붙는다', /✎/.test(row || ''), row);
 
-  await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+  await page.locator('[data-mode="evaluate"]').first().click();
   await page.waitForTimeout(4000);
   const note = (/원래 라벨 기준 · 고친 박스 \d+개는 반영되지 않습니다/.exec(await page.evaluate(() => document.body.innerText)) || [])[0];
   g.fact('Evaluate는 원래 라벨로 채점하고 그렇다고 말한다("원래 라벨 기준 · 고친 박스 1개는 반영되지 않습니다")', !!note && /1개/.test(note), note);

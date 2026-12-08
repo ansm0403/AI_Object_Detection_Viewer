@@ -10,7 +10,7 @@ module.exports = async (g) => {
   g.fact('데이터: 설명에 "night"가 있는 장면은 3개, 프레임 121개', night.length === 3 && nightFrames === 121, night.map((s) => `${s.name} ${s.frameCount}`));
 
   const { context, page } = await g.open();
-  await page.getByRole('button', { name: 'Explore', exact: true }).first().click();
+  await page.locator('[data-mode="explore"]').first().click();
   await page.waitForTimeout(4000);
   g.fact('처음에는 조건이 없어 404 / 404 프레임', /조건 없음: 모든 프레임이 나옵니다/.test(await g.bar(page)) && /404 \/ 404 frames/.test(await g.bar(page)), (await g.bar(page)).slice(0, 80));
   await page.getByRole('button', { name: 'Night', exact: true }).click();

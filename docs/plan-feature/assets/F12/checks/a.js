@@ -99,7 +99,7 @@ const PLACE = () => {
     await page.waitForTimeout(400);
     const after = await page.evaluate(STATE);
     check('A-2 one click: English, without a reload', after.html === 'en' && after.button === '한국어' && after.panel.includes('Rejected · add a reason'));
-    check('A-2 … same frame, same selected box, same canvas, same counts', after.frame === before.frame && after.frame === '9' && after.selected === before.selected && !!after.selected && after.mark === 'same' && after.header === before.header, `${after.frame} ${String(after.selected).slice(0, 6)}`);
+    check('A-2 … same frame, same selected box, same canvas, same counts', after.frame === before.frame && after.frame === '9' && after.selected === before.selected && !!after.selected && after.mark === 'same' && after.header.replace(' Guide ', ' 가이드 ').replace('Explore Review Evaluate Stream', '탐색 검수 평가 스트리밍') === before.header, `${after.frame} ${String(after.selected).slice(0, 6)}`);
     check('A-2 … the click left no focus on the button', await page.evaluate(() => document.activeElement?.dataset?.part !== 'language'));
     await page.screenshot({ path: path.join(OUT, 'a_1536_en_rejected.png') });
     await page.reload({ waitUntil: 'networkidle' });

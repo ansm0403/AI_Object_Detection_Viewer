@@ -43,7 +43,7 @@ async function openApp(context, { width = 1536, height = 700 } = {}) {
   return page;
 }
 
-const mode = (page, name) => page.getByRole('button', { name, exact: true }).click();
+const mode = (page, name) => page.locator(`[data-mode="${name.toLowerCase()}"]`).click();
 
 /** Wait until every scene's boxes are in memory: the picker's count reads "n / 10" — instead poll the sample. */
 async function text(page, selector) {

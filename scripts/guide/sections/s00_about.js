@@ -75,7 +75,7 @@ module.exports = async (g) => {
   g.fact('앱 탭은 그대로다(주소, 맨 위 줄, 패널, 같은 3D 캔버스)', before === after, before === after ? 'same' : { before, after });
   await guide.close();
 
-  await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+  await page.locator('[data-mode="evaluate"]').first().click();
   await page.waitForTimeout(4000);
   const evaluate = await page.evaluate(() => ({
     model: (document.querySelector('header [data-part="model-menu"]') || {}).innerText,
@@ -86,7 +86,7 @@ module.exports = async (g) => {
     const prev = a && a.previousElementSibling;
     return prev ? { text: a.innerText.trim(), prevButtons: [...prev.querySelectorAll('button')].map((b) => b.innerText.trim()) } : null;
   });
-  g.fact('Evaluate에서는 "가이드"가 모드 버튼 바로 뒤에 있다', !!evLink && evLink.text === '가이드' && evLink.prevButtons.includes('Evaluate') && evLink.prevButtons.includes('Review'), evLink);
+  g.fact('평가에서는 "가이드"가 모드 버튼 바로 뒤에 있다(한글 화면의 모드 버튼은 탐색 · 검수 · 평가 · 스트리밍)', !!evLink && evLink.text === '가이드' && ['탐색', '검수', '평가', '스트리밍'].every((name) => evLink.prevButtons.includes(name)), evLink);
   g.fact('Evaluate의 모델은 yolov8n이다', /yolov8n/.test(evaluate.model || ''), evaluate.model);
   g.fact('Evaluate 패널에 "모델의 일반적인 성능이 아닙니다"가 있다', evaluate.caveat, evaluate.caveat);
   await context.close();

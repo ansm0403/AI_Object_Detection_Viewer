@@ -1716,3 +1716,187 @@ boxes are wider than long (a bicycle rack: Width 4.74 m, Length 1.34 m).
 붙는다. 도면에서 치수를 읽을 때 자를 대 보는 것과 같다. 박스의 Length / Width는 화면이 아니라 박스 자신의 것(앞뒤 / 좌우)이고, 박스의
 27%는 길이보다 폭이 길다(자전거 거치대: 폭 4.74m, 길이 1.34m).
 -->
+
+## Streaming Replay Terms (F14, 2026-12-08)
+
+**Sweep (스윕)**
+One full turn of the LiDAR: about 34,700 points, 20 times a second. nuScenes stores every sweep,
+but puts hand-made labels only on some of them — the keyframes. The rest of the app shows keyframes
+only (2 a second, thinned to about 5,400 points); the Stream mode shows every sweep. Like a film
+where only every tenth frame has subtitles: the other frames exist, they just have no subtitle.
+
+**Keyframe vs sweep (키프레임과 sweep)**
+A keyframe is a moment with labels (boxes a person drew). Between two keyframes there are about nine
+more sweeps with points but NO boxes. Any box drawn there is filled in, not measured.
+
+**Log replay (로그 재생) / streaming replay (스트리밍 재생)**
+Sending a RECORDED drive again at the pace it was recorded at, so the receiving side has to cope
+with it the way it would with a live source. The industry term is log replay. It is not live data:
+the drive ended long ago, you can pause and jump, and labels exist. Like watching a recorded match
+"as live" — the broadcast runs in real time, but the match is over.
+
+**Recording bundle (녹화 묶음)**
+What the replay server reads: one folder per scene with `index.json` (every message in sending
+order, with times, ego poses, the boxes) and `data.bin` (the points and photos back to back). Made
+once by `scripts/prep_replay.py`; kept outside the repository.
+
+**WebSocket**
+One connection that stays open, over which both sides can send a message at any moment. `fetch` is
+"ask once, get one answer"; a WebSocket is a phone call that stays connected. The stream uses it
+because the server pushes 30 messages a second and the browser sends commands back.
+
+**Schema / Protobuf (스키마 / 프로토버프)**
+A schema is a file that writes down the shape of every message (`proto/replay/v1/replay.proto`).
+Protobuf is the format and the tool: from that one file it generates Java code for the server and
+TypeScript code for the browser, so the two cannot disagree about a field. Like one TypeScript
+`interface` shared by two programs written in different languages. Messages are compact bytes, not
+readable text.
+
+**Backpressure (밀림) and the drop rule (버리는 규칙)**
+Backpressure is what happens when messages arrive faster than they can be handled: they pile up. If
+they are simply queued, memory grows and the screen shows an ever older moment. The drop rule: keep
+only the NEWEST sweep waiting; when a newer one arrives, throw the waiting one away and count it.
+Like a live scoreboard that shows the latest score instead of working through every score it missed.
+The same rule runs on the server for a slow connection, and the screen shows both counts.
+
+**Web Worker**
+A second thread in the browser, with no access to the page. Work done there does not stop the
+screen from drawing. The stream's worker owns the WebSocket, decodes the messages, does the point
+math and decodes the photos.
+
+**Transfer (소유권 넘기기) and the buffer pool (버퍼 풀)**
+Handing a block of memory from one thread to another WITHOUT copying it: afterwards the sender can
+no longer use it. The stream has three pairs of point buffers that travel worker → screen → worker,
+again and again — a pool. Nothing new is allocated per sweep, and because a sweep can only be handed
+over in a free pair, the pool also limits how many sweeps can be in flight. Like three trays in a
+canteen: food is served only when a tray has come back.
+
+**Epoch (세대 번호)**
+A number the browser raises with every "open scene" and every jump; the server stamps everything it
+sends afterwards with it. A message that was already on its way when the user jumped carries the old
+number and is ignored. Like a queue ticket series that restarts: tickets of the old series are no
+longer called.
+
+**Measured / interpolated / held box (잰 / 채운 / 붙잡아 둔 박스)**
+What a box on the stream is. `measured`: the label of this very moment (a keyframe) — solid line.
+`interpolated`: between two keyframes, the box partway along a straight line from one label to the
+next — dashed. `held`: after the last label there is nothing to interpolate towards, so the last
+label is kept as it is — dashed. Only `measured` is data; the other two are estimates and are always
+shown as such (Immutable Rule #6).
+
+**Time alignment (시각 맞추기) / photo offset (사진 시각 차이)**
+The camera and the LiDAR do not fire together (sweeps every 50 ms, photos about every 83–100 ms). The
+stream shows, next to each sweep, the photo whose time is CLOSEST, and writes the difference
+(`photo −35 ms` = the photo was taken 35 ms before the sweep) instead of pretending they are the same
+instant.
+
+**Ego pose per sweep (sweep마다의 차 위치)**
+Every sweep and every photo comes with where the car was at that instant. The stream draws each
+sweep in the frame of the car AT THAT SWEEP (the car at the origin) and brings the boxes — stored in
+the map frame — into the same frame with that pose. So a parked car stays put on screen relative to
+the ground while our car drives past it.
+
+**Playback clock (재생 시계)**
+The server's answer to "where in the recording are we now?", computed from one remembered pair
+("at real time A we were at position P") and the speed. Each message is sent when this clock reaches
+its time — not "50 ms after the previous one" — so one late message does not make every later one
+late.
+
+**Reconnect with backoff (간격을 늘려 가며 다시 연결)**
+When the connection drops the browser tries again after 1 s, then 2, 4, 8, and then every 10 s, and
+on success sends again which scene, where, how fast and whether it was playing. Waiting longer each
+time keeps a dead server from being hammered.
+
+**Virtual thread (가상 스레드, Java)**
+A very cheap thread managed by the Java runtime instead of the operating system (Java 21+). The
+server gives every connection two, so "sleep until the next message is due, then send it" can be
+written as plain step-by-step code. Node does the same job with one event loop and callbacks.
+
+**WebSocket compression (permessage-deflate, WebSocket 압축)**
+An optional add-on of WebSocket: both sides agree, when the connection opens, to compress every
+message (the same algorithm as a zip file). Browsers always offer it and most servers accept it by
+default. It pays for text; it does not pay for this stream — LiDAR points already cut to small
+integers shrink to about two thirds, a JPEG photo not at all, and the server spent most of its
+time between two sweeps compressing. The replay server refuses the offer.
+
+**System timer tick (타이머 한 칸)**
+"Wait 20 ms" is not exact: the operating system wakes waiting programs on a tick. On Windows the
+tick can be as coarse as 15.6 ms (and Windows decides, per process), so a wait can end up to one
+tick late. The server's sending times therefore jitter by up to a tick; they do not drift, because
+each message is scheduled against the playback clock.
+
+**Thread interrupt (스레드 인터럽트, Java)**
+The Java way to tell a thread "stop what you are doing". It has one surprising side effect: if the
+thread is reading a file through a `FileChannel` at that moment, Java closes the channel — for
+every thread that uses it. The replay server shares one recording file between all connections, so
+it wakes its threads instead of interrupting them and reopens the file if it was closed anyway.
+
+<!-- KO (move to a localized file)
+## 스트리밍 재생 용어 (F14, 2026-12-08)
+
+**sweep (스윕)** — LiDAR가 한 바퀴 돈 것 하나: 점 약 34,700개, 초당 20번. nuScenes는 sweep을 모두 저장하지만 사람이 그린 라벨은
+그 가운데 일부(키프레임)에만 붙인다. 앱의 다른 모드는 키프레임만(초당 2번, 약 5,400개로 솎은 점) 보여 주고 Stream은 sweep을 모두
+보여 준다. 열 장에 한 장만 자막이 있는 영화와 같다: 나머지 장면도 있지만 자막이 없을 뿐이다.
+
+**키프레임과 sweep** — 키프레임은 라벨(사람이 그린 박스)이 있는 순간이다. 두 키프레임 사이에는 점은 있고 박스는 **없는** sweep이
+아홉 개쯤 더 있다. 거기 그려지는 박스는 잰 것이 아니라 채운 것이다.
+
+**로그 재생 (log replay) / 스트리밍 재생** — **녹화한** 주행을 원래 찍힌 속도로 다시 보내서, 받는 쪽이 실제 원천을 대하듯 다루게
+하는 것. 업계 말이 로그 재생이다. 실시간 데이터가 아니다: 주행은 오래전에 끝났고, 멈추고 건너뛸 수 있고, 라벨이 있다. 끝난 경기를
+"생중계처럼" 다시 보는 것과 같다 — 방송은 실제 속도로 흐르지만 경기는 끝나 있다.
+
+**녹화 묶음** — 재생 서버가 읽는 것. 장면마다 폴더 하나: `index.json`(보낼 순서의 메시지 목록, 시각, 차 위치, 박스)과
+`data.bin`(점과 사진을 이어 붙인 것). `scripts/prep_replay.py`가 한 번 만들고 저장소 밖에 둔다.
+
+**WebSocket** — 열어 둔 채로 양쪽이 아무 때나 메시지를 보낼 수 있는 연결. `fetch`가 "한 번 묻고 한 번 답 받기"라면 WebSocket은
+끊지 않은 전화 통화다. 서버가 초당 30개쯤을 밀어 보내고 브라우저가 명령을 되보내야 해서 쓴다.
+
+**스키마 / Protobuf** — 스키마는 메시지의 모양을 적어 둔 파일(`proto/replay/v1/replay.proto`). Protobuf는 그 형식이자 도구다: 그
+파일 하나에서 서버의 Java 코드와 브라우저의 TypeScript 코드를 만들어 내므로 두 쪽이 칸 하나를 두고 어긋날 수 없다. 다른 언어로 쓴
+두 프로그램이 TypeScript `interface` 하나를 함께 쓰는 것과 같다. 메시지는 읽을 수 있는 글자가 아니라 압축된 바이트다.
+
+**밀림 (backpressure)과 버리는 규칙** — 밀림은 메시지가 처리 속도보다 빨리 올 때 생기는 일: 쌓인다. 그냥 줄 세우면 메모리가 늘고
+화면은 점점 과거를 보여 준다. 버리는 규칙: 기다리는 sweep은 **가장 새 것 하나만**. 더 새 것이 오면 기다리던 것을 버리고 센다.
+놓친 점수를 하나하나 보여 주지 않고 지금 점수를 보여 주는 전광판과 같다. 서버도 느린 연결에 같은 규칙을 쓰고, 화면은 두 숫자를 다 보인다.
+
+**Web Worker** — 브라우저의 두 번째 스레드. 페이지에 닿지 못한다. 거기서 하는 일은 화면 그리기를 멈추지 않는다. Stream의 Worker가
+WebSocket을 쥐고, 메시지를 풀고, 점 계산을 하고, 사진을 푼다.
+
+**소유권 넘기기 (transfer)와 버퍼 풀** — 메모리 덩어리를 **복사하지 않고** 한 스레드에서 다른 스레드로 건네는 것. 건넨 쪽은 더 쓸 수
+없다. Stream에는 점 버퍼가 세 쌍 있고 Worker → 화면 → Worker로 계속 돈다(풀). sweep마다 새로 잡는 것이 없고, sweep은 빈 쌍에 담겨야
+건넬 수 있으므로 풀이 "동시에 떠 있는 sweep의 수"도 정한다. 식당의 쟁반 세 개와 같다: 쟁반이 돌아와야 음식이 나간다.
+
+**세대 번호 (epoch)** — 브라우저가 "장면 열기"와 이동 때마다 올리는 번호. 서버는 그 뒤에 보내는 모든 것에 그 번호를 찍는다. 이동하는
+순간 이미 오고 있던 메시지는 옛 번호라 무시된다. 번호표가 새 묶음으로 바뀌면 옛 묶음의 번호는 부르지 않는 것과 같다.
+
+**잰 / 채운 / 붙잡아 둔 박스 (measured / interpolated / held)** — Stream의 박스가 무엇인가. `measured`: 바로 이 순간(키프레임)의
+라벨 — 실선. `interpolated`: 두 키프레임 사이에서 앞 라벨과 뒤 라벨을 직선으로 이은 길의 중간 — 점선. `held`: 마지막 라벨 뒤에는
+이어 갈 곳이 없어 그 라벨을 그대로 둔 것 — 점선. 데이터는 `measured`뿐이고 나머지 둘은 추정이며 늘 그렇게 보인다(규칙 #6).
+
+**시각 맞추기 / 사진 시각 차이** — 카메라와 LiDAR는 같은 순간에 찍히지 않는다(sweep은 50ms마다, 사진은 약 83 ~ 100ms마다). Stream은
+sweep 옆에 **가장 가까운 시각의** 사진을 보이고 차이를 적는다(`photo −35 ms` = 사진이 sweep보다 35ms 먼저). 같은 순간인 척하지 않는다.
+
+**sweep마다의 차 위치** — sweep과 사진마다 그 순간 차가 어디 있었는지가 함께 온다. Stream은 sweep을 **그 sweep의 순간의 차** 기준(차가
+원점)으로 그리고, 지도 기준으로 저장된 박스를 그 위치로 같은 기준에 옮긴다. 그래서 우리 차가 지나가는 동안 서 있는 차는 땅에 붙어 있다.
+
+**재생 시계** — "지금 녹화의 어디인가"에 대한 서버의 답. "실제 시각 A에 위치 P였다"는 기억 하나와 속도에서 계산한다. 메시지는 이
+시계가 그 시각에 닿을 때 보낸다("앞 것 뒤 50ms"가 아니다). 그래서 하나가 늦어도 그 뒤가 줄줄이 늦지 않는다.
+
+**간격을 늘려 가며 다시 연결 (backoff)** — 연결이 끊기면 1초 뒤, 다음은 2 · 4 · 8초, 그 뒤로는 10초마다 다시 해 보고, 붙으면 어느
+장면 · 어디 · 속도 · 재생 중이었는지를 다시 보낸다. 점점 길게 기다려서, 죽은 서버를 두드려 대지 않는다.
+
+**가상 스레드 (Java)** — 운영체제가 아니라 Java 실행 환경이 관리하는 아주 가벼운 스레드(Java 21부터). 서버는 연결마다 둘을 주어
+"다음 메시지 시각까지 잔다 → 보낸다"를 차례대로 읽히는 코드로 쓴다. Node는 같은 일을 이벤트 루프 하나와 콜백으로 한다.
+
+**WebSocket 압축 (permessage-deflate)** — WebSocket의 선택 기능: 연결을 맺을 때 양쪽이 합의하면 메시지마다 압축한다(zip과 같은
+방식). 브라우저는 늘 제안하고 서버는 대개 기본으로 받아들인다. 글자에는 이득이지만 이 스트림에는 아니다: 작은 정수로 깎은 LiDAR
+점은 3분의 2로만 줄고 JPEG 사진은 줄지 않는데, 서버는 두 sweep 사이 시간의 대부분을 압축에 썼다. 재생 서버는 이 제안을 받지 않는다.
+
+**타이머 한 칸 (system timer tick)** — "20ms 기다리기"는 정확하지 않다. 운영체제는 기다리는 프로그램을 일정한 칸마다 깨운다.
+Windows에서는 그 칸이 15.6ms까지 거칠 수 있고(프로세스마다 Windows가 정한다), 그래서 기다리기가 한 칸까지 늦게 끝날 수 있다.
+서버가 보내는 시각은 한 칸만큼 흔들리지만 밀려 쌓이지는 않는다(메시지마다 재생 시계에 맞춰 보내므로).
+
+**스레드 인터럽트 (Java)** — 스레드에게 "하던 일을 멈춰라"고 알리는 Java의 방법. 뜻밖의 부작용이 하나 있다: 그 스레드가 그 순간
+`FileChannel`로 파일을 읽고 있으면 Java가 그 채널을 닫는다 — 그 채널을 쓰는 모든 스레드에게. 재생 서버는 녹화 파일 하나를 모든
+연결이 함께 쓰므로, 스레드를 인터럽트하지 않고 깨우며, 그래도 닫혔으면 파일을 다시 연다.
+-->

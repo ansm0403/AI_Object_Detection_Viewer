@@ -381,15 +381,15 @@ const key = (page, init) => page.evaluate((i) => { window.dispatchEvent(new Keyb
 
     // the other modes use the dataset's boxes: no marks
     await gotoFrame(page, 9);
-    await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+    await page.locator('[data-mode="evaluate"]').click();
     await page.waitForTimeout(2500);
     const ev = await marks(page);
     check('D · Evaluate: no mark anywhere (it shows the dataset\'s boxes)', ev.rows.length === 0 && ev.headerCount === null && !/edited/.test(ev.tag) && ev.note === null && ev.inLabel === 0, JSON.stringify(ev).slice(0, 200));
-    await page.getByRole('button', { name: 'Explore', exact: true }).click();
+    await page.locator('[data-mode="explore"]').click();
     await page.waitForTimeout(1500);
     const ex = await marks(page);
     check('D · Explore: no mark anywhere', ex.rows.length === 0 && ex.headerCount === null && !/edited/.test(ex.tag) && ex.note === null && ex.inLabel === 0, JSON.stringify(ex).slice(0, 200));
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await page.locator('[data-mode="review"]').click();
     await page.waitForTimeout(1500);
 
     // another scene: its count is its own

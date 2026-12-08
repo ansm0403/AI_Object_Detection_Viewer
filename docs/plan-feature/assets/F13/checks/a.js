@@ -65,7 +65,7 @@ const check = (id, text, ok, seen) => {
     check(`${tag}-02`, 'every picture loads, none missing, no failed request', info.broken.length === 0 && info.missing.length === 0 && failed.length === 0, { broken: info.broken, missing: info.missing, failed });
     if (w === 1536) {
       check('A-03', 'the page says it is Korean (lang="ko") and its title is Korean', info.lang === 'ko' && /사용법/.test(info.title), { lang: info.lang, title: info.title });
-      check('A-04', 'the table of contents has 15 entries, one per section, in order', info.toc.length === 15 && info.toc.every((h, i) => h === `#${info.sections[i]}`), { toc: info.toc.length, sections: info.sections.length });
+      check('A-04', 'the table of contents has 16 entries (15 until F14 added Stream), one per section, in order', info.toc.length === 16 && info.toc.every((h, i) => h === `#${info.sections[i]}`), { toc: info.toc.length, sections: info.sections.length });
       check('A-05', 'every section shows its date', info.dates.every(Boolean), info.dates);
       for (const s of info.shots) {
         if (s.marks.length) check(`A-06 ${s.id}`, 'the numbers on the picture = the numbers in "보이는 것" below it', JSON.stringify(s.marks) === JSON.stringify(s.look), { marks: s.marks, look: s.look });

@@ -9,7 +9,7 @@ const { setup } = require('./lib');
 
 const repo = path.resolve(process.argv[2] || '.');
 const date = process.argv[3] || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // KST
-const SECTIONS = ['s00_about', 's01_cells', 's02_units', 's03_box', 's04_path', 's05_review', 's06_practice', 's07_edit', 's08_results', 's09_numbers', 's10_trust', 's11_upload3d', 's12_explore', 's13_export', 's14_keys'];
+const SECTIONS = ['s00_about', 's01_cells', 's02_units', 's03_box', 's04_path', 's05_review', 's06_practice', 's07_edit', 's08_results', 's09_numbers', 's10_trust', 's11_upload3d', 's12_explore', 's13_export', 's14_keys', 's15_stream'];
 // While writing a section: GUIDE_ONLY=s03_box,s04_path runs those only (facts.txt is left alone).
 const ONLY = process.env.GUIDE_ONLY ? process.env.GUIDE_ONLY.split(',') : null;
 

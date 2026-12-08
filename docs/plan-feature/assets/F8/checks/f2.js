@@ -188,7 +188,9 @@ const waitScene = (page, name) => page.waitForFunction((n) => [...document.query
     // (2026-12-04, F13 follow-up) The guide link became the word "Guide" after Practice (45 px + the left group's
     // 12 px gap = 57 px, 19 px more than the "?"), and in Review the app name now shows only from 1600 px (it
     // gives 139 px from 1280 px; below 1280 it was hidden already): 1024:136 1279:391 1280:176 1536:432.
-    check('F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280), minus "· 1 left" (39 px from 1280), minus the guide link "Guide" (57 px) plus the shorter progress bar (40 px), plus the app name hidden in Review (139 px from 1280) — 176 px at 1280, 432 px at 1536', out.includes('1280:176') && out.includes('1536:432') && out.includes('1024:136(hidden)'), out.join(' '));
+    // (2026-12-08, F14) The fourth mode button, Stream, takes 58 px at every width, and in Review the dataset's
+    // name (51 px + a 12 px gap) is now hidden from 1024 to 1399 px: 1024:142 1279:397 1280:181 1400:238 1536:374.
+    check('F2 · the room left is what step D measured with the count as plain text, plus the 78 px the hidden dataset switcher freed, minus what "· this scene" and "boxes" take (66 px below 1280, 41 px from 1280), minus "· 1 left" (39 px from 1280), minus the guide link "Guide" (57 px) plus the shorter progress bar (40 px), plus the app name hidden in Review (139 px from 1280), minus the Stream button (58 px) plus the dataset name hidden in Review below 1400 px (63 px) — 181 px at 1280, 374 px at 1536', out.includes('1280:181') && out.includes('1536:374') && out.includes('1024:142(hidden)'), out.join(' '));
     await context.close();
   }
 

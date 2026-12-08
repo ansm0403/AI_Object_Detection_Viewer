@@ -5,7 +5,7 @@ export function Results() {
   return (
     <>
       <Lead>
-        <C>Evaluate</C>는 카메라 사진마다 2D 탐지 모델(<C>yolov8n</C>)이 그린 박스를 라벨과 비교해 채점합니다. 시험 채점에
+        <C>평가</C>는 카메라 사진마다 2D 탐지 모델(<C>yolov8n</C>)이 그린 박스를 라벨과 비교해 채점합니다. 시험 채점에
         비유하면 사진이 문제, 모델의 박스가 답안, 라벨이 정답입니다.
       </Lead>
       <Card title="결과 네 가지">
@@ -38,7 +38,7 @@ export function Results() {
       </Card>
       <Shot
         id="eval"
-        alt="Evaluate 화면"
+        alt="평가 화면"
         caption="scene-0916, 1번 프레임, CAM_FRONT 사진에서 놓친 사람(68d411)을 고른 화면."
       />
       <Look

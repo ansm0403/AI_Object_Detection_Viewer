@@ -12,14 +12,20 @@
 ## 1. 한 문단 요약
 
 **AI Object Detection Viewer**는 포트폴리오 프로젝트다. 자율주행 공개 데이터셋 **nuScenes-mini**의 실측 3D(LiDAR로 잰 3D 박스와
-점구름, 카메라 6대의 사진)를 2D와 3D에서 함께 보고, 그 위에서 세 가지 일을 한다.
+점구름, 카메라 6대의 사진)를 2D와 3D에서 함께 보고, 그 위에서 네 가지 일을 한다.
 
 - **Review**: 3D 정답 박스를 검수하고 고친다.
 - **Evaluate**: 모델 결과를 정답과 대조해 채점한다. 실려 있는 2D 카메라 탐지(YOLOv8n)의 결과와, 밖에서 올린 3D 탐지 결과 파일 둘 다 채점한다.
 - **Explore**: 조건으로 프레임을 찾는다.
 
-한 조직의 내부 검수·평가 도구를 **1인용으로 재현**한 것이다. 백엔드, 로그인, DB는 일부러 두지 않았다. 데이터는 빌드 전에
-Python 스크립트로 정적 JSON을 만들어 싣는다.
+- **Stream** (F14): 녹화한 주행을 얇은 재생 서버가 원래 찍힌 속도로 보내고, 화면이 받는 대로 3D에 그린다(LiDAR 초당 20번, 점 전부).
+  달리는 차의 실시간 데이터가 아니라 **로그 재생**이다.
+
+한 조직의 내부 검수·평가 도구를 **1인용으로 재현**한 것이다. 로그인과 DB는 일부러 두지 않았다. 검수 · 평가 · 탐색의 데이터는
+빌드 전에 Python 스크립트로 정적 JSON을 만들어 싣고, 이 셋은 서버 없이 돈다.
+
+**백엔드는 하나뿐이다:** Stream 모드의 재생 서버 `apps/replay_server/`(Java, Spring Boot). 녹화를 다시 보낼 뿐 저장하는 것이
+없다(DB, 로그인, 다중 사용자 없음). 공개 데모에는 이 서버가 올라가 있지 않아, 데모에서 `Stream`을 누르면 켜는 방법과 시연 영상이 나온다.
 
 MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다. **2026-11-29부터 COCO 모드는 화면에서 숨겼지만**
 파서, 추정 로직, 테스트, 샘플 데이터는 저장소에 그대로 있다. 죽은 코드가 아니라 보존한 코드다.
@@ -84,7 +90,8 @@ MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다
 
 ## 6. 코드 지도
 
-앱은 하나다: `apps/ai_detection_viewer_client/` (Next.js). 루트는 Nx 모노레포 설정이다.
+화면 앱은 하나다: `apps/ai_detection_viewer_client/` (Next.js). 루트는 Nx 모노레포 설정이다. F14부터 그 옆에 재생 서버
+`apps/replay_server/`(Java, Gradle. Nx에 묶이지 않는다)가 있다 — 아래 표의 끝.
 
 | 위치 | 하는 일 |
 |---|---|
@@ -93,9 +100,12 @@ MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다
 | `src/components/` | 화면. 계산 로직은 `lib/`에 두고, 여기서는 그 결과를 그리고 입력을 받는다 |
 | `src/app/page.tsx` | 데이터를 불러와 모든 패널을 잇는 연결 지점 |
 | `src/app/guide/` | 공개 사용법 페이지 `/guide` |
+| `src/lib/replay/`, `src/components/replay/` | F14 Stream 모드: 받는 쪽의 순수 로직(메시지 풀기, 점 변환, 버퍼 풀, 밀릴 때 버리기, 다시 연결)과 Web Worker · 화면. `public/demo/stream.webm`은 서버가 없는 곳에서 보여 주는 시연 영상 |
 | `tests/integration/` | 2D ↔ 3D 선택 동기화 같은 모듈 사이의 계약 테스트 |
 | `public/sample-data/` | COCO 샘플(`sample.json`과 사진 10장)과 `nuscenes/`(준비 스크립트가 만든 정적 JSON, 사진, 점구름). `nuscenes/sample-results/`의 3D 결과 파일은 모델의 출력이 아니라 정답을 일부러 흔들어 만든 연습용이다 |
-| `scripts/` (루트) | 빌드 전에 한 번 돌리는 Python: `prep_nuscenes.py`(nuScenes 데이터 준비), `predict_nuscenes.py`(nuScenes 사진에 YOLOv8n 예측), `generate_predictions.py`(COCO 샘플의 예측, MVP Step 11), `make_sample_results.py`(연습용 3D 결과 파일). `scripts/guide/`는 사용법 페이지의 캡처 스크립트다 |
+| `scripts/` (루트) | 빌드 전에 한 번 돌리는 Python: `prep_nuscenes.py`(nuScenes 데이터 준비), `predict_nuscenes.py`(nuScenes 사진에 YOLOv8n 예측), `generate_predictions.py`(COCO 샘플의 예측, MVP Step 11), `make_sample_results.py`(연습용 3D 결과 파일). `scripts/guide/`는 사용법 페이지의 캡처 스크립트다. `prep_replay.py`는 F14의 녹화 묶음을 만든다 |
+| `proto/` (루트) | F14: 재생 서버와 화면이 주고받는 메시지의 약속(Protobuf). Java 코드는 Gradle이, TypeScript 코드는 `npm run proto`가 여기서 만든다(`src/lib/replay/gen/`) |
+| `apps/replay_server/` | F14: 재생 서버(Spring Boot). 구조와 돌리는 법은 그 폴더의 [README](apps/replay_server/README.md) |
 
 `src/lib/`의 폴더별 책임은 architecture.md "Folder Structure"에 한 줄씩 있다(`cameras`, `coco`, `detection3d`, `editing`,
 `evaluation`, `geometry`, `nuscenes`, `review`, `sampling`, `search`, `selectors`, `tracks` 등).
@@ -115,6 +125,7 @@ MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다
 | `docs/learning/REAL_3D_DATASET_STUDY.md` | nuScenes를 고르기 전의 학습 노트 | post-mvp-checklist.md "F2" 항목(결정과 이유) |
 | nuScenes-mini 원본 | 준비 스크립트의 입력. 저장소 밖에 둔다 | 가공한 결과는 `public/sample-data/nuscenes/`에 있다 |
 | F10 확인용 3D 탐지 결과 파일 | 채점 확인에 쓴 외부 모델의 결과 파일(가장 큰 것이 약 225MB) | 그래서 `docs/plan-feature/assets/F10/checks/`의 스크립트는 그대로 돌릴 수 없다 |
+| F14의 녹화 묶음 | `scripts/prep_replay.py`가 nuScenes-mini 원본에서 만드는 재생 서버의 입력(장면마다 약 93MB) | 그래서 `docs/plan-feature/assets/F14/checks/`의 `a.mts`, `a_edge.mts`는 그대로 돌릴 수 없다. 서버의 JUnit 테스트(`./gradlew test`)는 스스로 만든 작은 묶음을 써서 원본 없이 돈다 |
 | `docs/perf/lighthouse/2026-11-30/` | Lighthouse 측정 원본. HANDOFF.md가 가리킨다 | 커밋하지 않았다. 앞선 측정은 [docs/perf/lighthouse/2026-10-26/](docs/perf/lighthouse/2026-10-26/) |
 
 mvp-checklist.md는 동결된 기록이라 위의 끊긴 링크를 고치지 않고 여기서 안내한다.
@@ -179,6 +190,8 @@ mvp-checklist.md는 동결된 기록이라 위의 끊긴 링크를 고치지 않
 | 사용법에서 찾은 것 고치기 4 | — | "Usage findings fixed — fourth round" | "Box editing, fourth round of usage fixes" | [Edge_usage-fixes-4.md](docs/edgecases/Edge_usage-fixes-4.md) |
 | F12 한/영 전환 | [F12](docs/plan-feature/F12_korean_sentences.md) | "F12 — The language button" | "The language of the sentences (F12, …)" | [Edge_F#12.md](docs/edgecases/Edge_F%2312.md) |
 | F13 사용법 공개판 `/guide` | [F13](docs/plan-feature/F13_usage_guide.md) | "F13 — The usage guide" | "The usage guide (F13, 2026-12-04)" | [Edge_F#13.md](docs/edgecases/Edge_F%2313.md) |
+| F14 스트리밍 재생 `Stream` | [F14](docs/plan-feature/F14_streaming_replay.md) | "F14 — Streaming replay" (단계별 결과는 [assets/F14/](docs/plan-feature/assets/F14/README.md)) | "Streaming replay (F14, 2026-12-08)" (서버는 [apps/replay_server/README.md](apps/replay_server/README.md)) | [Edge_F#14.md](docs/edgecases/Edge_F%2314.md) |
+| F14 후속: 검수 ↔ 스트리밍에서 순간 이어 가기 (**설계만 있다. 아직 만들지 않았다**) | [설계](docs/plan-feature/F14_followup_moment_bridge.md) | 아직 없다 | 아직 없다 | — |
 
 설계 문서가 "—"인 것은 작은 변경이라 대화에서 짧은 계획으로 승인받은 것들이다(이유는 [docs/plan-feature/README.md](docs/plan-feature/README.md)의 목록에 있다).
 시안과 캡처는 `docs/plan-feature/assets/<기능>/`에 있다.

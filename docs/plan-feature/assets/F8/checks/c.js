@@ -316,18 +316,18 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
     check('C · the review panel now offers "Edited · edit"', (await page.getByRole('button', { name: /Edited · edit/ }).count()) === 1);
 
     // evaluation is computed from the dataset's boxes
-    await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+    await page.locator('[data-mode="evaluate"]').click();
     await page.waitForTimeout(2500);
     const evalHeader = await header(page);
     check('C · Evaluate with an edited box: still Precision 77% / Recall 68% for scene-0916', /Precision 77%/.test(evalHeader) && /Recall 68%/.test(evalHeader), evalHeader.slice(-70));
     check('C · Evaluate draws the DATASET box, not the edited one', differing(scene0, await boxes3D(page)) === 0);
     const frame9 = await page.locator(`${SEL.details}`).innerText();
-    await page.getByRole('button', { name: 'Explore', exact: true }).click();
+    await page.locator('[data-mode="explore"]').click();
     await page.waitForTimeout(1500);
     await page.getByRole('button', { name: 'Crowded', exact: true }).click();
     await page.waitForFunction(() => /177\s*of\s*404/.test(document.querySelector('header').innerText), null, { timeout: 60000 }).catch(() => undefined);
     check('C · Explore with an edited box: "Crowded" still matches 177 of 404 frames in 7 of 10 scenes', /177\s*of\s*404\s*frames match · 7 of 10 scenes/.test(await header(page)), (await header(page)).slice(0, 160));
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await page.locator('[data-mode="review"]').click();
     await page.waitForTimeout(1500);
     check('C · back in Review the edited box is drawn again', differing(scene0, await boxes3D(page)) === 1);
     void frame9;

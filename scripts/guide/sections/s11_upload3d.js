@@ -9,7 +9,7 @@ const DETAILS = 'section[aria-label="Details"]';
 
 module.exports = async (g) => {
   const { context, page } = await g.open();
-  await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+  await page.locator('[data-mode="evaluate"]').first().click();
   await page.waitForTimeout(5000);
   await page.locator('header [data-part="model-menu"]').click();
   await page.waitForSelector(MENU);
@@ -68,7 +68,7 @@ module.exports = async (g) => {
   });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(6000);
-  await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+  await page.locator('[data-mode="evaluate"]').first().click();
   await page.waitForTimeout(4000);
   g.fact('새로 고치면 올린 결과는 사라지고 yolov8n으로 돌아온다', /yolov8n This scene Precision 77% Recall 68%/.test(await g.head(page)), (await g.head(page)).slice(-60));
   fs.rmSync(dir, { recursive: true, force: true });

@@ -103,7 +103,7 @@ async function run(browser, locale) {
   await page.waitForTimeout(4000);
 
   for (const mode of ['Evaluate', 'Explore']) {
-    await page.getByRole('button', { name: mode, exact: true }).first().click();
+    await page.locator(`[data-mode="${mode.toLowerCase()}"]`).first().click();
     await page.waitForTimeout(4000);
     await top(page, `move_1536_${mode.toLowerCase()}_${L}.png`);
     await sweep(page, mode);

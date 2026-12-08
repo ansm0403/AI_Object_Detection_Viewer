@@ -83,7 +83,7 @@ const camera = (page) => page.locator('[aria-label="Cameras"] button[aria-presse
   await page.getByRole('button', { name: 'Practice', exact: true }).click();
   await page.waitForTimeout(2500);
   check('F4-F: practice mode says the labels are modified', /Practice/.test(await header(page)) && !/MEASURED|Measured/.test((await header(page)).replace('Practice', '')), (await header(page)).slice(0, 160));
-  await page.getByRole('button', { name: 'Evaluate', exact: true }).click({ force: true });
+  await page.locator('[data-mode="evaluate"]').click({ force: true });
   await page.waitForTimeout(600);
   check('F5: Evaluate is blocked while practising (no evaluate controls appear)', (await page.getByRole('group', { name: 'Minimum overlap (IoU)' }).count()) === 0 && (await page.getByRole('button', { name: 'Report', exact: true }).count()) === 0);
   await page.getByRole('button', { name: 'Practice', exact: true }).click();

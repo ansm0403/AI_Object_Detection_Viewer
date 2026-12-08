@@ -10,7 +10,7 @@ export function Trust() {
       </Lead>
       <h3 className="mb-1 mt-4 text-base font-semibold text-zinc-100">보고서</h3>
       <p className="mb-2 max-w-[760px]">
-        Evaluate의 맨 위 줄에서 <C>Report</C>를 누르면 열리고 <K>Esc</K>로 닫습니다. 장면 10개 전부(프레임 404개, 사진
+        <C>평가</C>의 맨 위 줄에서 <C>Report</C>를 누르면 열리고 <K>Esc</K>로 닫습니다. 장면 10개 전부(프레임 404개, 사진
         2,424장)를 셉니다. 기준은 창 밖의 필터 줄에서 바꿉니다.
       </p>
       <Shot id="report-head" alt="보고서의 조건 줄" caption="보고서는 조건부터 말합니다. 라벨은 사진에 투영한 3D 박스(대략적인 위치)입니다." />
@@ -100,7 +100,7 @@ export function Trust() {
         title="헷갈리기 쉬운 것"
         items={[
           <>
-            표본 검수의 <K>A</K> <K>R</K> <K>U</K>는 Review와 키가 같지만 뜻이 다릅니다. 여기서 <K>A</K>는 &quot;승인&quot;이
+            표본 검수의 <K>A</K> <K>R</K> <K>U</K>는 <C>검수</C>와 키가 같지만 뜻이 다릅니다. 여기서 <K>A</K>는 &quot;승인&quot;이
             아니라 &quot;진짜 물체가 있다&quot;입니다.
           </>,
         ]}

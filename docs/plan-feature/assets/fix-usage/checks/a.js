@@ -53,8 +53,9 @@ const { REPO, SEL, REVIEW_KEY, PRACTICE_KEY, check, note, finish, launch, open, 
     const sc2 = (await s.scopes()).reviews;
     check('19-08 "A" after the reload goes to the practice records — the real records stay empty', sc2['nuscenes-practice'] === 2 && sc2.nuscenes === 0, sc2);
     await s.shot('a19_2_practice_after_reload');
-    const modes = await page.evaluate(() => [...document.querySelectorAll('[aria-label="Mode"] button')].map((b) => `${b.innerText.trim()}:${b.getAttribute('aria-disabled') === 'true' || b.disabled ? 'off' : 'on'}`));
-    check('19-09 after the reload Explore and Evaluate are still unavailable in practice', modes.join(' ') === 'Explore:off Review:on Evaluate:off', modes.join(' '));
+    const modes = await page.evaluate(() => [...document.querySelectorAll('[aria-label="Mode"] button')].map((b) => `${b.dataset.mode}:${b.getAttribute('aria-disabled') === 'true' || b.disabled ? 'off' : 'on'}`));
+    // (2026-12-08, F14) The fourth mode, Stream, is unavailable in practice too.
+    check('19-09 after the reload Explore, Evaluate and Stream are still unavailable in practice', modes.join(' ') === 'explore:off review:on evaluate:off stream:off', modes.join(' '));
 
     // a second tab of the same browser starts on the real annotations
     const second = await open(browser, { context: s.context });

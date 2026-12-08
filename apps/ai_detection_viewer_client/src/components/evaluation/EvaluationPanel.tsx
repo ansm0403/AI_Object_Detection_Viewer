@@ -215,7 +215,7 @@ export function EvaluationPanel({
                     affected.
                   </>,
                   <>
-                    모델 예측이 없으면 채점할 수 없습니다. Review 모드는 그대로 쓸 수 있습니다.
+                    모델 예측이 없으면 채점할 수 없습니다. 검수 모드는 그대로 쓸 수 있습니다.
                   </>,
                 )}
               </p>

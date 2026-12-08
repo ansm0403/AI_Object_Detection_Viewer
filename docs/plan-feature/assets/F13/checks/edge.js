@@ -87,7 +87,7 @@ async function sweep(page, label, worst) {
   {
     const { context, page } = await app(browser);
     for (const mode of ['Review', 'Explore', 'Evaluate']) {
-      if (mode !== 'Review') { await page.getByRole('button', { name: mode, exact: true }).first().click(); await page.waitForTimeout(4000); }
+      if (mode !== 'Review') { await page.locator(`[data-mode="${mode.toLowerCase()}"]`).first().click(); await page.waitForTimeout(4000); }
       const s = await sweep(page, mode);
       check(`E-01 ${mode}`, 'the guide link adds no top-bar line at 1024–1536px', s.newWrap === 0, s.rows);
     }
@@ -117,7 +117,7 @@ async function sweep(page, label, worst) {
   {
     // 3D results uploaded (not measured before building: design §10.6).
     const { context, page } = await app(browser);
-    await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+    await page.locator('[data-mode="evaluate"]').first().click();
     await page.waitForTimeout(4000);
     await page.locator('header [data-part="model-menu"]').click();
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'f13-'));
@@ -168,14 +168,14 @@ async function sweep(page, label, worst) {
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto(`${BASE}/guide`, { waitUntil: 'networkidle' });
     const n = await page.locator('main section').count();
-    check('E-09', 'storage blocked: the guide still shows its 15 sections, no page error', n === 15 && errors.length === 0, { n, errors });
+    check('E-09', 'storage blocked: the guide still shows its 16 sections (15 until F14 added Stream), no page error', n === 16 && errors.length === 0, { n, errors });
     await context.close();
   }
   {
     const { context, page } = await open(browser, { js: false });
     await page.goto(`${BASE}/guide`, { waitUntil: 'load' });
     const s = await page.evaluate(() => ({ sections: document.querySelectorAll('main section').length, toc: document.querySelectorAll('nav[aria-label="목차"] a[href^="#"]').length, imgs: document.querySelectorAll('[data-shot] img').length, marks: document.querySelectorAll('[data-shot] > div[aria-hidden]').length }));
-    check('E-10', 'without JavaScript the guide is all there (sent as HTML): 15 sections, 15 contents links, every picture and number', s.sections === 15 && s.toc === 15 && s.imgs >= 30 && s.marks > 50, s);
+    check('E-10', 'without JavaScript the guide is all there (sent as HTML): 16 sections, 16 contents links (15 until F14 added Stream), every picture and number', s.sections === 16 && s.toc === 16 && s.imgs >= 30 && s.marks > 50, s);
     await context.close();
   }
   {

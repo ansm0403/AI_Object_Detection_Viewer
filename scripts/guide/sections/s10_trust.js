@@ -5,7 +5,7 @@ const DETAILS = 'section[aria-label="Details"]';
 
 module.exports = async (g) => {
   const { context, page } = await g.open();
-  await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+  await page.locator('[data-mode="evaluate"]').first().click();
   await page.waitForTimeout(5000);
   await page.locator('header button', { hasText: 'Report' }).click();
   await page.waitForSelector(DIALOG);
@@ -85,7 +85,7 @@ module.exports = async (g) => {
 
   // Same sample in another fresh browser.
   const again = await g.open();
-  await again.page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+  await again.page.locator('[data-mode="evaluate"]').first().click();
   await again.page.waitForTimeout(4000);
   await again.page.getByRole('button', { name: /Sample check/ }).first().click();
   await again.page.waitForTimeout(4000);
