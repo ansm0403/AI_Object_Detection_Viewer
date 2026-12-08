@@ -7,7 +7,6 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.List;
 import viewer.replay.proto.Box;
 import viewer.replay.proto.Boxes;
 import viewer.replay.proto.CameraImage;
@@ -32,10 +31,12 @@ import viewer.replay.proto.Vec3;
 public final class Recording implements AutoCloseable {
 
   private final RecordingIndex index;
+  private final Timeline timeline;
   private final FileChannel data;
 
   public Recording(RecordingIndex index, Path dataFile) {
     this.index = index;
+    this.timeline = new Timeline(index);
     try {
       this.data = FileChannel.open(dataFile, StandardOpenOption.READ);
     } catch (IOException e) {
@@ -47,8 +48,9 @@ public final class Recording implements AutoCloseable {
     return index;
   }
 
-  public List<RecordingIndex.Entry> entries() {
-    return index.messages();
+  /** The messages in sending order, and what a jump to a given time needs. */
+  public Timeline timeline() {
+    return timeline;
   }
 
   public SceneInfo sceneInfo() {
@@ -76,7 +78,7 @@ public final class Recording implements AutoCloseable {
         SceneInfo.newBuilder()
             .setName(index.scene().name())
             .setDescription(index.scene().description())
-            .setStartTimeUs(index.startTimestamp())
+            .setStartTimeUs(timeline.startUs())
             .setEndTimeUs(index.endTimestamp())
             .setLidar(
                 LidarInfo.newBuilder()
