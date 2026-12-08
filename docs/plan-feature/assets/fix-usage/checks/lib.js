@@ -85,7 +85,7 @@ async function open(browser, { width = 1536, height = 700, init, context: given,
   const rows = () => page.locator(`${SEL.list} li`);
   const row = (idPrefix) => page.locator(`${SEL.list} li`, { has: page.locator(`span.font-mono[title^="${idPrefix}"]`) }).first();
   const selectedId = () => page.evaluate(() => { const r = document.querySelector('section[aria-label="Objects"] li[data-selected="true"] span.font-mono'); return r ? r.getAttribute('title') : null; });
-  const mode = async (name) => { await page.locator('[aria-label="Mode"] button', { hasText: new RegExp(`^${name}$`) }).click(); await wait(1500); };
+  const mode = async (name) => { await page.locator(`[data-mode="${name.toLowerCase()}"]`).click(); await wait(1500); };
   const frame = async (n) => { await page.locator(`${SEL.frames} button[aria-label^="Frame ${n}:"]`).first().click(); };
   const scene = async (name) => { await page.locator('button[aria-label^="Scene:"]').click(); await wait(500); await page.locator(`[aria-label="Scenes"] >> text=${name}`).first().click(); await wait(3500); };
   const shot = async (name) => { const file = path.join(OUT, `${name}.jpg`); await page.screenshot({ path: file, type: 'jpeg', quality: 86 }); return file; };

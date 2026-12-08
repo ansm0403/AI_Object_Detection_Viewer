@@ -8,7 +8,7 @@ export function Numbers() {
         결과는 두 숫자로 요약합니다. <B>Precision</B>은 모델이 낸 박스 가운데 맞은 비율, <B>Recall</B>은 라벨 가운데 모델이
         찾은 비율입니다. 아래 숫자는 모두 scene-0916에서 기본 기준으로 본 값입니다.
       </Lead>
-      <Shot id="eval-scores" alt="패널의 조건 한 줄과 두 숫자" caption="Evaluate 패널의 위쪽." />
+      <Shot id="eval-scores" alt="패널의 조건 한 줄과 두 숫자" caption="평가 패널의 위쪽." />
       <Look
         items={[
           [

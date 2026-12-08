@@ -130,10 +130,10 @@ const field = (page, name) => page.locator(`${SEL.details} input[data-field="${n
       check('0 · 1024px practice mode: one line', (await topBar(page)).oneLine);
       await page.getByRole('button', { name: /practice/i }).first().click();
       await page.waitForTimeout(1500);
-      await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+      await page.locator('[data-mode="evaluate"]').click();
       await page.waitForTimeout(1500);
       check('0 · 1024px evaluate mode: one line', (await topBar(page)).oneLine);
-      await page.getByRole('button', { name: 'Explore', exact: true }).click();
+      await page.locator('[data-mode="explore"]').click();
       await page.waitForTimeout(1500);
       check('0 · 1024px explore mode: one line', (await topBar(page)).oneLine);
       // (2026-11-29) COCO is hidden: this used to switch to COCO and check its bar. There is
@@ -362,13 +362,13 @@ const field = (page, name) => page.locator(`${SEL.details} input[data-field="${n
     await page.keyboard.press('e');
     await page.waitForTimeout(900);
     check('B · (paused again) E opens the editor', await editorOpen(page));
-    await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+    await page.locator('[data-mode="evaluate"]').click();
     await page.waitForTimeout(1500);
     check('B · switching to Evaluate closes the editor', !(await editorOpen(page)));
     await page.keyboard.press('e');
     await page.waitForTimeout(400);
     check('B · E does nothing in Evaluate mode', !(await editorOpen(page)));
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await page.locator('[data-mode="review"]').click();
     await page.waitForTimeout(1200);
     check('B · back in Review the editor does not reopen by itself', !(await editorOpen(page)));
     check('B · the 3D canvas survived all of it', await sameCanvas());

@@ -92,7 +92,7 @@ export function useReviewImport({
           return fail(
             t(
               'This is a sample-check export (verdicts on model boxes). Import it in Evaluate → Sample check → Export.',
-              '표본 검수에서 내보낸 파일입니다(모델 박스에 대한 판정). Evaluate → Sample check → Export에서 불러오세요.',
+              '표본 검수에서 내보낸 파일입니다(모델 박스에 대한 판정). 평가 → Sample check → Export에서 불러오세요.',
             ),
           );
         }

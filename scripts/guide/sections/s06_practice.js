@@ -24,7 +24,7 @@ module.exports = async (g) => {
   g.fact('Practice를 누르면 맨 위의 MEASURED가 PRACTICE · LABELS MODIFIED로 바뀐다', /PRACTICE · LABELS MODIFIED/.test(h) && !/MEASURED/.test(h.replace('LABELS MODIFIED', '')), h.slice(0, 90));
   g.fact('3D 화면의 이름표도 바뀐다: LIDAR MEASURED · BOXES MODIFIED (PRACTICE)', /LIDAR MEASURED · BOXES MODIFIED \(PRACTICE\)/.test(await g.text(page, 'section[aria-label="3D view"]', 120)), await g.text(page, 'section[aria-label="3D view"]', 60));
   const modes = await page.locator('[aria-label="Mode"] button').evaluateAll((bs) => bs.map((b) => `${b.innerText.trim()}:${b.disabled || b.getAttribute('aria-disabled') === 'true' ? 'off' : 'on'}`).join(' '));
-  g.fact('연습 모드에서는 Explore와 Evaluate가 꺼진다', modes === 'Explore:off Review:on Evaluate:off', modes);
+  g.fact('연습 모드에서는 탐색, 평가, 스트리밍이 꺼진다', modes === '탐색:off 검수:on 평가:off 스트리밍:off', modes);
   g.fact('연습의 검수 기록은 따로다(실제로 1개를 검수했지만 연습은 0에서 시작)', (await reviewed()) === 0, await reviewed());
   const s0 = await score();
   g.fact('PRACTICE SCORE: 이 프레임에 일부러 바꾼 라벨 4개, 장면 전체에 242개', /This frame Found 0 \/ 4 Missed 0 False alarms 0 All frames Found 0 \/ 242/.test(s0 || ''), s0);

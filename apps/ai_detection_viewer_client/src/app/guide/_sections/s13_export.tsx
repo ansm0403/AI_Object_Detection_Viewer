@@ -8,7 +8,7 @@ export function Export() {
         판정과 고친 박스는 이 브라우저(localStorage)에 저장됩니다. 새로 고쳐도 남지만 다른 브라우저나 다른 컴퓨터에는
         없습니다. 남겨 두거나 옮기려면 <C>Export</C>로 파일을 내려받습니다.
       </Lead>
-      <Shot id="export-menu" alt="Export 메뉴" caption="Review의 맨 위 줄에서 Export를 누른 메뉴. 맨 위에 저장된 개수가 나옵니다." />
+      <Shot id="export-menu" alt="Export 메뉴" caption="검수의 맨 위 줄에서 Export를 누른 메뉴. 맨 위에 저장된 개수가 나옵니다." />
       <Look
         items={[
           [1, <><C>Download JSON</C>: 장면 10개 전부의 기록. 프로그램이 읽는 형식(<C>review@3</C>)입니다.</>],

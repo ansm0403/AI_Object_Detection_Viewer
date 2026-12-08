@@ -5,9 +5,9 @@ export function Explore() {
   return (
     <>
       <Lead>
-        <C>Explore</C>는 모든 장면(프레임 404개)에서 조건에 맞는 프레임을 찾습니다. 조건이 없으면 404개가 모두 나옵니다.
+        <C>탐색</C>은 모든 장면(프레임 404개)에서 조건에 맞는 프레임을 찾습니다. 조건이 없으면 404개가 모두 나옵니다.
       </Lead>
-      <Shot id="explore" alt="Explore 화면" caption="프리셋 Night을 누른 화면: 121 / 404 프레임, 장면 3개." />
+      <Shot id="explore" alt="탐색 화면" caption="프리셋 Night을 누른 화면: 121 / 404 프레임, 장면 3개." />
       <Look
         items={[
           [1, <><C>+ condition</C>: 조건을 만드는 창을 엽니다(아래).</>],

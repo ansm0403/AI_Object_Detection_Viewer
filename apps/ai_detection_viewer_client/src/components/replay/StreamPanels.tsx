@@ -23,6 +23,12 @@ import type { StreamController } from './useStream';
 
 const SPEEDS = [0.5, 1, 2] as const;
 
+/**
+ * A screen recording of the mode with a replay server running, for visitors of a site that has
+ * none (`public/demo/stream.webm`, made by `scripts/guide/record_stream_demo.js`).
+ */
+const STREAM_DEMO_VIDEO = '/demo/stream.webm';
+
 const secondsOf = (stream: StreamController, timeUs: number | null | undefined): number | null =>
   stream.scene && timeUs !== null && timeUs !== undefined ? (timeUs - stream.scene.startTimeUs) / 1e6 : null;
 const fmt = (seconds: number | null, digits = 2): string => (seconds === null ? '—' : seconds.toFixed(digits));
@@ -443,7 +449,7 @@ export function StreamCover({ stream }: { stream: StreamController }) {
         <p className="text-[12.5px] leading-relaxed text-zinc-400">
           {t(
             'Stream needs a server that sends a recorded drive. This site does not run one. Start it on your own computer and this screen connects by itself.',
-            'Stream은 녹화한 주행을 보내 주는 서버가 있어야 동작합니다. 이 사이트에는 서버가 올라가 있지 않습니다. 내 컴퓨터에서 서버를 켜면 이 화면이 스스로 연결합니다.',
+            '스트리밍은 녹화한 주행을 보내 주는 서버가 있어야 동작합니다. 이 사이트에는 서버가 올라가 있지 않습니다. 내 컴퓨터에서 서버를 켜면 이 화면이 스스로 연결합니다.',
           )}
         </p>
         <pre className="my-3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-xs leading-relaxed text-zinc-200">
@@ -454,6 +460,27 @@ export function StreamCover({ stream }: { stream: StreamController }) {
           {c.status === 'waiting'
             ? t(`trying again in ${Math.round(c.retryInMs / 1000)} s`, `${Math.round(c.retryInMs / 1000)}초 뒤 다시 시도`)
             : t('connecting…', '연결하는 중…')}
+        </p>
+        {/* What the mode looks like with a server: a screen recording kept in public/demo
+            (made by scripts/guide/record_stream_demo.js), and the guide's section about it. */}
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          <a
+            data-part="stream-demo-link"
+            href={STREAM_DEMO_VIDEO}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sky-300 underline underline-offset-2 hover:text-sky-200"
+          >
+            {t('Watch a screen recording (about 25 s)', '시연 영상 보기 (약 25초)')}
+          </a>
+          <a
+            href="/guide#stream"
+            target="_blank"
+            rel="noreferrer"
+            className="text-sky-300 underline underline-offset-2 hover:text-sky-200"
+          >
+            {t('How Stream works (guide, in Korean)', '사용법에서 스트리밍 보기')}
+          </a>
         </p>
       </div>
     </div>

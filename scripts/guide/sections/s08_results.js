@@ -7,7 +7,7 @@ const VIEW = 'section[aria-label="3D view"]';
 
 module.exports = async (g) => {
   const { context, page } = await g.open();
-  await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+  await page.locator('[data-mode="evaluate"]').first().click();
   await page.waitForTimeout(5000);
   const head = await g.head(page);
   g.fact('Evaluate의 맨 위 줄: 모델 yolov8n, 이 장면의 Precision 77% · Recall 68%', /yolov8n This scene Precision 77% Recall 68%/.test(head), head);

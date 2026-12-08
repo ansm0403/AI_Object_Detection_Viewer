@@ -16,23 +16,30 @@ import { useTr } from '@/components/language';
  */
 export type WorkMode = 'explore' | 'review' | 'evaluate' | 'stream';
 
-const MODES: { id: WorkMode; label: string; hint: string; hintKo: string }[] = [
+// (2026-12-08) The four names are Korean on the Korean screen — the user's decision, and an
+// exception to "names stay English" (F12), like the "스트리밍" pane title. The sentences of the app
+// and the guide still call the modes by their English names. `data-mode` is the name that does
+// not change with the language (for scripts).
+const MODES: { id: WorkMode; label: string; labelKo: string; hint: string; hintKo: string }[] = [
   {
     id: 'explore',
     label: 'Explore',
+    labelKo: '탐색',
     hint: 'Find frames by condition, across all scenes',
     hintKo: '모든 장면에서 조건에 맞는 프레임을 찾습니다',
   },
-  { id: 'review', label: 'Review', hint: 'Review the 3D labels', hintKo: '3D 라벨을 검수합니다' },
+  { id: 'review', label: 'Review', labelKo: '검수', hint: 'Review the 3D labels', hintKo: '3D 라벨을 검수합니다' },
   {
     id: 'evaluate',
     label: 'Evaluate',
+    labelKo: '평가',
     hint: 'Score the camera detector against the labels',
     hintKo: '카메라 탐지 모델의 결과를 라벨과 비교해 채점합니다',
   },
   {
     id: 'stream',
     label: 'Stream',
+    labelKo: '스트리밍',
     hint: 'A recorded drive, sent by the replay server at its original pace and drawn as it arrives',
     hintKo: '녹화한 주행을 서버가 원래 속도로 보내고, 받는 대로 그립니다',
   },
@@ -72,6 +79,7 @@ export function ModeSwitch({ mode, onSelect, evaluateBlocked, exploreBlocked, st
           <button
             key={m.id}
             type="button"
+            data-mode={m.id}
             aria-pressed={active}
             // aria-disabled, not `disabled`: a disabled button swallows hover in
             // some browsers and the tooltip that explains WHY would never show.
@@ -92,7 +100,7 @@ export function ModeSwitch({ mode, onSelect, evaluateBlocked, exploreBlocked, st
                   : 'text-zinc-400 hover:text-zinc-200',
             ].join(' ')}
           >
-            {m.label}
+            {t(m.label, m.labelKo)}
           </button>
         );
       })}

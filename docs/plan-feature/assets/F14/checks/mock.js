@@ -25,7 +25,7 @@ async function openApp(browser, width, height, mode) {
   await page.goto(APP, { waitUntil: 'networkidle', timeout: 120000 });
   await page.waitForTimeout(4500);
   if (mode !== 'Review') {
-    await page.getByRole('button', { name: mode, exact: true }).click();
+    await page.locator(`[data-mode="${mode.toLowerCase()}"]`).click();
     await page.waitForTimeout(2000);
   }
   return { context, page };

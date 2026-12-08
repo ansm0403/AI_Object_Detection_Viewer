@@ -82,7 +82,9 @@ const barClip = (w) => ({ x: 0, y: 0, width: w, height: 88 });
     const { context, page } = await open(browser, w, h);
     const b = await bar(page);
     check(`1 · ${w}px: no COCO button, no dataset switcher, the word COCO is nowhere on the page`, hidden(b), JSON.stringify({ cocoButtons: b.cocoButtons, switchers: b.switchers, cocoText: b.cocoText }));
-    check(`1 · ${w}px: the bar names the dataset — "nuScenes", visible, not cut, a plain <span> (not a button)`, b.name === 'nuScenes' && b.nameVisible && b.nameCut === false && b.nameTag === 'SPAN', JSON.stringify({ name: b.name, tag: b.nameTag, cut: b.nameCut, visible: b.nameVisible }));
+    // (2026-12-08, F14) In Review the name is hidden from 1024 to 1399 px: the fourth mode button
+    // (Stream) needed the room in the widest Review bars. The badge's tooltip still names nuScenes.
+    check(`1 · ${w}px: the bar names the dataset — "nuScenes", ${w >= 1400 ? 'visible, not cut' : 'hidden in Review below 1400px since F14'}, a plain <span> (not a button)`, b.name === 'nuScenes' && b.nameVisible === (w >= 1400) && b.nameCut === false && b.nameTag === 'SPAN', JSON.stringify({ name: b.name, tag: b.nameTag, cut: b.nameCut, visible: b.nameVisible }));
     check(`1 · ${w}px: the name sits just before the "Measured" badge${w >= 1600 ? ' and after the app name' : ' (in Review the app name is hidden below 1600px since F13)'}`, b.beforeBadge === true && /^measured$/i.test(b.badge || '') && b.titleShown === (w >= 1600) && (w >= 1600 ? b.afterTitle === true : true), JSON.stringify({ badge: b.badge, gap: b.gapToBadge, titleShown: b.titleShown, afterTitle: b.afterTitle }));
     check(`1 · ${w}px: the top bar is one line and the page does not scroll`, b.oneLine && !b.pageScroll);
     await shot(page, `1_${w}_bar`, barClip(w));
@@ -96,9 +98,12 @@ const barClip = (w) => ({ x: 0, y: 0, width: w, height: 88 });
     const { context, page } = await open(browser, w, h);
     const expectState = async (tag, badgeRe) => {
       const b = await bar(page);
-      check(`2 · ${w}px ${tag}: COCO hidden, the name "nuScenes" before the badge, one line, no page scroll`, hidden(b) && b.name === 'nuScenes' && b.nameVisible && b.beforeBadge === true && badgeRe.test(b.badge || '') && b.oneLine && !b.pageScroll, JSON.stringify({ badge: b.badge, gap: b.gapToBadge, oneLine: b.oneLine, pageScroll: b.pageScroll, cocoText: b.cocoText }));
+      // (F14) On the fixed layout the name is hidden below 1280 px, and in the Review bars (the
+      // ones with the Practice toggle) below 1400 px.
+      const shown = w >= 1400 || (w >= 1280 && !/^(Review|Practice|the next scene)/.test(tag));
+      check(`2 · ${w}px ${tag}: COCO hidden, the name "nuScenes" before the badge${shown ? '' : ' (hidden below 1280px, in Review below 1400px, since F14)'}, one line, no page scroll`, hidden(b) && b.name === 'nuScenes' && b.nameVisible === shown && b.beforeBadge === true && badgeRe.test(b.badge || '') && b.oneLine && !b.pageScroll, JSON.stringify({ badge: b.badge, gap: b.gapToBadge, oneLine: b.oneLine, pageScroll: b.pageScroll, cocoText: b.cocoText }));
     };
-    await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+    await page.locator('[data-mode="evaluate"]').click();
     await page.waitForTimeout(2000);
     await expectState('Evaluate', /^measured$/i);
     if (w === 1536) await shot(page, '2_1536_evaluate_bar', barClip(w));
@@ -114,11 +119,11 @@ const barClip = (w) => ({ x: 0, y: 0, width: w, height: 88 });
     await expectState('Report open', /^measured$/i);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
-    await page.getByRole('button', { name: 'Explore', exact: true }).click();
+    await page.locator('[data-mode="explore"]').click();
     await page.waitForTimeout(2000);
     await expectState('Explore', /^measured$/i);
     if (w === 1536) await shot(page, '2_1536_explore_bar', barClip(w));
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await page.locator('[data-mode="review"]').click();
     await page.waitForTimeout(1500);
     // a box selected, then the editor
     await page.locator('section[aria-label="Objects"] li').first().click();
@@ -169,9 +174,9 @@ const barClip = (w) => ({ x: 0, y: 0, width: w, height: 88 });
   // ---- 4. the COCO data: not fetched by the app; still served if asked for by URL -----------
   {
     const { context, page } = await open(browser, 1536, 700);
-    await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+    await page.locator('[data-mode="evaluate"]').click();
     await page.waitForTimeout(1500);
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await page.locator('[data-mode="review"]').click();
     await page.waitForTimeout(1500);
     const cocoRequests = page.__requests.filter((u) => /\/sample-data\/(sample(\.gt_backup)?\.json|frame_\d+\.jpg)/.test(u));
     check('4 · the app requests no COCO file (sample.json, frame_*.jpg)', cocoRequests.length === 0, cocoRequests.slice(0, 3).join(' | '));

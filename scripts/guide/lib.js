@@ -64,7 +64,9 @@ function setup(repo, date, { partial = false } = {}) {
     readJson: (rel) => JSON.parse(fs.readFileSync(path.join(DATA, rel), 'utf8')),
 
     async start() {
-      browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+      // GUIDE_GL=gpu: draw with this computer's graphics card instead of the software renderer
+      // (use it when the software renderer cannot keep up with Stream on a busy machine).
+      browser = await chromium.launch({ args: process.env.GUIDE_GL === 'gpu' ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     },
 
     section(name) {

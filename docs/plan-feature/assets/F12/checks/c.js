@@ -92,7 +92,7 @@ const CUT = () => {
 };
 const DETAILS = 'section[aria-label="Details"]';
 const scrollDetails = (page, share) => page.evaluate(([sel, s]) => { const el = [...document.querySelectorAll(`${sel} *`)].find((e) => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight + 4); if (el) el.scrollTop = el.scrollHeight * s; }, [DETAILS, share]);
-const mode = async (page, name) => { await page.getByRole('button', { name, exact: true }).first().click(); await page.waitForTimeout(1800); };
+const mode = async (page, name) => { await page.locator(`[data-mode="${name.toLowerCase()}"]`).first().click(); await page.waitForTimeout(1800); };
 const row = (page, icon) => page.locator(`section[aria-label="Objects"] li:has([aria-label="${icon}"])`).first();
 const sampleFile = () => path.join(PUBLIC, 'sample-data/nuscenes/sample-results/synthetic_3d_results.json');
 

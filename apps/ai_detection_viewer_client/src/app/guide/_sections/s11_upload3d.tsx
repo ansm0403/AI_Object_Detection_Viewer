@@ -8,7 +8,7 @@ export function Upload3d() {
         밖에서 3D 탐지 모델을 돌린 결과 파일(nuScenes 탐지 결과 형식, <C>.json</C>)을 올리면 3D 화면에서 라벨과 함께 보고
         nuScenes 탐지 벤치마크의 규칙으로 채점합니다. 파일은 이 브라우저에서만 읽고 서버로 보내지 않습니다.
       </Lead>
-      <Shot id="model-menu" alt="모델 메뉴" caption="Evaluate의 맨 위 줄에서 모델 이름(yolov8n)을 누르면 열리는 메뉴." />
+      <Shot id="model-menu" alt="모델 메뉴" caption="평가의 맨 위 줄에서 모델 이름(yolov8n)을 누르면 열리는 메뉴." />
       <Look
         items={[
           [1, <><C>Upload 3D results…</C>: 결과 파일을 고릅니다.</>],

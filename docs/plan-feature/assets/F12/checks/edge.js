@@ -28,7 +28,7 @@ async function open(browser, { locale = 'ko-KR', width = 1536, height = 700, ini
 }
 const lang = (page) => page.evaluate(() => document.documentElement.lang);
 const flip = async (page) => { await page.locator('[data-part="language"]').click(); await page.waitForTimeout(500); };
-const mode = async (page, name) => { await page.getByRole('button', { name, exact: true }).first().click(); await page.waitForTimeout(2500); };
+const mode = async (page, name) => { await page.locator(`[data-mode="${name.toLowerCase()}"]`).first().click(); await page.waitForTimeout(2500); };
 const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.innerText.replace(/\s+/g, ' ') ?? '', sel);
 
 (async () => {

@@ -15,6 +15,13 @@ const APP = process.env.CHECK_APP || 'http://localhost:3100';
 const JAVA_HOME = process.env.JAVA_HOME_25 || 'C:/Program Files/Microsoft/jdk-25.0.5.103-hotspot';
 const JAR = path.join(root, 'apps/replay_server/build/libs/replay-server-0.0.1-SNAPSHOT.jar');
 
+// Which renderer the browser draws with. Default: software (SwiftShader), the same on every machine.
+// CHECK_GL=gpu uses this computer's graphics card instead: the software renderer needs many idle
+// processor cores, and when it does not get them (found 2026-12-08: other programs in use on the
+// machine) it starves the page so much that even the WebSocket is read late and the checks about
+// receiving fail for a reason that is not the app's. What the check ran with is printed first.
+const GL = process.env.CHECK_GL === 'gpu' ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const GL_NAME = process.env.CHECK_GL === 'gpu' ? 'graphics card' : 'software rendering';
 let pass = 0;
 let fail = 0;
 function check(name, ok, detail = '') {
@@ -56,7 +63,7 @@ function serverConnections() {
 (async () => {
   if (portPid(9090)) throw new Error('something is already listening on :9090 — stop it first');
   await startServer();
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: GL });
   const pageErrors = [];
   const openApp = async (width, height) => {
     const context = await browser.newContext({ viewport: { width, height }, locale: 'ko-KR' });
@@ -66,7 +73,7 @@ function serverConnections() {
     await page.waitForTimeout(4000);
     return { context, page };
   };
-  const mode = (page, name) => page.getByRole('button', { name, exact: true }).click();
+  const mode = (page, name) => page.locator(`[data-mode="${name.toLowerCase()}"]`).click();
   const part = (page, name) => page.locator(`[data-part="${name}"]`);
   const panel = (page) => page.evaluate(() => {
     const el = document.querySelector('[data-part="stream-panel"]');
@@ -214,7 +221,7 @@ function serverConnections() {
     ({ context, page } = await openApp(1536, 700));
     await page.getByRole('button', { name: 'Practice', exact: true }).click();
     await sleep(1500);
-    const streamButton = page.getByRole('button', { name: 'Stream', exact: true });
+    const streamButton = page.locator('[data-mode="stream"]');
     await streamButton.click({ force: true }); // it is aria-disabled: a person can still press it
     await sleep(600);
     check('in practice mode Stream is switched off, with the reason in its tooltip', (await streamButton.getAttribute('aria-disabled')) === 'true' && /Practice/.test(await streamButton.getAttribute('title')) && (await part(page, 'stream-panel').count()) === 0, await streamButton.getAttribute('title'));

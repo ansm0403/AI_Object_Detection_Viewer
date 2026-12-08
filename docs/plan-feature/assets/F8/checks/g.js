@@ -353,13 +353,13 @@ async function scenario(name, run) {
     // another mode, another dataset
     await selectCar(page);
     await enter(page);
-    await page.getByRole('button', { name: 'Evaluate', exact: true }).click();
+    await page.locator('[data-mode="evaluate"]').click();
     await page.waitForTimeout(2500);
     const evalOpen = await editorOpen(page);
     await page.keyboard.press('e');
     await page.waitForTimeout(600);
     const evalAfterE = await editorOpen(page);
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await page.locator('[data-mode="review"]').click();
     await page.waitForTimeout(1500);
     check('G6 · Evaluate clicked while editing: the editor closes, E does nothing in Evaluate, and back in Review it is still closed', !evalOpen && !evalAfterE && !(await editorOpen(page)) && page.__errors.length === 0);
     await row(page, '527702').click().catch(() => undefined);

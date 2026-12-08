@@ -101,7 +101,7 @@ function stopServers() {
     const { context, page, cdp } = await open(kind === 'before' ? `${APP}/measure-f14` : APP, throttle);
     if (kind === 'after') {
       await page.waitForTimeout(3000);
-      await page.getByRole('button', { name: 'Stream', exact: true }).click();
+      await page.locator('[data-mode="stream"]').click();
       await until(async () => (await panel(page))?.drawn >= 1, 20000, 'first sweep');
     } else {
       await until(() => page.evaluate(() => typeof window.__play === 'function'), 20000, 'before page');
@@ -202,7 +202,7 @@ function stopServers() {
     {
       const { context, page } = await open(APP);
       await page.waitForTimeout(3000);
-      await page.getByRole('button', { name: 'Stream', exact: true }).click();
+      await page.locator('[data-mode="stream"]').click();
       await until(async () => (await panel(page))?.drawn >= 1, 20000, 'first sweep');
       await page.locator('[data-part="stream-play"]').click();
       await sleep(3000);
@@ -236,7 +236,7 @@ function stopServers() {
     {
       const { context, page } = await open(APP);
       await page.waitForTimeout(3000);
-      await page.getByRole('button', { name: 'Stream', exact: true }).click();
+      await page.locator('[data-mode="stream"]').click();
       await until(async () => (await panel(page))?.drawn >= 1, 20000, 'first sweep');
       await page.getByRole('button', { name: '2×', exact: true }).click();
       const heaps = [];

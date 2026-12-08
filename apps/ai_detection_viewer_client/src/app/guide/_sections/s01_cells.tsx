@@ -26,7 +26,7 @@ export function Cells() {
       <Steps
         items={[
           <>
-            맨 위 줄의 <C>Explore</C> · <C>Review</C> · <C>Evaluate</C>를 차례로 누릅니다. 칸의 자리는 그대로이고 목록과
+            맨 위 줄의 <C>탐색</C> · <C>검수</C> · <C>평가</C>를 차례로 누릅니다. 칸의 자리는 그대로이고 목록과
             패널의 내용이 바뀝니다.
           </>,
         ]}

@@ -199,7 +199,7 @@ async function open(browser, { locale, failStorage }) {
     const { context, page } = await open(browser, { locale });
     for (const mode of locale === 'ko-KR' ? ['Review', 'Evaluate', 'Explore'] : ['Review']) {
       await page.setViewportSize({ width: 1536, height: 700 });
-      if (mode !== 'Review') { await page.getByRole('button', { name: mode, exact: true }).first().click(); await page.waitForTimeout(4000); }
+      if (mode !== 'Review') { await page.locator(`[data-mode="${mode.toLowerCase()}"]`).first().click(); await page.waitForTimeout(4000); }
       for (const cand of CANDIDATES) {
         const row = [];
         for (const width of WIDTHS) {
@@ -284,7 +284,7 @@ async function open(browser, { locale, failStorage }) {
   }
   {
     const { context, page } = await open(browser, { locale: 'ko-KR' });
-    await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+    await page.locator('[data-mode="evaluate"]').first().click();
     await page.waitForTimeout(4000);
     const sample = page.getByRole('button', { name: /Sample check/ }).first();
     if (await sample.count()) {

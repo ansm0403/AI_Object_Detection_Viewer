@@ -106,7 +106,8 @@ MVP 이후에는 nuScenes 쪽을 **인지(perception) 데이터의 품질을 보
 적습니다: 이 데이터는 제가 모은 것이 아니고(nuScenes 공개 데이터), 데이터셋을 새로 넣는 일은 화면이 아니라 앱 밖의
 준비 스크립트가 합니다. 화면이 밖에서 받는 것은 **실려 있는 장면에 대한 3D 탐지 결과 파일**입니다.
 
-실무 도구의 핵심 흐름을 **1인용으로 재현**한 것입니다. 백엔드, 로그인, 여러 사람의 동시 작업은 없습니다.
+실무 도구의 핵심 흐름을 **1인용으로 재현**한 것입니다. 로그인과 여러 사람의 동시 작업은 없습니다. 검수, 평가, 탐색은
+서버 없이 동작하고, 스트리밍 재생(Stream)만 기록을 보내 주는 얇은 재생 서버를 씁니다(저장하는 것이 없는 서버입니다).
 
 ## 라이브 데모
 
@@ -312,6 +313,35 @@ nuScenes의 실측 3D 박스에만 동작하며, 3D가 추정값인 COCO에는 �
   방법(NMS: 가장 좋은 것을 남기고 가까운 것을 지운다)과 같은 생각입니다. 장면 순서는 모든 프레임을 그대로 나열합니다
 - 미리 만든 색인 없이, 메모리에 올라온 박스를 화면과 같은 함수로 훑습니다(조건 하나에 404프레임 약 0.5ms,
   Node에서 잰 값)
+
+### nuScenes — 스트리밍 재생 (Stream)
+
+녹화한 nuScenes 주행을 **재생 서버(Java Spring)가 원래 찍힌 간격대로 보내고, 화면이 받는 대로 3D에 그립니다.**
+달리는 차의 실시간 데이터가 아니라 녹화본을 다시 흘려보내는 **로그 재생**입니다(화면에도 `RECORDED DRIVE`라고 적혀 있습니다).
+이 기능은 내 컴퓨터에서 재생 서버를 켜야 동작합니다. 라이브 데모에는 서버가 없어, `Stream`(한글 화면에서는 `스트리밍`)을 누르면 켜는 방법이 안내됩니다.
+
+- **키프레임이 아니라 원본 전부** — 다른 모드는 라벨이 있는 순간(초당 2번, 점 약 5,400개)만 보여 줍니다. Stream은
+  LiDAR가 찍은 것을 모두(초당 20번, 한 번에 점 약 34,700개) 보여 줍니다. 장면 하나가 약 93MB라 미리 다 받지 않고 받는 대로 그립니다
+- **재생, 멈춤, 이동, 속도(0.5× / 1× / 2×)는 서버에 시킵니다** — 서버는 "앞 메시지 뒤 50ms"가 아니라 재생 시계가 그 시각에
+  닿을 때 보내므로 늦음이 쌓이지 않습니다(LiDAR 도착 간격의 가운데 값 50.0ms, 19.90초짜리 기록에 19.92초)
+- **풀기는 Web Worker에서, 점 버퍼는 돌려 씁니다** — 점 버퍼 세 쌍을 Worker와 화면 사이에서 주고받아, 우리 쪽 점 처리
+  경로는 sweep마다 버퍼를 새로 잡지 않습니다(브라우저의 WebSocket이 메시지마다 주는 버퍼는 피할 수 없습니다)
+- **못 따라가면 쌓지 않고 버립니다** — 가장 새 것만 그리고, 버린 수를 화면에 보입니다. 화면 스레드를 6배 늦춰도 서버 시계보다
+  0.07초 뒤였고, 같은 조건에서 지금의 키프레임 방식을 그대로 쓰면 10초 만에 2.7초 뒤처졌습니다
+- **끊기면 다시 붙어 이어 갑니다** — 1, 2, 4, 8, 10초 간격으로 다시 연결하고, 장면 · 위치 · 속도 · 재생 상태를 다시 보냅니다
+- **라벨이 없는 순간의 박스는 채운 값이고, 그렇게 보입니다** — 라벨은 초당 2번뿐이라 그 사이의 박스는 앞뒤 라벨을 직선으로
+  이은 값입니다. 채운 박스는 점선으로 그리고 "몇 초와 몇 초의 라벨 사이를 채운 값"이라고 적습니다. 버튼 하나로 라벨이 있는
+  순간으로 갑니다
+- **메시지의 약속은 파일 하나** — [`proto/replay/v1/replay.proto`](proto/replay/v1/replay.proto)에서 서버의 Java 코드와
+  화면의 TypeScript 코드를 각각 만듭니다
+- **WebSocket 압축을 받지 않습니다** — 브라우저는 늘 압축(permessage-deflate)을 제안하고 서버는 기본으로 받아들입니다. 그러면
+  sweep 하나(약 200KB)가 8KB 조각 약 17번의 쓰기가 되고 크기는 67%로만 줄어, 컴퓨터가 조금 느려지면 서버가 sweep을 버리기
+  시작했습니다. 서버를 프로파일해서 찾았고, 제안을 받지 않게 했습니다
+
+움직이는 모습은 [시연 영상(27초)](apps/ai_detection_viewer_client/public/demo/stream.webm)과 앱의 사용법(`/guide`의 Stream 절)에 있습니다.
+
+숫자는 배포용 빌드를 **GPU 없는 브라우저(소프트웨어 렌더링)** 에서, 서버와 브라우저를 한 컴퓨터에 두고, 압축을 끄기 전에 잰 값입니다
+(재는 방법과 전체 표: [`docs/plan-feature/assets/F14/`](docs/plan-feature/assets/F14/README.md)).
 
 ### 3D 뷰어 인터랙션
 
@@ -533,9 +563,10 @@ nuScenes의 공식 탐지 과제는 **3D 박스**를 대상으로 하고, 겹침
 | 2D 오버레이 | SVG (`viewBox` + `<rect>`) | bbox 좌표를 산술 없이 매핑, 브라우저가 스케일링 처리 |
 | 3D 데이터 | nuScenes-mini (+ MVP의 COCO val2017) | 화면은 실측 3D(nuScenes). MVP의 추정 3D(COCO)는 화면에서 숨기고 코드와 테스트로 남김 |
 | 데이터 파이프라인 | Python 3.13 (+ Pillow, 예측에는 ultralytics) | 오프라인 prep 스크립트가 nuScenes 관계형 테이블 → 장면별 정적 JSON으로 평탄화, `.pcd.bin` LiDAR를 `struct`로 디코드, 사진을 줄임 (devkit 미설치) |
-| 테스트 | Vitest | 순수 함수 / Zustand store / 셀렉터 / 좌표변환·투영 / 채점·표본·검색 단위 + 통합 테스트 **1,737개** (2026-12-04). 평가 숫자는 저장소의 실제 파일로 계산해 고정 |
-| 모노레포 | Nx 22.7 | 단일 워크스페이스에서 client/server 분리 (server는 현재 범위 외) |
-| 배포 | Vercel | Next.js 공식, GitHub 연동 자동 배포. 런타임 백엔드 없이 정적 서빙 유지 |
+| 테스트 | Vitest | 순수 함수 / Zustand store / 셀렉터 / 좌표변환·투영 / 채점·표본·검색 단위 + 통합 테스트 **1,829개** (2026-12-08. 재생 서버에는 JUnit 60개가 따로 있습니다). 평가 숫자는 저장소의 실제 파일로 계산해 고정 |
+| 모노레포 | Nx 22.7 | 화면 앱의 워크스페이스. 재생 서버(Spring)는 같은 저장소에 있고 Gradle로 따로 빌드합니다 |
+| 스트리밍 재생 서버 | Java 25, Spring Boot 4.2, WebSocket, Protobuf | 녹화한 주행을 원래 간격대로 보내는 얇은 서버(Stream 모드 전용). 저장하는 것이 없습니다(DB, 로그인 없음). 메시지의 약속을 스키마 파일 하나에 두고 Java와 TypeScript 코드를 각각 만듭니다 |
+| 배포 | Vercel | Next.js 공식, GitHub 연동 자동 배포. 화면은 정적 서빙입니다(재생 서버는 배포하지 않았습니다) |
 
 ---
 
@@ -615,7 +646,7 @@ npm install
 npx nx dev ai_detection_viewer_client
 # → http://localhost:3000
 
-# 3. 테스트 (Vitest, 1,737개)
+# 3. 테스트 (Vitest, 1,829개)
 npx nx test ai_detection_viewer_client
 # 또는 앱 디렉토리에서
 cd apps/ai_detection_viewer_client && npm test
@@ -626,6 +657,21 @@ cd apps/ai_detection_viewer_client && npm test
 ```bash
 npx nx build ai_detection_viewer_client
 ```
+
+### (선택) 스트리밍 재생(Stream) 켜기
+
+Stream 모드는 재생 서버와 녹화 묶음이 있어야 동작합니다. JDK 25와 nuScenes-mini 원본이 필요합니다.
+
+```bash
+# 1) 장면 하나의 녹화 묶음을 만든다 (약 1분, 약 93MB. 저장소 밖 C:\data\sets\nuscenes_replay 에 생긴다)
+python scripts/prep_replay.py --scenes scene-0916
+# 2) 재생 서버를 켠다 (ws://localhost:9090/replay)
+cd apps/replay_server
+./gradlew bootRun
+# 3) 앱을 띄우고(npx nx dev ai_detection_viewer_client) 맨 위 줄의 Stream(한글 화면에서는 스트리밍)을 누른다
+```
+
+서버의 설정과 구조는 [`apps/replay_server/README.md`](apps/replay_server/README.md)에 있습니다.
 
 ### (선택) nuScenes 샘플 데이터 재생성
 
@@ -700,13 +746,18 @@ apps/ai_detection_viewer_client/
 │   ├── generate_predictions.py   # COCO val2017 → YOLOv8n 추론 (confidence 채움)
 │   ├── prep_nuscenes.py          # nuScenes 관계형 테이블 → 장면별 정적 파일 + LiDAR 디코드 + 사진 줄이기
 │   ├── predict_nuscenes.py       # nuScenes 원본 사진 → YOLOv8n 추론 (장면별 예측 파일)
-│   └── make_sample_results.py    # 실려 있는 라벨 → 연습용 3D 결과 파일 (모델의 출력이 아님)
+│   ├── make_sample_results.py    # 실려 있는 라벨 → 연습용 3D 결과 파일 (모델의 출력이 아님)
+│   └── prep_replay.py            # 장면 하나 → 스트리밍 재생용 녹화 묶음 (LiDAR 전부 + 앞 카메라 + 박스. 저장소 밖에 만든다)
 ├── public/sample-data/
 │   ├── frame_*.jpg + sample.json # COCO 10장 + YOLO 추론
 │   └── nuscenes/                 # scenes.json(목차) + scenes/<장면>/ (박스, 예측, 프레임별 점, 사진 6대)
 │                                 #   + sample-results/ (연습용 3D 결과 파일)
 └── tests/integration/            # 선택 동기화 / 프레임 전환 / 추적 계약 테스트
 ```
+
+스트리밍 재생(Stream)의 코드는 세 곳에 있습니다: 메시지의 약속 `proto/replay/v1/replay.proto`, 재생 서버
+`apps/replay_server/`(Spring), 받는 쪽 `apps/ai_detection_viewer_client/src/lib/replay/`(순수 로직)와
+`src/components/replay/`(Web Worker, 화면).
 
 상세 데이터 모델과 컴포넌트 계약은 [`.claude/docs/architecture.md`](.claude/docs/architecture.md)를 참고하세요.
 
@@ -739,18 +790,25 @@ nuScenes-mini 전체(장면 10개, 키프레임 404개, 카메라 6대)를 싣�
 
 ### 2-1. 검수는 1인용이고, 기록은 브라우저에만 있습니다
 
-백엔드가 없으므로 검수 기록은 그 브라우저의 localStorage에만 저장됩니다. 다른 기기나 다른 사람과
+검수 기록을 받는 서버가 없으므로 검수 기록은 그 브라우저의 localStorage에만 저장됩니다. 다른 기기나 다른 사람과
 공유되지 않으며, 보관하려면 JSON / CSV로 내보내야 합니다(JSON은 같은 앱에서 다시 불러올 수 있습니다). 작업 배정, 권한, 여러 사람의 동시 검수는
 범위 밖입니다. 사진으로도 LiDAR 점으로도 판단하기 어려운 박스는 "판단 불가"로 남기도록 했습니다.
 화면에 그리는 LiDAR 점은 솎아낸 것이어서(0.6m 간격) 작은 물체는 박스 안에 점이 몇 개만 보입니다.
 헛짚음 표본 검수의 판정도 같은 방식으로 그 브라우저에만 저장됩니다.
+
+### 2-2. 스트리밍 재생은 로그 재생이고, 서버가 필요합니다
+
+Stream은 녹화한 주행을 원래 속도로 다시 보내는 것이지 달리는 차의 데이터를 실시간으로 받는 것이 아닙니다. 내 컴퓨터에서
+재생 서버를 켜야 하고, 묶음은 nuScenes-mini 원본에서 만들어야 합니다(공개 데모에는 서버가 없습니다). 라벨이 없는 순간의
+박스는 앞뒤 라벨 사이를 채운 값입니다(점선으로 구분). 좌표는 보낼 때 1cm 단위로 깎습니다. 숫자는 GPU 없는 브라우저와
+한 컴퓨터 안에서 잰 것이라, 네트워크를 건넌 값이 아닙니다. 앞 카메라 한 대만 보이고, 이 모드에서는 검수 · 평가 · 수정을 하지 않습니다.
 
 ### 3. 자동재생 중 박스는 보간, LiDAR 점구름은 스냅
 
 자동재생 시 박스는 키프레임 사이를 lerp/slerp로 부드럽게 보간하지만, LiDAR 점구름은 키프레임
 단위로 스냅합니다(박스는 미끄럽고 점은 튀는 부조화). 보간된 중간값은 측정값이 아니므로,
 **재생 중에만** 보간하고 일시정지/스크럽 시에는 실측 키프레임을 그대로 보여줍니다 — 깊이 출처를
-오인시키지 않기 위한 의도된 선택입니다(Immutable Rule #6).
+오인시키지 않기 위한 의도된 선택입니다(Immutable Rule #6). (점까지 초당 20번으로 보는 것은 Stream 모드입니다.)
 
 ### 4. COCO 프레임마다 letterbox / pillarbox 크기가 다릅니다 (숨긴 모드)
 
@@ -916,8 +974,8 @@ LCP 요소는 2D 뷰어의 CAM_FRONT `<image>`, TBT는 평균 1.5s(CPU 4배 감�
 - **radar** — 지금은 카메라 6대와 LiDAR만 씁니다.
 - **카메라 follow의 거리 추적** — 현재 Follow 모드는 `target`(응시점)만 객체를 따라가고 카메라
   위치는 고정이라, 멀어지는 객체는 점점 작아집니다. 위치까지 따라가는 모드가 다음 후보입니다.
-- **백엔드 API 미연동** — 현재는 정적 JSON. Nest.js로 frame API 서버를 만들고 TanStack
-  Query를 도입하면 풀스택 경험이 자연스럽게 추가됩니다.
+- **검수 · 평가 데이터의 API 미연동** — 검수, 평가, 탐색의 데이터는 정적 JSON입니다(서버는 스트리밍 재생에만 있습니다).
+  frame API 서버를 만들고 TanStack Query를 도입하는 것이 다음 후보입니다.
 - **COCO 프레임 간 추적 없음** *(숨긴 모드)* — COCO는 `Detection.id`의 프레임 간 연속성을 보장하지 않습니다.
   휴리스틱으로 흉내내는 것은 포트폴리오에서 오히려 신뢰를 깎는다고 판단해 의도적으로 제외했습니다
   (nuScenes는 `instance` 토큰으로 실제 추적 제공).

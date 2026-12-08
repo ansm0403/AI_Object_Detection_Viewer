@@ -115,7 +115,7 @@ const REVIEW_KO = [
     }
     for (const mode of worst ? ['Review'] : ['Review', 'Evaluate', 'Explore']) {
       await page.setViewportSize({ width: 1536, height: 700 });
-      if (mode !== 'Review') { await page.getByRole('button', { name: mode, exact: true }).first().click(); await page.waitForTimeout(4000); }
+      if (mode !== 'Review') { await page.locator(`[data-mode="${mode.toLowerCase()}"]`).first().click(); await page.waitForTimeout(4000); }
       for (const place of [null, 'A', 'B', 'C']) {
         const row = [];
         for (const width of WIDTHS) {

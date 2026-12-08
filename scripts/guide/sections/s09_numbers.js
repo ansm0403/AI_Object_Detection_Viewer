@@ -5,7 +5,7 @@ const pct = (a, b) => Math.round((a / b) * 100);
 
 module.exports = async (g) => {
   const { context, page } = await g.open();
-  await page.getByRole('button', { name: 'Evaluate', exact: true }).first().click();
+  await page.locator('[data-mode="evaluate"]').first().click();
   await page.waitForTimeout(5000);
   await page.locator('[data-part="photo-toggle"]').click();
   await page.waitForTimeout(600);

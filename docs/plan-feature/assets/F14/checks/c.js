@@ -21,6 +21,13 @@ const JAVA_HOME = process.env.JAVA_HOME_25 || 'C:/Program Files/Microsoft/jdk-25
 const JAR = path.join(root, 'apps/replay_server/build/libs/replay-server-0.0.1-SNAPSHOT.jar');
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
+// Which renderer the browser draws with. Default: software (SwiftShader), the same on every machine.
+// CHECK_GL=gpu uses this computer's graphics card instead: the software renderer needs many idle
+// processor cores, and when it does not get them (found 2026-12-08: other programs in use on the
+// machine) it starves the page so much that even the WebSocket is read late and the checks about
+// receiving fail for a reason that is not the app's. What the check ran with is printed first.
+const GL = process.env.CHECK_GL === 'gpu' ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const GL_NAME = process.env.CHECK_GL === 'gpu' ? 'graphics card' : 'software rendering';
 let pass = 0;
 let fail = 0;
 function check(name, ok, detail = '') {
@@ -68,7 +75,7 @@ function serverConnections() {
 
 (async () => {
   if (portPid(9090)) throw new Error('something is already listening on :9090 — stop it first');
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+  const browser = await chromium.launch({ args: [...GL, '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const pageErrors = [];
   const openApp = async (width, height, locale = 'ko-KR') => {
     const context = await browser.newContext({ viewport: { width, height }, locale });
@@ -84,7 +91,7 @@ function serverConnections() {
     await page.waitForTimeout(4000);
     return { context, page };
   };
-  const mode = (page, name) => page.getByRole('button', { name, exact: true }).click();
+  const mode = (page, name) => page.locator(`[data-mode="${name.toLowerCase()}"]`).click();
   const part = (page, name) => page.locator(`[data-part="${name}"]`);
   const panel = (page) => page.evaluate(() => {
     const el = document.querySelector('[data-part="stream-panel"]');
@@ -163,7 +170,7 @@ function serverConnections() {
     p = await panel(page);
     const received = rate(p.text, 'Received');
     const drawnRate = rate(p.text, 'Drawn');
-    check('five seconds in: about 20 sweeps a second are received', received >= 18 && received <= 22, `Received ${received} /s, Drawn ${drawnRate} /s (software rendering)`);
+    check('five seconds in: about 20 sweeps a second are received', received >= 18 && received <= 22, `Received ${received} /s, Drawn ${drawnRate} /s (${GL_NAME})`);
     check('the moment on screen follows the server (within 0.4 s of 5 s)', Math.abs(seconds(p.timeUs) - (Date.now() - t0) / 1000) < 0.6, `${seconds(p.timeUs).toFixed(2)} s on screen after ${((Date.now() - t0) / 1000).toFixed(2)} s`);
     let sawInterpolated = false;
     for (let i = 0; i < 20 && !sawInterpolated; i += 1) {
@@ -180,7 +187,7 @@ function serverConnections() {
     check('drawn + dropped here + dropped by the server = all sweeps', p.drawn + p.dropped + p.droppedServer === lidar.length, `${p.drawn} drawn + ${p.dropped} + ${p.droppedServer} = ${p.drawn + p.dropped + p.droppedServer} (recording has ${lidar.length})`);
     check('the last moment on screen is the last sweep, and play shows ▶ again', p.timeUs === lidar[lidar.length - 1].timestamp && /Play/.test(await part(page, 'stream-play').innerText()), (await part(page, 'stream-time').innerText()).trim());
     const longTasks = await page.evaluate(() => window.__longTasks.slice());
-    console.log(`      screen thread during playback: ${longTasks.length} tasks over 50 ms${longTasks.length ? ` (longest ${Math.max(...longTasks)} ms)` : ''} — software rendering, 34,700 points 20 times a second`);
+    console.log(`      screen thread during playback: ${longTasks.length} tasks over 50 ms${longTasks.length ? ` (longest ${Math.max(...longTasks)} ms)` : ''} — ${GL_NAME}, 34,700 points 20 times a second`);
     console.log(`      drawn ${p.drawn} of ${lidar.length} sweeps`);
 
     // -------------------------------------------------------------------------------------------
