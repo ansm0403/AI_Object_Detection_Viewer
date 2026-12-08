@@ -4,6 +4,8 @@ import com.google.protobuf.ByteString;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.channels.ClosedChannelException;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -27,16 +29,27 @@ import viewer.replay.proto.Vec3;
  *
  * <p>Reads use positional {@link FileChannel#read(ByteBuffer, long)}, which is safe to call from
  * several connections at once.
+ *
+ * <p>One thing about a {@code FileChannel} is not safe to share: when the thread that is reading
+ * is interrupted, Java closes the channel — for every thread, for good. All connections read the
+ * same recording, so a closed channel is opened again here ({@link #reopen}): the interrupted
+ * reader still fails (it is going away), a reader that was only standing next to it reads again,
+ * and the next connection finds the scene readable. Found on 2026-12-08: a connection closed
+ * while its pacing thread was reading, and no connection could play the scene until the server
+ * was restarted.
  */
 public final class Recording implements AutoCloseable {
 
   private final RecordingIndex index;
   private final Timeline timeline;
-  private final FileChannel data;
+  private final Path dataFile;
+  private volatile FileChannel data;
+  private volatile boolean closed;
 
   public Recording(RecordingIndex index, Path dataFile) {
     this.index = index;
     this.timeline = new Timeline(index);
+    this.dataFile = dataFile;
     try {
       this.data = FileChannel.open(dataFile, StandardOpenOption.READ);
     } catch (IOException e) {
@@ -123,14 +136,20 @@ public final class Recording implements AutoCloseable {
 
   private ByteString payload(RecordingIndex.Entry entry) {
     ByteBuffer buffer = ByteBuffer.allocate(entry.length());
-    long position = entry.offset();
+    FileChannel channel = data;
     try {
-      while (buffer.hasRemaining()) {
-        int read = data.read(buffer, position);
-        if (read < 0) {
-          throw new IOException("data.bin ends before offset " + position);
-        }
-        position += read;
+      try {
+        readFully(channel, buffer, entry.offset());
+      } catch (ClosedByInterruptException e) {
+        // This thread was interrupted, and that closed the channel under everyone. Open it again
+        // for the others; this reader fails (whoever interrupted it wants it to stop).
+        reopen(channel);
+        throw e;
+      } catch (ClosedChannelException e) {
+        // Another reader was interrupted (before or during this read). Not this reader's doing:
+        // read again from a fresh channel.
+        buffer.clear();
+        readFully(reopen(channel), buffer, entry.offset());
       }
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -138,6 +157,32 @@ public final class Recording implements AutoCloseable {
     buffer.flip();
     // The buffer is not touched again, so it can be wrapped without another copy.
     return com.google.protobuf.UnsafeByteOperations.unsafeWrap(buffer);
+  }
+
+  private static void readFully(FileChannel channel, ByteBuffer buffer, long offset) throws IOException {
+    long position = offset;
+    while (buffer.hasRemaining()) {
+      int read = channel.read(buffer, position);
+      if (read < 0) {
+        throw new IOException("data.bin ends before offset " + position);
+      }
+      position += read;
+    }
+  }
+
+  /**
+   * Replaces a channel that an interrupt closed. Several readers can notice the same closed
+   * channel at once: only the first opens a new one, the rest get that one. A recording that was
+   * closed on purpose ({@link #close}) is not opened again.
+   */
+  private synchronized FileChannel reopen(FileChannel broken) throws IOException {
+    if (closed) {
+      throw new ClosedChannelException();
+    }
+    if (data == broken) {
+      data = FileChannel.open(dataFile, StandardOpenOption.READ);
+    }
+    return data;
   }
 
   private static Boxes boxes(RecordingIndex.KeyframeBoxes keyframe) {
@@ -169,7 +214,8 @@ public final class Recording implements AutoCloseable {
   }
 
   @Override
-  public void close() {
+  public synchronized void close() {
+    closed = true;
     try {
       data.close();
     } catch (IOException e) {

@@ -155,7 +155,10 @@ class ReplaySessionTest {
   @Test
   void playSendsEveryMessageOnceInOrderAndEndsPaused() throws InterruptedException {
     session.handle(open(TestBundle.SCENE, 1));
-    session.handle(speed(4.0)); // the one-second recording in a quarter of a second
+    // At the recorded speed (one second). Not faster: this test counts every sweep, and a sweep
+    // whose successor is already due is skipped on purpose. At 4x two sweeps are 12.5 ms apart,
+    // which is less than one tick of a coarse system timer (15.6 ms on Windows when the process is
+    // in the background), so the pacer can wake to find two due at once. At 1x they are 50 ms apart.
     long t0 = System.nanoTime();
     session.handle(play());
     await(m -> m.getPayloadCase() == PayloadCase.END);
@@ -171,8 +174,8 @@ class ReplaySessionTest {
     assertThat(sweeps).hasSize(TestBundle.SWEEPS).isSorted().doesNotHaveDuplicates();
     assertThat(photos).hasSize(TestBundle.PHOTOS).isSorted().doesNotHaveDuplicates();
     assertThat(boxes).containsExactly(0L, 400L, 800L);
-    // 950 ms of recording at 4x is about 0.24 s. Generous bounds: this is not the timing test.
-    assertThat(seconds).isBetween(0.2, 1.0);
+    // 950 ms of recording. Generous bounds: this is not the timing test.
+    assertThat(seconds).isBetween(0.9, 2.0);
     assertThat(last.getClock().getPlaying()).isFalse();
     assertThat(last.getClock().getDroppedLidar()).isZero();
     assertThat(fatal).isFalse();
@@ -181,8 +184,7 @@ class ReplaySessionTest {
   @Test
   void theLabelsOfAKeyframeArriveBeforeTheSweepOfThatMoment() throws InterruptedException {
     session.handle(open(TestBundle.SCENE, 1));
-    session.handle(speed(4.0));
-    session.handle(play());
+    session.handle(play()); // at the recorded speed: it looks for two particular sweeps (see above)
     await(m -> m.getPayloadCase() == PayloadCase.END);
 
     List<ServerMessage> all = snapshot();
@@ -357,8 +359,7 @@ class ReplaySessionTest {
     session.handle(open("scene-9999", 2));
     await(m -> m.getPayloadCase() == PayloadCase.ERROR && m.getEpoch() == 2);
 
-    session.handle(speed(4.0));
-    session.handle(play());
+    session.handle(play()); // at the recorded speed: it counts sweeps (see the first play test)
     await(m -> m.getPayloadCase() == PayloadCase.END);
     // It played the scene that was open (the first sweep may have been cleared by the second Open
     // before it was written, so 19 or 20).

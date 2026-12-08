@@ -405,8 +405,14 @@ public final class ReplaySession implements AutoCloseable {
     if (sender != null) {
       sender.interrupt();
     }
-    if (pacer != null) {
-      pacer.interrupt();
+    // The pacer is woken, not interrupted: it reads the recording, and an interrupt that lands
+    // during a read closes the file for every connection (see Recording). It sees `closed` when
+    // it wakes and ends by itself.
+    lock.lock();
+    try {
+      changed.signalAll();
+    } finally {
+      lock.unlock();
     }
   }
 }

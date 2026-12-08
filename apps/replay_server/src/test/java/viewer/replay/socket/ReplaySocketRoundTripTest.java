@@ -25,6 +25,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.WebSocketExtension;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
@@ -98,9 +99,17 @@ class ReplaySocketRoundTripTest {
   }
 
   private WebSocketSession connect(Client client, String origin) throws Exception {
+    return connect(client, origin, false);
+  }
+
+  private WebSocketSession connect(Client client, String origin, boolean offerCompression) throws Exception {
     WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
     if (origin != null) {
       headers.setOrigin(origin);
+    }
+    if (offerCompression) {
+      // What every browser sends: "Sec-WebSocket-Extensions: permessage-deflate".
+      headers.setSecWebSocketExtensions(List.of(new WebSocketExtension("permessage-deflate")));
     }
     return new StandardWebSocketClient()
         .execute(client, headers, URI.create("ws://localhost:" + port + "/replay"))
@@ -155,6 +164,22 @@ class ReplaySocketRoundTripTest {
 
     session.close();
     waitUntil(() -> handler.connectionCount() == 0);
+  }
+
+  @Test
+  void aClientThatOffersCompressionIsNotGivenIt() throws Exception {
+    // A browser always offers to compress WebSocket messages. Accepting would make the server
+    // deflate every sweep (about 200 KB, 20 times a second) in small pieces — measured: the sender
+    // then spends most of each 50 ms on one sweep and starts dropping as soon as the machine slows.
+    Client client = new Client();
+    WebSocketSession session = connect(client, "http://localhost:3000", true);
+
+    assertThat(session.getExtensions()).isEmpty();
+
+    send(session, ClientMessage.newBuilder().setOpen(Open.newBuilder().setScene(TestBundle.SCENE).setEpoch(1)).build());
+    assertThat(client.await(m -> m.getPayloadCase() == PayloadCase.SCENE_INFO).getSceneInfo().getName())
+        .isEqualTo(TestBundle.SCENE);
+    session.close();
   }
 
   @Test

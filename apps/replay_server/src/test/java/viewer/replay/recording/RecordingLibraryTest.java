@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static viewer.replay.TestBundle.ms;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -119,6 +120,54 @@ class RecordingLibraryTest {
     assertThat(info.getCamera().getWidth()).isEqualTo(960);
     assertThat(info.getCamera().getSourceWidth()).isEqualTo(1600);
     library.closeAll();
+  }
+
+  @Test
+  void aReaderThatIsInterruptedDoesNotBreakTheRecordingForTheOthers() throws Exception {
+    // Java closes a FileChannel for everyone when the thread reading it is interrupted. The
+    // recording is shared by all connections, so one connection going away (its threads are told
+    // to stop) must not leave the scene unreadable for the next one.
+    TestBundle.write(dir);
+    RecordingLibrary library = new RecordingLibrary(dir.toString());
+    Recording recording = library.find(TestBundle.SCENE).orElseThrow();
+    RecordingIndex.Entry sweep = firstSweep(recording.timeline());
+
+    Thread.currentThread().interrupt();
+    try {
+      assertThatThrownBy(() -> recording.message(sweep, 1)).isInstanceOf(UncheckedIOException.class);
+    } finally {
+      assertThat(Thread.interrupted()).isTrue(); // also clears the flag for the rest of the test
+    }
+
+    // The same thread, later, and another thread: both still get the sweep.
+    assertThat(recording.message(sweep, 1).getLidar().getPoints().size()).isEqualTo(sweep.length());
+    int[] size = new int[1];
+    Thread other = Thread.ofVirtual().start(() -> size[0] = recording.message(sweep, 1).getLidar().getPoints().size());
+    other.join();
+    assertThat(size[0]).isEqualTo(sweep.length());
+    library.closeAll();
+  }
+
+  @Test
+  void aRecordingThatWasClosedStaysClosed() {
+    TestBundle.write(dir);
+    RecordingLibrary library = new RecordingLibrary(dir.toString());
+    Recording recording = library.find(TestBundle.SCENE).orElseThrow();
+    RecordingIndex.Entry sweep = firstSweep(recording.timeline());
+
+    library.closeAll();
+
+    // Reopening after an interrupt must not bring a closed recording back to life.
+    assertThatThrownBy(() -> recording.message(sweep, 1)).isInstanceOf(UncheckedIOException.class);
+  }
+
+  private static RecordingIndex.Entry firstSweep(Timeline timeline) {
+    for (int i = 0; i < timeline.size(); i++) {
+      if (timeline.get(i).channel().equals("lidar")) {
+        return timeline.get(i);
+      }
+    }
+    throw new IllegalStateException("the test bundle has no sweep");
   }
 
   @Test
