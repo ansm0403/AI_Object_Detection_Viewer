@@ -1,0 +1,23 @@
+
+[CE1] clicking a box in the 3D view, Esc, and clicking empty space
+PASS  a click on a box in the 3D view selects it (the pane shows the object)  — Hide photo · Object · de7bc6 · person · Distance
+PASS  Esc clears the selection
+PASS  the same spot selects the same box again, and a click on empty ground clears it
+
+[CE2] in and out of the mode ten times, quickly
+PASS  after ten switches, back in Review: no connection is left on the server, the canvas is the same one  — 0 connections
+PASS  and the mode still works: one connection, playing  — 62 sweeps drawn
+
+[CE3] keys that mean something in Review do nothing here; the window changes size while playing
+PASS  review / explore shortcuts change nothing (no record written, still Stream, still playing)
+PASS  resizing the window four times does not interrupt the stream or re-create the canvas  — 35 sweeps drawn meanwhile
+
+[CE4] dragging the time bar back and forth while playing; the language button; Hide photo
+PASS  after a wild drag it plays on from where the pointer was released  — 9.05 s (released at 8.32 s)
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'English', exact: true })[22m
+
+    at C:\Users\kiria\Desktop\fullstack\ai_detection_viewer\docs\plan-feature\assets\F14\checks\c_edge.js:168:70 {
+  name: 'TimeoutError'
+}

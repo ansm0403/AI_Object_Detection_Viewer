@@ -4,8 +4,8 @@
 > and `docs/plan-feature/assets/F14/` (`checks/`, the per-step `result.md` files). The checklist
 > entry and the architecture section are written when the feature is finished.
 >
-> This file grows per step: **Step A (the replay server)** and **Step B (the receiving side)**,
-> both 2026-12-08.
+> This file grows per step: **Step A (the replay server)**, **Step B (the receiving side)** and
+> **Step C (the Stream mode on screen)**, all 2026-12-08.
 
 ## Step A — the replay server (`apps/replay_server`)
 
@@ -221,4 +221,84 @@ sweep, and the screen's thread receives no new large memory per sweep.
 - A sweep larger than the buffers, a photo that does not decode: unit tests only.
 - No connect timeout of our own: a server that accepts the connection and never answers leaves the
   page at "connecting" until the browser gives up. Not reproduced, not changed.
+
+---
+
+## Step C — the Stream mode on screen (`components/replay/`, `page.tsx`) — 2026-12-08
+
+### Context
+
+- Run on the **production build** in headless Chromium (Playwright) with **software rendering — no
+  GPU**, against the real replay server (the scripts start and stop it) and the recordings of
+  `scene-0916` and `scene-1077`.
+- Step check: `checks/c.js` (41 items). The edge script `checks/c_edge.js` (18 items) holds what it
+  never tried: clicking a box in the 3D view itself, Esc and a click on empty ground, ten quick
+  switches in and out of the mode, the Review / Explore shortcut keys, resizing the window while
+  playing, a wild drag on the time bar while playing, the language button, Hide / Show photo,
+  entering while the keyframe playback runs, an app scene the server has no recording of, practice
+  mode, a 390 px window, two tabs.
+- `c.js` first run: 39 of 41 — Case 6 and one wrong expectation of the script. `c_edge.js` first
+  complete run: 17 of 18 after Case 7 stopped it earlier — Cases 7 and 8, plus two wrong
+  expectations of the script. After the fixes: 41 of 41 and 18 of 18.
+
+### Case 6 — While paused, the photo pane stayed empty (fixed)
+
+**Symptom.** Right after a scene was opened (paused at its first moment) the photo pane was black
+and its tag said only `CAM_FRONT`. The same after a jump while paused. During playback it was fine.
+
+**Root cause.** The photo is painted when a sweep is drawn ("which photo is nearest to this
+sweep?"). But a photo is decoded in the worker and arrives a moment AFTER its sweep was drawn. While
+playing, the next sweep 50 ms later paints it. While paused there is no next sweep.
+
+**Fix.** `StreamSource` also paints when a photo arrives, if a sweep of the same epoch is on screen.
+(`paintPhoto` already skips the work when the nearest photo is the one that is painted.)
+
+### Case 7 — No way to change the language in Stream mode (fixed)
+
+**Symptom.** The language button was gone in Stream mode.
+
+**Root cause.** The button is rendered by the page into the keyframe timeline's row. Stream replaces
+that row with its time bar, and the button went with it. Nothing in the step check presses it.
+
+**Fix.** `StreamTimeline` renders the same `LanguageButton`, next to the scene picker.
+
+**The pattern** (again, after Edge_F#5): a new mode that replaces a shared pane must be checked for
+what ELSE that pane carried.
+
+### Case 8 — At 390 px the Stream screen stuck out 95 px sideways (fixed)
+
+**Symptom.** In a 390 px window (far below the supported 1024 px) the page scrolled sideways by
+95 px in Stream mode; the other modes do not.
+
+**Root cause.** The row under the top bar and the time bar were single rows of `whitespace-nowrap`
+parts with no narrow layout.
+
+**Fix.** Below 1024 px the time bar's three parts stack; below 640 px the row under the top bar
+shows only the chip and the scene name. At 1024 px and above nothing changed (41 of 41 again).
+
+### Wrong expectations of the scripts (not app problems)
+
+- `c.js`: "released at 60%" — the drag loop's floating-point step ended at 58%; the app was right
+  (11.55 s for a release at 11.54 s).
+- `c_edge.js`: "Next scene" from `scene-0916` is `scene-1077`, which the server HAS; the fallback is
+  exercised with "Previous scene" (`scene-0796`) instead.
+- `c_edge.js`: Playwright does not click an `aria-disabled` button without `force`; a person can
+  still press it, and the app correctly does nothing and shows the reason.
+
+### Measured and NOT changed (step C)
+
+- **Software rendering:** 20 sweeps a second received and 20 drawn; 398–399 of 399 sweeps drawn
+  over a whole play (drawn + dropped = 399 in every run); no task over 50 ms on the screen's
+  thread. Not measured on a GPU by the scripts.
+- **Ten quick mode switches** leave no connection on the server and the same `<canvas>` element.
+- **Leaving the mode** closes its connection; the browser's review records and box edits are
+  byte-for-byte unchanged by a Stream session (also after 14 shortcut keys pressed in Stream).
+- **Two tabs** have independent playback and two connections; closing them leaves none.
+
+### Not tried (step C)
+
+- CPU throttling, a tab in the background, a real GPU: step D.
+- The longest Review top bar (many reviewed + edits + NOT SAVED) with the fourth mode button, and
+  the older scripts that read the top bar's text: the full regression of step E.
+- A frame with more than 320 boxes (the layer's capacity; the largest keyframe in nuScenes-mini has 156).
 

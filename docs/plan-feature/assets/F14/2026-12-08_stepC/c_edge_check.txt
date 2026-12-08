@@ -1,0 +1,32 @@
+
+[CE1] clicking a box in the 3D view, Esc, and clicking empty space
+PASS  a click on a box in the 3D view selects it (the pane shows the object)  — Hide photo · Object · de7bc6 · person · Distance
+PASS  Esc clears the selection
+PASS  the same spot selects the same box again, and a click on empty ground clears it
+
+[CE2] in and out of the mode ten times, quickly
+PASS  after ten switches, back in Review: no connection is left on the server, the canvas is the same one  — 0 connections
+PASS  and the mode still works: one connection, playing  — 71 sweeps drawn
+
+[CE3] keys that mean something in Review do nothing here; the window changes size while playing
+PASS  review / explore shortcuts change nothing (no record written, still Stream, still playing)
+PASS  resizing the window four times does not interrupt the stream or re-create the canvas  — 34 sweeps drawn meanwhile
+
+[CE4] dragging the time bar back and forth while playing; the language button; Hide photo
+PASS  after a wild drag it plays on from where the pointer was released  — 9.15 s (released at 8.32 s)
+PASS  the language button turns the sentences to English without stopping the stream  — STREAM
+PASS  Hide photo hides the photo pane and the stream goes on
+PASS  Show photo brings it back painted
+
+[CE5] the keyframe playback, the app's scene, a scene the server does not have
+PASS  entering Stream stops the keyframe playback (it is not still running underneath)
+PASS  with the app on a scene the server has no recording of, the stream opens one the server has — and says which  — app: scene-0796; stream: scene-0916; offered: scene-0916, scene-1077
+
+[CE6] practice mode; a narrow phone-sized window; two tabs
+PASS  in practice mode Stream is switched off, with the reason in its tooltip  — 연습 모드에서는 쓸 수 없습니다. 먼저 Practice를 끄세요.
+PASS  390 px wide (below the supported 1024): nothing sticks out sideways, and it plays  — overflow 0 px, 27 sweeps drawn
+PASS  two tabs: one plays, the other stays paused at its own moment; two connections on the server  — tab 1 drew 44, tab 2 drew 1, 2 connections
+PASS  closing the tabs leaves no connection on the server  — 0
+PASS  no uncaught error in any page of this run
+
+18 passed, 0 failed

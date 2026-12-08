@@ -1,0 +1,25 @@
+Top bar height with a fourth mode button "Stream" (44 px = one line; more = it wrapped)
+default state of each mode, Korean browser. NOT measured: the longest Review bar (many reviewed + edits + NOT SAVED),
+which already wraps at 1400 px without the button (F13).
+width | mode     | now | with Stream | mode group width | Stream button
+ 1024 | Explore  |  44 |          44 |              243 | 58 px
+ 1024 | Review   |  44 |          44 |              243 | 58 px
+ 1024 | Evaluate |  44 |          44 |              243 | 58 px
+ 1152 | Explore  |  44 |          44 |              243 | 58 px
+ 1152 | Review   |  44 |          44 |              243 | 58 px
+ 1152 | Evaluate |  44 |          44 |              243 | 58 px
+ 1280 | Explore  |  44 |          44 |              243 | 58 px
+ 1280 | Review   |  44 |          44 |              243 | 58 px
+ 1280 | Evaluate |  44 |          44 |              243 | 58 px
+ 1400 | Explore  |  44 |          44 |              243 | 58 px
+ 1400 | Review   |  44 |          44 |              243 | 58 px
+ 1400 | Evaluate |  44 |          44 |              243 | 58 px
+ 1536 | Explore  |  44 |          44 |              243 | 58 px
+ 1536 | Review   |  44 |          44 |              243 | 58 px
+ 1536 | Evaluate |  44 |          44 |              243 | 58 px
+stream_playing_1536x700: top bar 44 px, page scroll: false
+stream_between_1536x700: top bar 44 px, page scroll: false
+stream_reconnecting_1536x700: top bar 44 px, page scroll: false
+stream_noserver_1536x700: top bar 44 px, page scroll: false
+stream_playing_1280x720: top bar 44 px, page scroll: false
+stream_playing_1024x768: top bar 44 px, page scroll: false
