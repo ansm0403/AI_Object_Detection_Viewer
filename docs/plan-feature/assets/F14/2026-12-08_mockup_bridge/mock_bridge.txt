@@ -1,0 +1,6 @@
+A · Review 1536x700: button 127px wide at x 893–1020; "Reset view" at x 1027–1111; 3D view x 288–1120; top bar 44px; page scroll false
+B · Review 1536x700: button 135px wide at x 636–772; "Reset view" at x 1027–1111; 3D view x 288–1120; top bar 44px; page scroll false
+C · Review 1536x700: button 139px wide at x 334–473; "Reset view" at x 1027–1111; 3D view x 288–1120; top bar 44px; page scroll false
+A · Review 1280x720: button 127px at x 677–804; 3D view 648px wide (x 256–904); page scroll false
+A · Review 1024x768 (icon only, like "Reset view" below 1280px): button 29px at x 582–611; 3D view 392px wide (x 256–648); page scroll false
+A · Stream 1536x700 (the way back): button 101px at x 919–1020; page scroll false
