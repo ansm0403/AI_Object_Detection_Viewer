@@ -1,0 +1,46 @@
+
+[B1] the server is not there when the page opens
+PASS  the page says it is waiting and when it will retry, and the wait grows  — seen in 9 s: idle → connecting → waiting (retry 1 in 1000 ms) → waiting (retry 2 in 2000 ms)
+PASS  nothing in the page crashed
+PASS  once the server is up it connects by itself and opens the scene that was asked for  — scene: scene-0916 · 19.90 s · 399 sweeps
+
+[B2] opened and paused: the first moment
+PASS  one sweep, one photo and the first labels arrived; nothing more while paused  — sweeps 1, photos 1, label sets 2
+PASS  the first point is where an independent calculation puts it (render frame, to the millimetre)  — page -3.120, 0.023, -0.753 · expected -3.120, 0.023, -0.753
+PASS  the photo was decoded in the worker to 960x540  — 960x540
+
+[B3] play to the end (19.90 s)
+PASS  every sweep reached the screen's thread, in order  — 399 of 399
+PASS  every point of every sweep  — 13,854,496 of 13,854,496
+PASS  every photo and every label set  — 240 of 240 photos, 41 of 41 label sets
+PASS  it took as long as the recording (±0.4 s)  — 20.01 s
+PASS  nothing was dropped, by the server or here; no errors  — here 0, server 0
+PASS  the buffers were reused: all three pairs are back, 1.80 MB in total  — 3 of 3 free, 1.8 MB
+PASS  the screen's thread never worked for more than 50 ms at a stretch during playback  — no long task
+      worker: 0.58 ms per sweep (decode + transform, mean of the last second of playback)
+
+[B4] the recording played five more times (4×): memory
+PASS  the page's JS memory does not climb from play to play (last within +2 MB of the first)  — before 4.7 MB; after each of the five plays: 3.7, 3.7, 3.7, 3.7, 3.8 MB
+PASS  the buffer pool is still three pairs  — 3 of 3 free
+PASS  at 4× nothing was dropped here either  — 399 sweeps in the last play, dropped 0
+
+[B5] a seek while playing
+PASS  after the jump the screen only gets sweeps of the new moment, in order  — 15 sweeps in 0.7 s; before the jump it was at 1.45 s, now at 12.95 s
+      messages of the epoch that was left, ignored in the worker: 2
+
+[B6] a screen that keeps each sweep for 400 ms (it can draw about 7 a second, not 20)
+PASS  ten seconds in, what it shows is still fresh: the newest sweep is less than 0.6 s behind the server's clock  — 132 ms behind
+PASS  the worker never holds more than its three buffer pairs  — 0 of 3 free, 1.8 MB
+PASS  it showed fewer sweeps and says how many it left out  — shown 150, dropped here 249, dropped by the server 0
+PASS  shown + dropped here + dropped by the server = all sweeps  — 150 + 249 + 0 = 399 (recording has 399)
+PASS  the labels all arrived and it reached the end on time  — 41 label sets
+
+[B7] the server goes away in the middle of playback, and comes back
+PASS  the page notices within two seconds that the server is gone  — 16 ms after the server process was killed: "connection: connecting"
+PASS  while the server is gone nothing arrives and nothing crashes  — 120 sweeps so far
+PASS  it reconnects by itself and goes on from where it was (not from the start)  — was at 5.95 s when the server stopped; 6.20 s shortly after it came back
+PASS  and nothing of the old connection is drawn after the new one starts  — wrong-epoch sweeps: 0
+PASS  it plays on to the end
+PASS  no uncaught error in any page of this run
+
+28 passed, 0 failed

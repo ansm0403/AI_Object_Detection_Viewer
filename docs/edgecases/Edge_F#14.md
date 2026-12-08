@@ -4,7 +4,8 @@
 > and `docs/plan-feature/assets/F14/` (`checks/`, the per-step `result.md` files). The checklist
 > entry and the architecture section are written when the feature is finished.
 >
-> This file grows per step. **Step A (the replay server) — 2026-12-08** is below.
+> This file grows per step: **Step A (the replay server)** and **Step B (the receiving side)**,
+> both 2026-12-08.
 
 ## Step A — the replay server (`apps/replay_server`)
 
@@ -157,4 +158,67 @@ server by actually freezing the process.
 - Freezing the real server process (see above), a disk that disappears mid-play, a recording being
   rewritten while it is open.
 - Anything across a real network: delay, loss, a proxy that buffers. Everything was on localhost.
-- A browser as the client. That is steps B–D.
+- A browser as the client: see step B below.
+
+---
+
+## Step B — the receiving side (`src/lib/replay`, `components/replay/replay.worker.ts`) — 2026-12-08
+
+### Context
+
+- Everything was run on the **production build** (`npm run build`, `npx next start -p 3100`) in
+  headless Chromium (Playwright), on the text-only check page `/stream-check` (no 3D view yet),
+  against the real replay server and the recordings of `scene-0916` and `scene-1077`. The scripts
+  start and stop the server themselves.
+- Step check: `checks/b.js` (28 items). The edge script `checks/b_edge.js` (15 items) holds what
+  that check never tried: a scene name the server does not have, 30 seeks in a row and 60
+  play / pause presses, the server restarting while paused, a second scene to its end, a page that
+  keeps each sweep for two seconds, two tabs at once, five reloads in the middle of playback, and
+  the server's connection count after the pages are gone (read from a thread dump).
+- `b_edge` was run before anything was changed: **15 of 15 passed.** No failing condition was found
+  by running. The one real problem of this step was found by reading the code (Case 5).
+
+### Case 5 — Every sweep allocated a fresh 208 KB copy (found by reading, fixed)
+
+**Symptom.** None on screen and none in any check: playback was correct. But the worker allocated a
+new 208 KB buffer for every sweep — about 4 MB of garbage a second — while the code and its comments
+said the point path allocates nothing.
+
+**Root cause.** The points travel as bytes inside the Protobuf message and are handed to the
+transform as a slice of the decoded message. An `Int16Array` can only view memory that starts at an
+even byte. The first version handled "odd start" as a rare case by copying into a new array. It is
+not rare: measured on a real sweep message, the points start at **byte 83 — always odd** (the same
+with and without the keyframe flag), so the "rare" branch ran for every sweep.
+
+**Fix.** `transformSweep` takes a reusable `scratch` buffer; an odd-offset payload is copied into it
+(one memcpy) instead of into new memory. `StreamReceiver` allocates that buffer once. Tests cover
+the scratch path and a scratch buffer that is too small.
+
+**Why it matters here.** "No allocation per sweep" is one of the claims this feature makes. A claim
+like that has to be checked against where the bytes really are, not against the comment.
+
+**What still allocates, and cannot be avoided:** the browser's WebSocket hands over each message as
+its own `ArrayBuffer` (about 208 KB per sweep), and decoding creates a few small objects. Those
+live and die inside the worker. The precise statement is: *our* point path allocates no buffer per
+sweep, and the screen's thread receives no new large memory per sweep.
+
+### Measured and NOT changed (step B)
+
+- **A slow screen.** Holding each sweep 400 ms: 149–150 sweeps shown, 249–250 dropped in the
+  worker, none by the server; ten seconds in, the newest sweep on screen was within 0.2 s of the
+  server's clock (three runs: −13, 163, 132 ms). Holding each sweep 2 s: 31 shown, 368 dropped,
+  playback reached the end. Shown + dropped = 399 in every run.
+- **The worker's time per sweep** (decode + coordinates + colours): 0.45–0.58 ms.
+- **The screen's thread:** no task longer than 50 ms during playback; JS heap 3.7–3.8 MB after each
+  of five more plays. The worker's own memory was not measured.
+- **Reconnecting:** the page noticed a killed server after 16 ms and resumed at 6.20 s when it had
+  been at 5.95–6.00 s; paused before the restart, it came back paused at the same microsecond.
+- **Five reloads mid-playback** left the server with two connections (the two tabs), not seven.
+
+### Not tried (step B)
+
+- A tab in the background, CPU throttling: meaningful only with the 3D view (step D).
+- A sweep larger than the buffers, a photo that does not decode: unit tests only.
+- No connect timeout of our own: a server that accepts the connection and never answers leaves the
+  page at "connecting" until the browser gives up. Not reproduced, not changed.
+
