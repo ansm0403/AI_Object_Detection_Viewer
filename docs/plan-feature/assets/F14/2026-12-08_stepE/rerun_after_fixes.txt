@@ -1,0 +1,15 @@
+full regression · production build on :3100 · started 2026-12-08 16:05:02 (clock of this computer)
+source: branch feat/f14-streaming-replay, HEAD baa51ec, working tree: 74 changed files
+
+fix-usage-2/checks/a.js: 32 passed, 0 failed, exit 0, 106 s
+F8/checks/e.js: 68 passed, 0 failed, exit 0, 120 s
+F8/checks/f2.js: 14 passed, 0 failed, exit 0, 52 s
+hide-coco/checks/hide.js: 67 passed, 0 failed, exit 0, 109 s
+F12/checks/a.js: 26 passed, 0 failed, exit 0, 67 s
+F13/checks/a.js: 72 passed, 0 failed, exit 0, 25 s
+F13/checks/edge.js: 20 passed, 0 failed, exit 0, 77 s
+F14/checks/c.js: 41 passed, 0 failed, exit 0, 86 s
+F14/checks/c_edge.js: 18 passed, 0 failed, exit 0, 95 s
+
+finished 2026-12-08 16:17:19
+TOTAL: 358 passed, 0 failed (9 scripts, one at a time; 0 did not finish)

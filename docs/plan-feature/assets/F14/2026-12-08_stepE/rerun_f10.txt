@@ -1,0 +1,9 @@
+full regression · production build on :3100 · started 2026-12-08 16:19:04 (clock of this computer)
+source: branch feat/f14-streaming-replay, HEAD baa51ec, working tree: 74 changed files
+
+F10/checks/b.js: 53 passed, 1 failed, exit 1, 147 s
+    FAIL  B-01 the page keeps drawing while the file is read AND scored: no gap of 100 ms or more  — 283 ms
+F10/checks/c.js: 84 passed, 0 failed, exit 0, 623 s
+
+finished 2026-12-08 16:31:54
+TOTAL: 137 passed, 1 failed (2 scripts, one at a time; 0 did not finish)

@@ -1,0 +1,27 @@
+full regression · production build on :3100 · started 2026-12-08 19:19:10 (clock of this computer)
+source: branch feat/f14-streaming-replay, HEAD baa51ec, working tree: 116 changed files
+
+fix-usage-2/checks/a.js: 32 passed, 0 failed, exit 0, 117 s
+fix-usage-2/checks/d.js: 32 passed, 0 failed, exit 0, 119 s
+fix-usage/checks/a.js: 41 passed, 0 failed, exit 0, 341 s
+fix-usage/checks/d.js: 39 passed, 0 failed, exit 0, 222 s
+F8/checks/b.js: 142 passed, 0 failed, exit 0, 280 s
+full regression · production build on :3100 · started 2026-12-08 19:19:10 (clock of this computer)
+source: branch feat/f14-streaming-replay, HEAD baa51ec, working tree: 116 changed files
+
+fix-usage-2/checks/b.js: 32 passed, 0 failed, exit 0, 58 s
+fix-usage-2/checks/e.js: 37 passed, 0 failed, exit 0, 177 s
+fix-usage/checks/b.js: 26 passed, 0 failed, exit 0, 181 s
+fix-usage/checks/e.js: 12 passed, 1 failed, exit 1, 221 s
+    FAIL  E7 1280×420: the dialog stays inside the window and "Import" is visible (its middle scrolls)  — {"inViewport":true}
+F8/checks/c.js: 77 passed, 0 failed, exit 0, 356 s
+F8/checks/e.js: 68 passed, 0 failed, exit 0, 147 s
+full regression · production build on :3100 · started 2026-12-08 19:19:10 (clock of this computer)
+source: branch feat/f14-streaming-replay, HEAD baa51ec, working tree: 116 changed files
+
+fix-usage-2/checks/c.js: 32 passed, 0 failed, exit 0, 70 s
+fix-usage-2/checks/f.js: 14 passed, 0 failed, exit 0, 143 s
+fix-usage/checks/c.js: 48 passed, 2 failed, exit 1, 300 s
+    FAIL  C-39 on another scene the practice file is refused: it names its scene and the one on screen  — null
+    FAIL  C-43 empty browser: one choice, "Load the file" ("This browser holds nothing yet. Loads the 4 reviews and 1 box edit of the file.")
+F8/checks/d.js: 85 passed, 0 failed, exit 0, 479 s

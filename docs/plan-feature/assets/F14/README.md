@@ -51,10 +51,36 @@
 돌아올 때, 다섯 번 되풀이, https 페이지에서 `ws://localhost`, 설계 문서의 기준과 견준 표. `d_check.txt`는 `checks/d.js`의 출력,
 `d_first_run.txt`는 첫 실행(뒤의 둘은 스크립트의 문제로 실패했다).
 
+## 2026-12-08_stepE — 단계 E (마무리: 전체 회귀와 거기서 나온 것)
+
+[result.md](2026-12-08_stepE/result.md): 전체 회귀의 결과와 실패를 가린 표, 맨 위 줄, 서버에서 찾아 고친 것 둘(WebSocket 압축,
+인터럽트가 닫는 녹화 파일), 자동 확인의 소프트웨어 렌더러, 사용법의 Stream 절과 시연 영상.
+`regression_summary_1st.txt`는 전체 회귀(51개 스크립트, 2,308 통과 / 26 실패 / 2개 시작 못 함), `rerun_after_fixes.txt`는
+고친 뒤 최종 빌드에서 다시 돌린 9개(358 / 358)다.
+
+## 2026-12-08_mockup_bridge — 시안: 검수 ↔ 스트리밍에서 순간을 이어 가는 버튼 (만든 것이 아니다)
+
+사용자와 이야기한 것: 지금은 `스트리밍`으로 넘어가면 고른 박스는 따라가지만 시각은 0초로 돌아간다. 검수에서 보던 프레임의
+순간을 들고 넘어가는(그리고 돌아오는) 버튼을 어디에 둘지 실제 앱 위에 그렸다. [compare.html#18](compare.html#18)부터 넘겨 본다.
+배포용 빌드, 한글 화면, 2026-12-08 (KST), `checks/mock_bridge.js`.
+
+| 파일 | 무엇 |
+|---|---|
+| `now_review_frame9_1536x700.jpg` | 기준: 지금의 검수, 9번 프레임(3.90초), 차 하나를 고름 |
+| `bridge_A_review_1536x700.jpg` | ★ 추천(사용자의 생각): 3D 화면의 `Reset view` 왼쪽에 `스트리밍으로 보기` |
+| `bridge_A_stream_1536x700.jpg` | ★ 누른 뒤: 스트리밍이 같은 순간(3.899초)에서 멈춘 채 열리고 같은 차가 골라져 있다. 같은 자리에 `◂ 검수에서 보기` |
+| `bridge_A_review_1280x720.jpg`, `bridge_A_review_1024x768.jpg` | 다른 폭. 1024px에서는 `Reset view`처럼 그림만 |
+| `bridge_B_review_1536x700.jpg` | 견줄 안: 3D 화면의 아래 가운데(점과 박스를 가린다) |
+| `bridge_C_review_1536x700.jpg` | 견줄 안: 아래 줄의 `First frame` 옆 |
+| `mock_bridge.txt` | 버튼과 `Reset view`와 3D 화면의 자리를 잰 값 |
+
+연습 모드에서는 스트리밍이 꺼져 있으므로 이 버튼이 나오지 않는다.
+
 ## checks — 확인 스크립트
 
 | 파일 | 무엇 | 돌리는 법 |
 |---|---|---|
+| `regress.js` | **전체 회귀의 실행기.** 앞선 기능들의 화면 확인 스크립트 49개와 F14의 `c.js` · `c_edge.js`를 하나씩 돌리고 합계를 적는다. 스크립트마다 받는 인자를 안다(`EXTRA`). `ONLY=이름,이름`으로 일부만 | `node docs/plan-feature/assets/F14/checks/regress.js "$(pwd)" <요약 파일> [임시 폴더]` (배포용 빌드 3100번, 9090번 비움. 약 2시간. `CHECK_GL=gpu`를 주면 F14의 둘이 그래픽 카드로 그린다) |
 | `a.mts` | **지금 서버의 확인.** 간격, 멈춤, 이동과 세대 번호, 속도, 읽지 않는 연결(직접 만든 TCP WebSocket 클라이언트로 읽기를 멈춘다). 약 70초 | 서버를 켜고(9090번) 저장소 루트에서 `node docs/plan-feature/assets/F14/checks/a.mts` |
 | `a_edge.mts` | **단계 A의 경계 조건.** 이동 30번을 한꺼번에, 멈춤 / 재생 100번, 재생 중 속도 바꾸기, 재생 중 다른 장면 열기, 키프레임 · 끝에 정확히 이동, 4배, 연결 10개, 인사 없이 끊기 30번, 우리 것이 아닌 메시지, 이상한 장면 이름, 25초 동안 읽지 않기, 연결 수 한도, 깨진 묶음. 서버 프로세스의 스레드와 메모리도 읽는다(`jcmd`, PowerShell). 약 3분 | 서버 둘이 필요하다: 9090번(진짜 묶음 `scene-0916`, `scene-1077`)과 9091번(깨진 묶음 — `node …/a_edge.mts --write-broken <폴더>`로 만든 뒤 `REPLAY_PORT=9091 REPLAY_DATA_DIR=<폴더>`로 켠다). 그다음 `node docs/plan-feature/assets/F14/checks/a_edge.mts` |
 | `d.js` | 단계 D의 측정: 전 / 후(화면 스레드의 스크립트 시간, 새로 잡는 메모리, 쓰레기 치우기 횟수, 긴 작업), CPU 6배 늦춤, 그리기 6초 멈춤, 다섯 번 되풀이, https 페이지. 약 4분 | **먼저 `before-page.tsx`를 `apps/ai_detection_viewer_client/src/app/measure-f14/page.tsx`로 복사하고 빌드한다**(끝나면 지우고 다시 빌드한다. 커밋하지 않는다). 배포용 빌드를 3100번에, 9090 · 9092번을 비워 둔다. `node …/d.js "$(pwd)"` (`SKIP_AB=1`이면 전 / 후와 CPU 늦춤을 건너뛴다) |

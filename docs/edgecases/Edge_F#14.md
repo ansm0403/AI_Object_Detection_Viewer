@@ -5,7 +5,8 @@
 > entry and the architecture section are written when the feature is finished.
 >
 > This file grows per step: **Step A (the replay server)**, **Step B (the receiving side)**,
-> **Step C (the Stream mode on screen)** and **Step D (slow and absent, measured)**, all 2026-12-08.
+> **Step C (the Stream mode on screen)**, **Step D (slow and absent, measured)** and **Step E (the full
+> regression and what it found)**, all 2026-12-08.
 
 ## Step A — the replay server (`apps/replay_server`)
 
@@ -325,3 +326,111 @@ falls 2.7 s behind in ten seconds (19 fps, 23 long tasks); the Stream mode stays
 (58 fps, none). At full speed both keep up, and the difference is headroom: 118 → 41 ms of script
 per second, 47.7 → 7.5 MB of new JS memory per second, 43 → 3 large collections in ten seconds.
 
+---
+
+## Step E — the full regression, and what it found — 2026-12-08
+
+### Context
+
+Step E ran every screen check of the earlier features once against the production build
+(`docs/plan-feature/assets/F14/checks/regress.js`: 51 scripts, one at a time, 13:03–14:36;
+`2026-12-08_stepE/regression_summary_1st.txt`): **2,308 passed, 26 failed, 2 did not start.** A
+run before it was stopped after its first script, which had already found Case 9. Sorting the 26
+and the 2:
+
+| What | Where | Verdict |
+|---|---|---|
+| The widest Review top bars wrap | fix-usage-2 `a.js` A-28 / A-29 (first run), F8 `e.js` ×2 | **Caused by F14** — Case 9 |
+| "The bar names the dataset" at 1024–1279 px | hide-coco ×12 | The fix for Case 9 hides the name there; the script's expectations follow the new rule |
+| The Stream screen received almost nothing | F14 `c.js` ×9, then the guide's Stream section | **Not the app** — Case 12; but looking for it found Cases 10 and 11, which are |
+| Three mode buttons expected in practice | fix-usage `a.js` 19-09 | Stale script (`Stream:off` is the fourth) |
+| The room left in the bar, pinned to the pixel | F8 `f2.js` | Stale numbers (the Stream button is 58 px) |
+| The top bar's text is the same in both languages | F12 `a.js` A-2 | Stale since the F13 follow-up (#30: the guide link is "가이드" / "Guide"); the F13 regression ran before that change |
+| A script error after the last item; two scripts not started | fix-usage `c.js`, `d.js`; F10 `b.js`, `c.js` | The runner passed the wrong arguments (fixed in `regress.js`: `EXTRA`) |
+
+### Case 9 — The fourth mode button made the widest top bars wrap (fixed, in three rounds)
+
+- **Symptom.** Three bars, each found by a different script of the regression: with every box
+  reviewed and the "Not saved" warning ("2424 / N", "888 rejected", "888 unsure", "88 edited",
+  "Not saved") the Review bar wrapped at 1024 and 1040 px; on the practice set it wrapped at
+  1280 px; Evaluate with 3D results on screen wrapped at 1024 px. The bar's slot has a fixed
+  height, so a wrapped line paints over the filter bar.
+- **Cause.** The `Stream` button is 58 px, and those bars had less than that to spare.
+- **Fix.** `Header.tsx`: the dataset's name "nuScenes" (51 px + a 12 px gap) is hidden on the fixed
+  layout below 1280 px, and in Review (the mode with the Practice toggle) below 1400 px — the same
+  pattern as the app title, with other widths. The badge next to it still names nuScenes in its
+  tooltip. At the user's window (1536 px) every mode shows the name.
+- **The three rounds.** (1) Hidden below 1280 px in every mode: the practice bar still wrapped at
+  1280 px. (2) Hidden only in Review, up to 1399 px, to keep what the hide-coco session had
+  promised ("the bar names the dataset") in the other modes: Evaluate with 3D results then
+  wrapped at 1024 px. (3) Both. Each round was found by running the old scripts again, not by
+  thinking about it — "the other modes have the room" was a guess.
+- **Open for the user:** whether something else should give way instead of the name.
+
+### Case 10 — The server compressed every WebSocket message (fixed)
+
+- **Symptom.** None while the machine was fast. When it slowed down, the browser received 0 to 5
+  sweeps a second instead of 20 and "Dropped by server" climbed.
+- **Cause.** Every browser offers `permessage-deflate` and the servlet container accepts it by
+  default (`new WebSocket(...).extensions` read `permessage-deflate;client_max_window_bits=15`).
+  So the server deflated every message. A profile of the server showed the sender in
+  `java.util.zip.Deflater` and `PerMessageDeflate.sendMessagePart`, writing 8 KB at a time — about
+  17 socket writes of 1–2 ms for one sweep instead of one write. Measured on the recording: a
+  sweep (203 KB) deflates to 67 %, a photo (JPEG) to 100 %.
+- **Fix.** `socket/NoCompressionFilter`: a servlet filter hides the `Sec-WebSocket-Extensions`
+  request header, so nothing is negotiated (`extensions` is now `""`). JUnit:
+  `aClientThatOffersCompressionIsNotGivenIt` (it failed before the filter).
+- **Why it was not seen before.** The Node client of step A (`a.mts`) does not offer compression,
+  and in the browser the cost fitted inside the 50 ms between two sweeps on an idle machine.
+- **What this costs.** Over a real network the stream is 4.2 MB/s instead of about 3 MB/s. If the
+  server is ever deployed, compression is a decision to take then, with a measurement.
+
+### Case 11 — One interrupted read closed the recording for every connection (fixed)
+
+- **Symptom.** After a connection closed at the wrong moment, the server logged
+  `Cannot read lidar … ClosedByInterruptException`, and from then on every connection got "The
+  recording could not be read" for that scene until the server was restarted (seen once, 15:23).
+- **Cause.** `ReplaySession.close()` interrupted the pacing thread. Java closes a `FileChannel`
+  when the thread reading it is interrupted — and the channel is shared by all connections.
+- **Fix.** Two layers. `ReplaySession.close()` wakes the pacer through its condition instead of
+  interrupting it. `Recording` reopens a channel that was closed under it: the interrupted reader
+  still fails, a reader that only stood next to it reads again, and a recording closed on purpose
+  stays closed. JUnit: `aReaderThatIsInterruptedDoesNotBreakTheRecordingForTheOthers` (failed
+  before), `aRecordingThatWasClosedStaysClosed`.
+- **Not caught by the step A edge checks** because it needs a close to land inside a read of a
+  fraction of a millisecond.
+
+### Case 12 — On a busy machine the checks' software renderer starves the page (not an app problem)
+
+- **Symptom.** `c.js` passed 41 / 41 alone and failed 9 items inside the regression; later the
+  guide's Stream section failed the same way, also alone: almost nothing received, most sweeps
+  dropped by the server, long tasks on the screen's thread.
+- **What was ruled out, by measuring.** The server (restarted: same), the recording file (random
+  reads 0.04 ms), the loopback connection (203 KB in 0.8 ms), the processor's plain speed, the
+  browser's basics (frame interval 16.7 ms, a 5 ms timer in 5.8 ms, worker round trip, local fetch).
+- **What it was.** The same playback **drawn with the graphics card** (`--use-angle=d3d11`,
+  headless, Intel UHD) received 20 and drew 20 a second, dropped nothing, and had no long task —
+  at the very time the software renderer (SwiftShader) managed 0 to 12. The software renderer
+  needs many idle processor cores; other programs were in use on the machine at those times. Why
+  exactly the machine could not give them was not established (no turbo, most cores parked, and
+  the system timer at its coarsest were all observed; none was proven to be the cause).
+- **What was done.** `CHECK_GL=gpu` (F14 `c.js`, `c_edge.js`) and `GUIDE_GL=gpu` (the guide's
+  capture and the demo recording) draw with the graphics card. The default stays software
+  rendering, which is the same on every machine. The guide's pictures of 2026-12-08 and the demo
+  video were taken with the graphics card.
+- **Two things learned about the machine, kept because they will come up again.** (1) Windows
+  gives a process in the background the coarsest system timer (15.6 ms) at times, and ignores its
+  request for a finer one (`timeBeginPeriod(1)` returned success and changed nothing). A timed
+  wait in the server then ends up to one tick late. That is not cumulative (sending is scheduled
+  against the clock), but at 4× two sweeps are 12.5 ms apart — less than a tick — so the pacer
+  wakes to find two due and skips the older one, as designed. Three JUnit tests that counted
+  sweeps at 4× failed in that state and now play at the recorded speed. (2) The step A check's
+  limits ("no sweep more than 30 ms late", "at 2× none is left out") hold only with a fine timer:
+  in the coarse state the Node client measured a median of 39 ms and lost 22–33 of 399 sweeps
+  at 2×.
+
+### Not tried (step E)
+
+- A second full regression on the final build: the scripts that failed or that read the top bar
+  were run again instead (see `2026-12-08_stepE/`).
+- The server behind a real network (compression, latency, loss).
