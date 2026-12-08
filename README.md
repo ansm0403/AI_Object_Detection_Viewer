@@ -332,6 +332,9 @@ nuScenes의 실측 3D 박스에만 동작하며, 3D가 추정값인 COCO에는 �
 - **라벨이 없는 순간의 박스는 채운 값이고, 그렇게 보입니다** — 라벨은 초당 2번뿐이라 그 사이의 박스는 앞뒤 라벨을 직선으로
   이은 값입니다. 채운 박스는 점선으로 그리고 "몇 초와 몇 초의 라벨 사이를 채운 값"이라고 적습니다. 버튼 하나로 라벨이 있는
   순간으로 갑니다
+- **보던 순간을 들고 넘어갑니다** — 검수(또는 평가, 탐색)의 3D 화면에서 `스트리밍으로 보기`를 누르면 지금 프레임의 순간에서
+  멈춘 채 열리고, 같은 자리의 `◂ 검수에서 보기`를 누르면 보던 순간과 가장 가까운 라벨의 프레임이 열립니다. 고른 박스도
+  그대로입니다. 프레임의 시각과 스트림의 라벨 시각이 같은 시계의 값이라 변환이 없습니다
 - **메시지의 약속은 파일 하나** — [`proto/replay/v1/replay.proto`](proto/replay/v1/replay.proto)에서 서버의 Java 코드와
   화면의 TypeScript 코드를 각각 만듭니다
 - **WebSocket 압축을 받지 않습니다** — 브라우저는 늘 압축(permessage-deflate)을 제안하고 서버는 기본으로 받아들입니다. 그러면
@@ -565,7 +568,7 @@ nuScenes의 공식 탐지 과제는 **3D 박스**를 대상으로 하고, 겹침
 | 2D 오버레이 | SVG (`viewBox` + `<rect>`) | bbox 좌표를 산술 없이 매핑, 브라우저가 스케일링 처리 |
 | 3D 데이터 | nuScenes-mini (+ MVP의 COCO val2017) | 화면은 실측 3D(nuScenes). MVP의 추정 3D(COCO)는 화면에서 숨기고 코드와 테스트로 남김 |
 | 데이터 파이프라인 | Python 3.13 (+ Pillow, 예측에는 ultralytics) | 오프라인 prep 스크립트가 nuScenes 관계형 테이블 → 장면별 정적 JSON으로 평탄화, `.pcd.bin` LiDAR를 `struct`로 디코드, 사진을 줄임 (devkit 미설치) |
-| 테스트 | Vitest | 순수 함수 / Zustand store / 셀렉터 / 좌표변환·투영 / 채점·표본·검색 단위 + 통합 테스트 **1,829개** (2026-12-08. 재생 서버에는 JUnit 60개가 따로 있습니다). 평가 숫자는 저장소의 실제 파일로 계산해 고정 |
+| 테스트 | Vitest | 순수 함수 / Zustand store / 셀렉터 / 좌표변환·투영 / 채점·표본·검색 단위 + 통합 테스트 **1,852개** (2026-12-08. 재생 서버에는 JUnit 60개가 따로 있습니다). 평가 숫자는 저장소의 실제 파일로 계산해 고정 |
 | 모노레포 | Nx 22.7 | 화면 앱의 워크스페이스. 재생 서버(Spring)는 같은 저장소에 있고 Gradle로 따로 빌드합니다 |
 | 스트리밍 재생 서버 | Java 25, Spring Boot 4.2, WebSocket, Protobuf | 녹화한 주행을 원래 간격대로 보내는 얇은 서버(Stream 모드 전용). 저장하는 것이 없습니다(DB, 로그인 없음). 메시지의 약속을 스키마 파일 하나에 두고 Java와 TypeScript 코드를 각각 만듭니다 |
 | 배포 | Vercel | Next.js 공식, GitHub 연동 자동 배포. 화면은 정적 서빙입니다(재생 서버는 배포하지 않았습니다) |
@@ -648,7 +651,7 @@ npm install
 npx nx dev ai_detection_viewer_client
 # → http://localhost:3000
 
-# 3. 테스트 (Vitest, 1,829개)
+# 3. 테스트 (Vitest, 1,852개)
 npx nx test ai_detection_viewer_client
 # 또는 앱 디렉토리에서
 cd apps/ai_detection_viewer_client && npm test

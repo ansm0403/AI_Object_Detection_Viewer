@@ -6,7 +6,8 @@
 >
 > This file grows per step: **Step A (the replay server)**, **Step B (the receiving side)**,
 > **Step C (the Stream mode on screen)**, **Step D (slow and absent, measured)** and **Step E (the full
-> regression and what it found)**, all 2026-12-08.
+> regression and what it found)**, all 2026-12-08. **The follow-up (the moment bridge)**, the same
+> day in a later session, is the last section (Case 13).
 
 ## Step A — the replay server (`apps/replay_server`)
 
@@ -434,3 +435,70 @@ and the 2:
 - A second full regression on the final build: the scripts that failed or that read the top bar
   were run again instead (see `2026-12-08_stepE/`).
 - The server behind a real network (compression, latency, loss).
+
+## Follow-up — the moment bridge (Review ↔ Stream) — 2026-12-08
+
+### Context
+
+- Design: `docs/plan-feature/F14_followup_moment_bridge.md`. Affected code: `lib/replay/moment.ts`
+  (new), `lib/replay/inbox.ts`, `connection.ts`, `receiver.ts`, `components/replay/useStream.ts`,
+  `components/viewer-3d/Viewer3D.tsx`, `app/page.tsx`. The server was not changed.
+- Check: `docs/plan-feature/assets/F14/checks/bridge.js` (45 checks; captures and its output in
+  `assets/F14/2026-12-08_bridge/`).
+
+### Case 13 — An Open followed at once by a Seek left the screen empty (fixed)
+
+- **Symptom.** With the design's "send `seek` right after `open`", entering Stream from frame 9
+  connected (`● Server · localhost:9090`) and the server logged `Opened scene-0916 (epoch 3)` —
+  but nothing was drawn: 0 sweeps, time bar `00.000 / 0.000 s`, no scene name. No error anywhere.
+- **Cause.** The server stamps the scene's description (`SceneInfo`) with the epoch of the Open.
+  The browser had already started the Seek's epoch (both commands leave before any answer comes),
+  and `Inbox` ignores every message of an epoch that is not current. So the description was
+  dropped as stale, the worker never got the LiDAR calibration (`makeSensorToRender`), and
+  `pumpSweep` waits for exactly that. The reconnect path sends the same Open + Seek pair and had
+  always worked — because there the description from the first connection was still held.
+- **The design doc had this wrong.** Its chapter 5 says an `open` followed by a `seek` "is enough"
+  and names the order of the two as the only risk (chapter 11). The order was right; what the
+  design did not look at is what the ANSWER to the first command is stamped with.
+- **Fix (browser only).** The scene's description stays valid across a jump inside that scene:
+  `Inbox.setEpoch(epoch, sameScene)` remembers the epoch of the latest Open and takes a `scene`
+  message of that epoch or later even when a newer epoch is current. `ReplayConnection` tells its
+  owner which kind each epoch is (`onEpoch(epoch, sameScene)`: a Seek keeps the scene, an Open
+  does not). A description of a scene that has been left for another is still ignored. Sweeps,
+  photos, boxes and clocks of the older epoch are ignored as before, so the scene's first moment
+  is never drawn on the way to the moment asked for (one sweep drawn, measured in `bridge.js`).
+- **Tests.** `inbox.test.ts` (three: taken after one jump, after several, not after another
+  Open), `receiver.test.ts` ("opened and jumped at once…"), `connection.test.ts` (Open and Seek
+  given before the socket opens arrive in that order, also after a failed first attempt; an Open
+  of another scene forgets the position).
+- **Why not the other way** (send the Seek only after the description has arrived): the scene's
+  first moment would be drawn first and then replaced — the wrong moment on screen for an instant,
+  and a second sweep through the buffers. With the fix the first thing drawn is the moment asked for.
+
+### Wrong expectations of the scripts (not app problems)
+
+- `bridge.js`, first runs: "a box selected" looked for the word `Object` in Review's details pane
+  (that word is Stream's; Review's says `SELECTED`). And "Review is where it was left" compared the
+  details pane with its text at the very start of the script — by then the photo pane's camera
+  had changed (`2D box` row: `1063, 469 · 499×168` → `0, 492 · 209×178`), which is the camera
+  choice of the steps in between and nothing the bridge touches. It now compares with the text
+  read just before leaving.
+
+### Measured and NOT changed
+
+- **The name tag and the button at 1024 px.** The 3D view is 392 px wide there; both corner
+  buttons are picture-only (25 px + 25 px). The tag ends 190 px before the button in Review,
+  Evaluate and Explore and 135 px before it in Stream. The longest tag (practice, 338 px) never
+  meets the button: Stream is off in practice, so the button is not offered.
+- **The way back from Evaluate or Explore goes to Review.** As designed (a box is judged in
+  Review). Shown to the user after building: it stays (2026-12-08, "둘 다 그대로 두고 커밋하자"), and
+  so does returning to the frame of the last moment seen when the trip was made by the top bar.
+
+### Not tried
+
+- A reconnect in the short time between entering Stream and the first sweep (the unit tests cover
+  a failed FIRST attempt; a drop after the Open was sent but before its answer is the reconnect
+  path, which re-sends Open + Seek).
+- Two tabs entering at different moments (each tab has its own connection; F14's two-tab check
+  still passes).
+- The full regression: the scripts this change can reach were run instead (see the checklist).

@@ -4007,6 +4007,102 @@ All on the production build; the browser has **no GPU here (software rendering)*
 - **하지 않은 것:** 서버의 공개 배포(사용자가 정한다) / 최종 빌드에서의 두 번째 전체 회귀 / 압축을 끈 뒤 화면 쪽 숫자를 다시 재기(위의 "잰 것"은 한가한 컴퓨터에서, 압축을 끄기 전의 값이다) / "라이브처럼" 스위치 / 카메라 6대 / 표준 기록 형식.
 -->
 
+## F14 follow-up — The moment bridge: the moment seen in Review opens in Stream, and back ✅ Done (2026-12-08)
+
+**Goal.** A frame looked at in Review (or Evaluate, Explore) opens in Stream at that frame's moment, paused; coming
+back, the labelled frame nearest to the moment the stream showed is opened. A button on the 3D view does it, and the
+top bar's mode buttons do the same. The selected box already crossed the modes; now the time does too.
+
+**Design:** `docs/plan-feature/F14_followup_moment_bridge.md` (approved 2026-12-08: "우선은 A만 하자", "추천대로
+진행하자"). **Edge case:** `docs/edgecases/Edge_F#14.md` Case 13. **Screens and the check's output:**
+`docs/plan-feature/assets/F14/2026-12-08_bridge/` (`compare.html#24` onward: the built screens after the mock-ups).
+Branch `feat/f14-moment-bridge` (from `main` `f65605a`, after PR #31 was merged). The server was not changed; no new
+library.
+
+### Scope (as built)
+
+- **Pure functions** — `lib/replay/moment.ts`: `frameTimeUs`, `nearestFrameId` (halfway → the earlier frame),
+  `frameAfterStream` (null = leave the frame alone: another scene, or nothing drawn). A frame's `timestamp` and the
+  stream's label times are the same clock value, so nothing is converted.
+- **Over** — `useStream` takes a fourth argument, `startUs`; on entering it posts `open` and then `seek`. The
+  connection remembers both and sends them in order when it opens (also after failed attempts).
+- **Back** — `handleSelectMode` reads the sweep on screen from the stream's fast path at the click and calls
+  `setSelectedFrame`. Every way out of Stream goes through it.
+- **Button** — `Viewer3D`'s `momentBridge`: `스트리밍으로 보기` / `◂ 검수에서 보기` (`View in Stream` /
+  `◂ View in Review`) left of "Reset view", picture only below 1280 px; not in practice mode, not while a box is
+  edited. The way back always goes to Review.
+- **Guide** — section 15: one picture (`stream-bridge`), two steps, one note; three new facts.
+
+### Done when (all met)
+
+- From frame 9 of scene-0916 the button opens Stream at 3.899 s (the label; the design says 3.90 ± 0.01), paused, the
+  boxes `measured`, the selected box still selected; the top bar's `스트리밍` does the same.
+- Paused at 12.250 s, `◂ 검수에서 보기` opens frame 26 (its label is at 12.400 s; the neighbours at 11.900 and
+  12.901 s). Stopped at the end → frame 41.
+- After another scene was opened inside Stream, Review is where it was left (scene and frame). With the app on a scene
+  the server has no recording of, Stream opens the server's first scene at ITS start, and the way back leaves the
+  app's frame alone.
+- No button in practice mode or in the box editor. Without a server the button leads to the cover; when the server
+  starts, the stream opens at the moment.
+- 1024 / 1280 / 1536 px: inside the 3D view, clear of the name tag and of "Reset view", no page scroll; picture only at
+  1024 px (25 px and 21 px wide; 127 px and 101 px with words).
+- Review ↔ Evaluate ↔ Explore keep the frame as before. The review records and box edits in the browser are
+  byte-for-byte the same after the trips.
+
+### Tests
+
+- App: **1,852** (1,829 + 23: `moment.test.ts` 16, `connection.test.ts` +3, `inbox.test.ts` +3,
+  `receiver.test.ts` +1). `tsc --noEmit` 0 errors, lint 0 errors, production build ok. The server's JUnit tests were not
+  run (no server code changed).
+- `assets/F14/checks/bridge.js`: **45 / 45** (production build on :3100, drawn with the graphics card).
+- Earlier scripts this change can reach, one at a time: 589 passed, 0 failed over 14 scripts (F13's two once more on the final build: 94 / 0) — fix-usage-2 `a` `e` `f`, F9 `b`, F10 `a` `b` (the
+  3D view's top-right corner), F12 ×4, F13 ×2, F14 `c` `c_edge` (Korean browser). **The full regression was not run.**
+- The guide: **186 facts, 0 different, 37 pictures.**
+
+### Decisions made while building (differences from the design, and why)
+
+- **The receiving side had to change** (the design said "an `open` followed by a `seek` is enough; nothing but the
+  screen changes"). The server stamps the scene's description with the Open's epoch; the browser had already begun the
+  Seek's epoch and dropped it as stale, so nothing could be drawn. Now the description stays valid across a jump
+  inside the scene (`Inbox.setEpoch(epoch, sameScene)`, `onEpoch(epoch, sameScene)`). Edge_F#14 Case 13. The server
+  is still untouched.
+- **The way back picks the nearest FRAME by its own time**, not "the nearest value in `scene.keyframeTimesUs`, then
+  the frame with that time" (design, chapter 5). The same result while both sides agree, and it still gives a frame if
+  a bundle and the app's data ever disagree by a label.
+- **The moment is read from the stream's fast path at the click** (`StreamSource.current`), not from `stream.shown`
+  (design, chapter 5): React's copy is refreshed every 250 ms, which at 20 sweeps a second is five sweeps old.
+- **Entering from frame 1 opens at the first label (0.000 s on the time bar)**, which is where Stream opened before:
+  the first sweep IS the first label. Nothing changed for that case.
+- **The helper is `frameTimeUs`**, not `momentOfFrame`: Explore already has a `momentOfFrame` with another meaning
+  (`lib/search/moments.ts`).
+- **Two F10 checks** (`a.js`, `b.js`: "the name tag does not run into Reset view") now measure against the corner's
+  leftmost button.
+- **The demo video was not recorded again** (5.2 MB): it shows playback; the corner's new button is not in it.
+
+### Shown to the user after building — settled: both stay (2026-12-08, "둘 다 그대로 두고 커밋하자")
+
+- Coming back from a Stream that was entered from Evaluate or Explore lands in Review (the design's open question).
+- A trip by the top bar also returns to the frame of the last moment seen, not the frame left (the design's accepted
+  price).
+
+### Not done
+
+- The button next to a box, "play only where this box is", approving inside Stream, the server's public deployment
+  (all outside the approved scope).
+- A second full regression; re-recording the demo video.
+
+<!-- KO (move to a localized file)
+## F14 후속 — 순간을 이어 가는 다리: 검수에서 보던 순간이 스트리밍에서 열리고, 돌아온다 ✅ 완료 (2026-12-08)
+- **목표:** 검수(또는 평가, 탐색)에서 보던 프레임의 순간에서 스트리밍이 멈춘 채 열리고, 돌아오면 스트리밍이 보이던 순간과 가장 가까운 라벨의 프레임이 열린다. 3D 화면의 버튼과 맨 위 줄의 모드 버튼이 같은 일을 한다. 고른 박스는 이미 넘어갔고, 이제 시각도 넘어간다.
+- **설계:** `docs/plan-feature/F14_followup_moment_bridge.md`(2026-12-08 승인: "우선은 A만 하자", "추천대로 진행하자"). 경계 사례 `Edge_F#14.md` Case 13. 화면과 확인 결과 `docs/plan-feature/assets/F14/2026-12-08_bridge/`(`compare.html#24`부터 만든 화면). 브랜치 `feat/f14-moment-bridge`(PR #31이 합쳐진 `main` `f65605a`에서). 서버는 고치지 않았고 새 라이브러리도 없다.
+- **만든 것:** 순수 함수 `lib/replay/moment.ts`(`frameTimeUs`, `nearestFrameId` — 딱 가운데면 앞 프레임, `frameAfterStream` — 장면이 다르거나 그린 것이 없으면 그대로 둔다) / 가는 길: `useStream`의 넷째 인자 `startUs`(들어갈 때 `open` 뒤에 `seek`) / 오는 길: `handleSelectMode`가 누르는 순간의 화면 sweep 시각을 읽어 `setSelectedFrame` / 버튼: `Viewer3D`의 `momentBridge`(`스트리밍으로 보기` · `◂ 검수에서 보기`, `Reset view`의 왼쪽, 1280px 아래는 그림만, 연습 모드와 박스 편집 화면에는 없음, 돌아가는 곳은 늘 검수) / 사용법 15절에 그림 하나, 단계 둘, 알아 둘 것 하나.
+- **완료 기준(모두 충족):** scene-0916의 9번 프레임 → 3.899초에서 멈춘 채, 박스 `measured`, 고른 박스 그대로(맨 위 줄로 넘어가도 같다) / 12.250초에서 멈추고 돌아오면 26번(라벨 12.400초), 끝에서 돌아오면 41번 / 스트리밍 안에서 다른 장면을 본 뒤 돌아오면 검수는 떠날 때 그대로, 서버에 녹화가 없는 장면에서는 서버의 첫 장면이 그 장면의 처음에서 열리고 돌아와도 프레임 그대로 / 연습 모드와 편집 화면에는 버튼 없음 / 서버 없이 누르면 안내, 서버가 켜지면 그 순간에서 열림 / 1024 · 1280 · 1536px에서 이름표 · `Reset view`와 겹치지 않고 스크롤 없음(글자 있을 때 127 · 101px, 그림만 25 · 21px) / 검수 · 평가 · 탐색 사이는 예전과 같음 / 브라우저의 검수 기록과 박스 수정은 바이트 그대로.
+- **테스트:** 앱 1,852개(1,829 + 23). `tsc --noEmit` 오류 0, 린트 오류 0, 배포용 빌드 성공. 서버의 JUnit은 돌리지 않았다(서버 코드를 바꾸지 않았다). `bridge.js` 45 / 45. 이 변경이 닿는 옛 스크립트만 하나씩: 589 passed, 0 failed over 14 scripts (F13's two once more on the final build: 94 / 0)(fix-usage-2 `a` `e` `f`, F9 `b`, F10 `a` `b`, F12 넷, F13 둘, F14 `c` `c_edge`). **전체 회귀는 돌리지 않았다.** 사용법: 확인 186 · 다름 0 · 그림 37장.
+- **계획과 달라진 점:** ① **받는 쪽을 고쳐야 했다.** 설계는 "`open` 바로 뒤에 `seek`을 보내면 된다"고 했지만, 서버가 장면 설명에 `open`의 세대 번호를 찍어 보내고 브라우저는 이미 `seek`의 세대로 넘어가 그 설명을 버려서 아무것도 그리지 못했다 → 장면 설명은 같은 장면 안의 점프를 넘어 유효하다(`Inbox.setEpoch(epoch, sameScene)`). 서버는 여전히 그대로다. ② 돌아올 때 `keyframeTimesUs`를 거치지 않고 프레임의 시각으로 바로 가장 가까운 프레임을 고른다(결과는 같고, 묶음과 앱의 데이터가 라벨 하나 어긋나도 프레임이 나온다). ③ 순간은 `stream.shown`이 아니라 누르는 순간의 `StreamSource.current`에서 읽는다(React 쪽 값은 250ms, sweep 다섯 개만큼 낡았다). ④ 1번 프레임에서 들어가면 예전과 같은 자리(첫 sweep이 첫 라벨이다). ⑤ 함수 이름은 `frameTimeUs`(탐색에 뜻이 다른 `momentOfFrame`이 이미 있다). ⑥ F10의 확인 둘은 모서리의 가장 왼쪽 버튼을 기준으로 잰다. ⑦ 시연 영상은 다시 찍지 않았다(5.2MB. 재생 장면이고 새 버튼은 영상에 없다).
+- **만든 뒤 사용자에게 보인 것 — 둘 다 그대로 두기로 정해졌다(2026-12-08, 사용자: "둘 다 그대로 두고 커밋하자"):** 평가 · 탐색에서 들어갔다가 돌아오면 검수로 간다 / 맨 위 줄로 다녀와도 떠날 때의 프레임이 아니라 마지막으로 본 순간의 프레임으로 돌아온다.
+- **하지 않은 것:** 박스 옆 버튼, "그 박스가 나오는 구간만 재생", 스트리밍 안에서의 승인 · 반려, 서버의 공개 배포(모두 승인된 범위 밖) / 두 번째 전체 회귀 / 시연 영상 다시 찍기.
+-->
+
 ## Roadmap — F3+ direction (agreed 2026-11-25) 🧭 Direction only, nothing planned yet
 
 > **Status:** direction agreed in discussion. **No feature below is planned or approved for

@@ -1831,6 +1831,19 @@ thread is reading a file through a `FileChannel` at that moment, Java closes the
 every thread that uses it. The replay server shares one recording file between all connections, so
 it wakes its threads instead of interrupting them and reopens the file if it was closed anyway.
 
+**Moment bridge (순간을 이어 가는 다리) — F14 follow-up**
+Carrying the MOMENT (a time inside a scene) between the keyframe view and Stream, the way the
+selected object is already carried between all modes. Going over, the frame on screen gives its
+time and Stream opens there, paused; coming back, the labelled frame nearest to the sweep on screen
+is opened. It needs no conversion because a frame's `timestamp` and the stream's label times are
+the same nuScenes clock value. Like a bookmark that works in both a book's chapter list and its
+audiobook: one position, two ways of reading it.
+
+**Nearest labelled frame (가장 가까운 라벨의 프레임)**
+Stream can stop at any of about 400 sweeps; the keyframe view has only the 41 moments with labels.
+Coming back, the frame whose label time is closest to the sweep on screen is chosen (exactly
+halfway: the earlier one). After the last label that is the last frame.
+
 <!-- KO (move to a localized file)
 ## 스트리밍 재생 용어 (F14, 2026-12-08)
 
@@ -1899,4 +1912,12 @@ Windows에서는 그 칸이 15.6ms까지 거칠 수 있고(프로세스마다 Wi
 **스레드 인터럽트 (Java)** — 스레드에게 "하던 일을 멈춰라"고 알리는 Java의 방법. 뜻밖의 부작용이 하나 있다: 그 스레드가 그 순간
 `FileChannel`로 파일을 읽고 있으면 Java가 그 채널을 닫는다 — 그 채널을 쓰는 모든 스레드에게. 재생 서버는 녹화 파일 하나를 모든
 연결이 함께 쓰므로, 스레드를 인터럽트하지 않고 깨우며, 그래도 닫혔으면 파일을 다시 연다.
+
+**순간을 이어 가는 다리 (moment bridge) — F14 후속** — 장면 안의 한 시각(순간)을 키프레임 화면과 스트리밍 사이에서 넘겨 주는 것.
+고른 물체는 이미 모든 모드를 넘어간다. 가는 길에는 지금 프레임의 시각에서 스트리밍이 멈춘 채 열리고, 오는 길에는 화면에 보이던
+sweep과 가장 가까운 라벨의 프레임이 열린다. 프레임의 `timestamp`와 스트림의 라벨 시각이 같은 시계의 값이라 변환이 없다. 책의
+목차와 오디오북 양쪽에서 통하는 책갈피와 같다: 자리는 하나, 읽는 방식이 둘.
+
+**가장 가까운 라벨의 프레임** — 스트리밍은 약 400개의 sweep 어디에서나 멈출 수 있지만 키프레임 화면에는 라벨이 있는 41개의 순간뿐이다.
+돌아올 때는 화면의 sweep과 라벨 시각이 가장 가까운 프레임을 고른다(딱 가운데면 앞 프레임). 마지막 라벨 뒤라면 마지막 프레임이다.
 -->

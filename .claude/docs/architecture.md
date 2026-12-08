@@ -3384,6 +3384,46 @@ own granularity (two values refreshed every 250 ms are subtracted), not a lag.
 "Before" is the keyframe view's way of handling a frame applied to every sweep on the screen's
 thread (`assets/F14/checks/before-page.tsx`, not part of the app).
 
+### The moment bridge (F14 follow-up, 2026-12-08)
+
+The frame on screen in the keyframe view (Review, Evaluate, Explore) is the moment Stream opens at,
+and the moment Stream shows is the frame the keyframe view opens at. Design:
+`docs/plan-feature/F14_followup_moment_bridge.md`; check: `assets/F14/checks/bridge.js`; edge case:
+`Edge_F#14.md` Case 13. The server was not changed.
+
+- **One clock, no conversion.** `Frame.timestamp` and the stream's label times are the same
+  nuScenes microseconds (frame 9 of scene-0916 is `1538984237446737` on both sides).
+  `lib/replay/moment.ts` (pure, imports nothing): `frameTimeUs`, `nearestFrameId` (halfway → the
+  earlier frame; before the first → the first; after the last → the last) and `frameAfterStream`
+  (null = "leave the frame alone": another scene, or nothing was ever drawn).
+- **Over** (`useStream(enabled, preferredScene, selectedId, startUs)`): on entering, `open` and then
+  `seek(startUs)` are posted at once. `ReplayConnection` remembers both and sends them in that
+  order when a connection opens — the first time or after a failed attempt — so "no server yet"
+  needs no special case. An `open` of another scene forgets the position, so the moment is never
+  carried into the scene the server falls back to.
+- **Back** (`handleSelectMode` in `page.tsx`, the only way out of Stream): reads the sweep on screen
+  from the fast path at the click (`StreamSource.current.timeUs`, `.scene.name` — not React state,
+  which is up to 250 ms old) and calls the store's `setSelectedFrame`. The selection is not
+  touched.
+- **Not a new state** (Rule #2): the moment is read from the frame on the way over and from the
+  stream on the way back. Nothing stores "the moment".
+- **The same rule by every way**: the top bar's mode buttons and the new button both go through
+  `handleSelectMode`. The button is only an entrance placed where its effect is seen.
+- **The button** (`Viewer3D`'s `momentBridge: { to: 'stream' | 'review'; onGo }`): in the top-right
+  corner's row, left of "Reset view" — `스트리밍으로 보기` / `◂ 검수에서 보기` (`View in Stream` /
+  `◂ View in Review`), `data-part="moment-bridge"`, `data-to`. Below 1280 px only its picture, like
+  "Reset view". Not offered in practice mode (Stream is off there) nor while a box is edited. The
+  way back always goes to Review, also when Stream was entered from Evaluate or Explore.
+- **A rule changed on the receiving side.** `Inbox` ignores messages of an epoch that is not
+  current — except the scene's description, which stays valid across a jump INSIDE that scene
+  (`Inbox.setEpoch(epoch, sameScene)`; `ConnectionDeps.onEpoch(epoch, sameScene)`: a Seek keeps the
+  scene, an Open does not). Without it the server's answer to the Open arrived under an epoch the
+  Seek had already ended, was dropped, and nothing could be drawn (no calibration).
+- **Measured** (`bridge.js`, 45 checks, production build, drawn with the graphics card): frame 9 →
+  the stream stands at 3.899 s (its label), 72 measured boxes, one sweep of 34,752 points; paused
+  at 12.250 s → Review opens frame 26 (label at 12.400 s); stopped at the end → frame 41; button
+  127 px / 101 px wide at 1536 and 1280 px, 25 px / 21 px (picture only) at 1024 px.
+
 <!-- KO (move to a localized file)
 ## 스트리밍 재생 (F14, 2026-12-08) — 현재
 
@@ -3421,6 +3461,21 @@ LiDAR sweep, 점 약 34,700개 전부, 앞 카메라, 박스). **로그 재생�
 - **모드 버튼 넷은 한글 화면에서 한글이다**(탐색 / 검수 / 평가 / 스트리밍. 영어 화면은 Explore / Review / Evaluate / Stream).
   사용자가 정했다(2026-12-08). "이름은 영어로 둔다"(F12)의 세 번째 예외다(`가이드`, "스트리밍" 칸 제목 다음). 앱의 한글 문장과
   사용법도 한글 이름으로 부른다. 언어와 무관한 이름은 `data-mode`이고 확인 스크립트는 그것으로 버튼을 찾는다.
+- **순간을 이어 가는 다리 (F14 후속, 2026-12-08):** 키프레임 화면(검수 · 평가 · 탐색)의 지금 프레임이 스트리밍이 열리는 순간이고,
+  스트리밍이 보이던 순간이 키프레임 화면이 열리는 프레임이다. 서버는 고치지 않았다. ① 두 쪽이 같은 시계라 변환이 없다
+  (`Frame.timestamp` = 스트림의 라벨 시각, 마이크로초). 순수 함수는 `lib/replay/moment.ts`(`frameTimeUs`, `nearestFrameId` — 딱
+  가운데면 앞 프레임, `frameAfterStream` — 장면이 다르거나 그린 것이 없으면 `null` = 그대로 둔다). ② 가는 길: `useStream`의 넷째
+  인자 `startUs`. 들어갈 때 `open` 바로 뒤에 `seek`을 보낸다. `ReplayConnection`이 둘을 기억했다가 연결이 열릴 때 그 순서로 보내므로
+  서버가 아직 없어도 따로 다룰 것이 없고, 다른 장면을 `open`하면 위치를 잊는다(서버가 다른 장면으로 열 때 순간을 넘기지 않는다).
+  ③ 오는 길: `page.tsx`의 `handleSelectMode`(스트리밍에서 나가는 유일한 길)가 누르는 순간의 화면 sweep 시각을
+  `StreamSource`에서 읽어 `setSelectedFrame`을 부른다(React 상태는 250ms까지 낡았다). ④ 새 상태가 없다(규칙 2): 순간을 저장하는
+  곳이 없다. ⑤ 맨 위 줄의 모드 버튼과 새 버튼이 같은 함수를 지나므로 규칙이 하나다. ⑥ 버튼은 `Viewer3D`의 `momentBridge`
+  (`data-part="moment-bridge"`, `data-to`): 오른쪽 위 줄에서 `Reset view`의 왼쪽, 1280px 아래에서는 그림만, 연습 모드와 박스를
+  고치는 화면에는 없다. 돌아가는 곳은 늘 검수다. ⑦ **받는 쪽 규칙이 하나 바뀌었다**: `Inbox`는 지금 세대가 아닌 메시지를 버리지만
+  **장면 설명은 같은 장면 안의 점프를 넘어 유효하다**(`setEpoch(epoch, sameScene)`, `onEpoch(epoch, sameScene)`). 그렇지 않으면
+  `open`에 대한 서버의 답이 `seek`이 이미 끝낸 세대의 것으로 도착해 버려지고, 보정값이 없어 아무것도 그리지 못한다(Edge_F#14 Case 13).
+  ⑧ 잰 것(`bridge.js` 45개): 9번 프레임 → 3.899초, 박스 72개 `measured`, sweep 하나(점 34,752개) / 12.250초에서 멈추고 돌아오면
+  26번(라벨 12.400초) / 끝에서 돌아오면 41번 / 버튼 폭 127 · 101px(1536 · 1280px), 그림만 25 · 21px(1024px).
 -->
 
 ## Separation of Concerns
@@ -3691,7 +3746,7 @@ Tests follow the same layer boundaries as "Separation of Concerns". Each layer h
 | `lib/search/`, `lib/scenes/`, `lib/data/` | Unit | (F7) Condition value = the boxes it names; normalisation; hits, order, stepping across scenes; which scenes to request next (a hanging scene does not block the others); cache eviction order |
 | Shipped data     | Unit (reads `public/`)    | (F5–F7) The numbers the docs quote are computed from the shipped files (`sample-data.test.ts`, `scene-files.test.ts`): if the data or the rules change, the test says which number moved |
 | `store/`         | Unit                      | Actions update state correctly; selectors return expected data. (F4) `review-store`: built per test with an in-memory storage backend (`createReviewStore(backend)`) — save / load / validate / storage failure |
-| `lib/replay/`    | Unit                      | (F14) Codec round trip; the point transform equals the app's own transform; drop rule and epoch filter; buffer pool; nearest photo; box sources; reconnect and restore; the receiver against fake sockets; box edges; the render queue |
+| `lib/replay/`    | Unit                      | (F14) Codec round trip; the point transform equals the app's own transform; drop rule and epoch filter (the scene's description survives a jump inside the scene); buffer pool; nearest photo; box sources; reconnect and restore (an open and a seek given before the connection opens); the receiver against fake sockets; box edges; the render queue; (F14 follow-up) the nearest labelled frame to a moment |
 | `apps/replay_server` | JUnit (`./gradlew test`) | (F14) Clock, seek plan, outbound queue, bundle reading and broken bundles, the session with real threads, one real WebSocket round trip. Uses a one-second bundle the tests write themselves |
 | `components/`    | (MVP) none                | Rendering is verified manually. Only extracted pure functions are tested |
 | Integration      | Starting Step 5           | store + 2D + 3D respond to the same `selectedObjectId`          |
