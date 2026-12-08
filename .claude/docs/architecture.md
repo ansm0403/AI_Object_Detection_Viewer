@@ -3366,7 +3366,11 @@ were not taken again afterwards. The automatic checks draw with a software rende
 many idle cores: on a busy machine it starves the page and the receiving checks fail for a reason
 that is not the app's (Case 12; `CHECK_GL=gpu` / `GUIDE_GL=gpu` draw with the graphics card
 instead — one such run, headless with the integrated GPU: 20 received and 20 drawn a second,
-nothing dropped, no long task).
+nothing dropped, no long task). **In the user's own Chrome** (production build, after the
+compression fix, four plays): 20.0 received and 20.0 drawn a second, nothing dropped on either
+side — once with hardware acceleration off (`Microsoft Basic Render Driver`, software) and once
+with it on (Intel UHD). The panel's "Behind" read at most 270 and 257 ms, which is the readout's
+own granularity (two values refreshed every 250 ms are subtracted), not a lag.
 
 | | |
 |---|---|

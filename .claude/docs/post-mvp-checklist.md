@@ -3892,6 +3892,22 @@ All on the production build; the browser has **no GPU here (software rendering)*
   final build: **358 / 358** over the nine scripts that had failed or that read the top bar (F14's two drawn with the
   graphics card). F10 `b.js` 53 / 54 (B-01, the known timing item: 283 ms; 183 ms in the F13 regression) and `c.js` 84 / 84, run after the runner was fixed.
 - The guide (`scripts/guide/capture.js`, drawn with the graphics card): **183 facts, 0 different, 36 pictures.**
+- **In the user's own Chrome** (2026-12-08, production build on :3100, after the compression fix, the replay server on
+  the same machine; read from screen captures during playback, four plays, a reload before the fourth): **20.0
+  received and 20.0 drawn a second** (4.6–4.7 MB/s, 34,656–34,784 points) at about 5, 10 and 15 s; **dropped here 0,
+  dropped by server 0**; the largest "Behind" seen was 270 ms. **That Chrome was drawing in software too**:
+  `chrome://gpu` reported `ANGLE (Microsoft, Microsoft Basic Render Driver … Direct3D11)`, Windows' software
+  renderer — hardware acceleration was switched off. **With hardware acceleration on** (`ANGLE (Intel, Intel(R) UHD
+  Graphics … Direct3D11)`, the same procedure, four plays): again **20.0 received, 20.0–21.0 drawn, nothing dropped on
+  either side**, largest "Behind" 257 ms; the two rates flicked between 19 and 21 more often than without the GPU
+  (a one-second window over 20 arrivals a second; with nothing dropped it is not loss — why more often was not
+  established). These two are the only measurements of the shipped code in a real browser; the tables above are the
+  headless ones.
+- **"Behind" on the panel cannot be read finer than about a quarter of a second.** It subtracts the moment on
+  screen as of the panel's last refresh (every 250 ms) from the server's last clock message (every 250 ms), so a
+  screen that is exactly in step can show up to about 250 ms + one sweep. The 257 and 270 ms above are that
+  granularity, not a lag — which is why the GPU did not lower them. A finer readout would compare the two at the same
+  instant; not done.
 
 ### Tests
 
@@ -3984,6 +4000,7 @@ All on the production build; the browser has **no GPU here (software rendering)*
 - **단계 E(마무리):** 전체 회귀(스크립트 51개) 2,308 통과 / 26 실패 / 2개 시작 못 함. 가리면 — F14가 만든 것: 가장 긴 맨 위 줄의 꺾임(고침) / 그 수정이 만든 것: "맨 위 줄에 데이터셋 이름"(기대값을 고침) / 앱 문제가 아닌 것: 자동 확인의 소프트웨어 렌더러가 Stream 화면을 굶김(9개) / 낡은 스크립트 셋 / 실행기의 인자 실수. 고친 뒤 최종 빌드에서 9개를 다시 돌려 358 / 358. 사용법은 확인 183 · 다름 0 · 그림 36장.
 - **단계 E에서 찾아 고친 것:** ① 서버가 WebSocket 메시지를 모두 압축하고 있었다(브라우저가 제안하면 기본으로 받아들임. sweep 하나가 8KB 조각 약 17번의 쓰기, 크기는 67%로만) → `NoCompressionFilter` ② 읽던 스레드가 인터럽트되면 녹화 파일이 모든 연결에 닫혔다 → 재생 스레드는 깨우고, `Recording`은 다시 연다 ③ `Stream` 버튼 58px 때문에 맨 위 줄이 세 군데서 꺾였다 → `nuScenes` 글자를 1280px 아래에서(Review는 1400px 아래에서) 숨김. 세 번에 걸쳐 고쳤고 매번 옛 스크립트가 찾았다 ④ 자동 확인을 그래픽 카드로도 돌릴 수 있게(`CHECK_GL=gpu`, `GUIDE_GL=gpu`) — 같은 재생이 그래픽 카드로는 받음 20 · 그림 20 / 초, 버림 0.
 - **단계 E 뒤(사용자의 결정):** 모드 버튼 넷을 한글 화면에서 한글로(탐색 / 검수 / 평가 / 스트리밍). 앱의 한글 문장 7곳, 사용법의 글과 그림 36장, 시연 영상을 맞췄다(사용법 확인 183 · 다름 0). 확인 스크립트 57개가 버튼을 `data-mode`로 찾게 고쳤지만 **돌려 보지 않았다**(사용자가 회귀를 돌리지 말라고 했고 폭은 직접 본다). `nuScenes` 글자를 숨기는 것은 괜찮다고 했다. 숨은 탭에서도 계속 받고 돌아오면 지금 순간을 보이는 것은 설계대로 둔다.
+- **사용자가 실제 Chrome에서 잰 값(2026-12-08, 배포용 빌드, 압축을 끈 뒤, 같은 컴퓨터의 재생 서버. 재생 중의 화면을 캡처해 읽음. 네 번, 네 번째 앞에 새로 고침):** 5 · 10 · 15초쯤에서 받음 20.0 · 그림 20.0 / 초(4.6 ~ 4.7MB/s, 점 34,656 ~ 34,784개), `Dropped here` 0, `Dropped by server` 0, `Behind`의 가장 큰 값 270ms. **그 Chrome도 소프트웨어로 그리고 있었다**: `chrome://gpu`의 `GL_RENDERER`가 `Microsoft Basic Render Driver`(Windows의 소프트웨어 렌더러)였다 — 그래픽 가속이 쓰이지 않는 상태다. **그래픽 가속을 켠 뒤**(`Intel(R) UHD Graphics`, 같은 절차, 네 번)에도 받음 20.0 · 그림 20.0 ~ 21.0 / 초, 버림 0, `Behind`의 가장 큰 값 257ms. 두 값이 19 ~ 21을 오가는 일이 가속을 껐을 때보다 잦았다(1초 창에 19개가 들어오느냐 21개가 들어오느냐의 차이이고 버린 것이 0이므로 빠진 것은 아니다. 왜 더 잦은지는 확인하지 못했다). 실제 브라우저에서 지금 코드를 잰 값은 이 둘이다. **칸의 `Behind`는 약 0.25초보다 곱게 읽을 수 없다**: 칸이 마지막으로 새로 고친 때(250ms마다)의 화면 순간을 서버의 마지막 시계 메시지(250ms마다)에서 빼기 때문에, 정확히 맞춰 그리고 있어도 250ms + sweep 하나까지 나올 수 있다. 257 · 270ms는 그 눈금이지 늦음이 아니다(그래서 GPU로도 줄지 않았다).
 - **단계 E에서 만든 것:** 사용법 15절 "녹화한 주행을 흘려 보기", 시연 영상 `public/demo/stream.webm`(27초, 5.2MB. 서버 없음 안내와 사용법이 가리킨다), README의 Stream 절과 틀리게 된 줄.
 - **계획과 달라진 점:** 재생은 모든 센서가 첫 데이터를 낸 순간에서 시작(앞 카메라가 약 35ms 먼저) / 느린 연결의 처리는 직접 만든 줄과 보내는 스레드 / 포트 9090(8080은 Windows 예약 구간) / NestJS 뼈대의 폴더와 설정은 지웠지만 루트 의존성 아홉 개는 남김(잠금 파일이 어긋나 있어 지우면 테스트 러너가 멈춘다) / sweep마다 208KB를 새로 잡던 것을 코드를 읽다 찾아 고침 / 채운 박스는 클래스 색 그대로 점선(사용자: 색은 이대로, 불편하면 바꾼다) / 임시 페이지 `/stream-check`는 단계 C에서 지움 / 엣지 검증이 찾아 고친 것 여섯(깨진 묶음, 짧은 데이터 파일, 긴 이름, 멈춘 화면의 사진, 언어 버튼, 390px).
 - **알려진 한계:** 실시간이 아니다 / 키프레임 사이의 박스는 채운 값(점선과 글자로 구분) / 좌표는 1cm로 깎은 값 / 서버와 nuScenes 원본으로 만든 묶음이 필요하고 공개 사이트에는 없다 / GPU 없이, 한 컴퓨터에서 잼 / 브라우저의 WebSocket이 주는 메시지 버퍼는 피할 수 없다. Worker 쪽 메모리는 재지 못했다 / 앞 카메라 하나, 사진 위 2D 박스 없음, 이 모드에서 검수 · 평가 · 수정 없음.
