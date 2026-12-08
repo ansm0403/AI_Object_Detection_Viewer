@@ -15,6 +15,12 @@
  *  - Anything stamped with an epoch other than the current one belongs to a moment
  *    the user already left (a seek or a new scene happened): it is ignored and
  *    counted separately, not as a drop.
+ *  - One exception: the description of the scene. It is stamped with the epoch of
+ *    the Open, and it is still true after a jump INSIDE that scene. When a jump
+ *    follows the Open at once (Stream entered at a moment: Open, then Seek, before
+ *    the server has answered), the description arrives under an epoch that is
+ *    already left — and without it no sweep can be drawn. So it is taken as long
+ *    as no other scene has been opened since.
  *
  * The same rule runs on the server for a slow connection
  * (`apps/replay_server` … `OutboundQueue`); this is the receiving half.
@@ -38,6 +44,8 @@ export type InboxCounts = {
 
 export class Inbox {
   private epoch = 0;
+  /** The epoch of the latest Open: scene info from this epoch on describes the scene that is open. */
+  private sceneEpoch = 0;
   private lidar: Lidar | null = null;
   private camera: Camera | null = null;
   private clock: Clock | null = null;
@@ -47,9 +55,13 @@ export class Inbox {
   /**
    * Starts a new epoch (the user opened a scene or jumped). What waits belongs
    * to the moment being left, so it is forgotten — not counted as dropped.
+   *
+   * @param sameScene The epoch is a jump inside the scene that is already open (a
+   *   Seek), not an Open: that scene's description stays valid.
    */
-  setEpoch(epoch: number): void {
+  setEpoch(epoch: number, sameScene = false): void {
     this.epoch = epoch;
+    if (!sameScene) this.sceneEpoch = epoch;
     this.lidar = null;
     this.camera = null;
     this.clock = null;
@@ -63,6 +75,11 @@ export class Inbox {
   /** Takes in one decoded message. Returns false when it was ignored as stale. */
   accept(message: Incoming): boolean {
     if (message.epoch !== this.epoch) {
+      // The open scene's description, overtaken by a jump inside that scene: still true.
+      if (message.kind === 'scene' && message.epoch >= this.sceneEpoch && message.epoch < this.epoch) {
+        this.ordered.push(message);
+        return true;
+      }
       this.counts.stale += 1;
       return false;
     }

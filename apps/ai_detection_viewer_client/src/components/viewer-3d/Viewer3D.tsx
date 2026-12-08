@@ -85,7 +85,27 @@ type Viewer3DProps = {
   sceneExtra?: ReactNode;
   // (F14) Something laid over the whole view (the "no replay server" message).
   cover?: ReactNode;
+  // (F14 follow-up) The button left of "Reset view" that shows the moment on
+  // screen in the other kind of view: `to: 'stream'` in the keyframe view,
+  // `to: 'review'` in Stream — the same place both ways. It is here because
+  // what it changes is what this view shows. The view only draws the button;
+  // what going over means is the page's (`onGo`). Absent → no button.
+  momentBridge?: { to: 'stream' | 'review'; onGo: () => void };
 };
+
+// The button's picture on the way to Stream: two waves (something that keeps
+// coming). On the way back it is an arrow pointing back.
+const STREAM_WAVES = (
+  <svg width="13" height="12" viewBox="0 0 13 12" aria-hidden="true" className="shrink-0">
+    <path
+      d="M1 4c2-2.4 3.5 2.4 5.5 0s3.5-2.4 5.5 0M1 8.4c2-2.4 3.5 2.4 5.5 0s3.5-2.4 5.5 0"
+      stroke="currentColor"
+      fill="none"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+    />
+  </svg>
+);
 
 export function Viewer3D({
   frame,
@@ -109,6 +129,7 @@ export function Viewer3D({
   framingKey,
   sceneExtra,
   cover,
+  momentBridge,
 }: Viewer3DProps) {
   const t = useTr();
   // Bumped by the "Reset view" button; the scene puts the camera back when it
@@ -235,6 +256,46 @@ export function Viewer3D({
           {pathLegend}
         </div>
       )}
+      {/* Top-right corner: the buttons that act on this view, in one row. The
+          row itself lets clicks through (the 6px between the buttons belongs
+          to the scene); "Reset view" stays where it always was, at the right. */}
+      <div className="absolute top-2 right-2 z-10 flex items-center gap-1.5 pointer-events-none">
+      {momentBridge && (
+        <button
+          type="button"
+          data-part="moment-bridge"
+          data-to={momentBridge.to}
+          title={
+            momentBridge.to === 'stream'
+              ? t(
+                  'Opens Stream at this frame’s moment, paused, with the same box selected. Press Play there to see the seconds around it, 20 sweeps a second.',
+                  '이 프레임의 순간에서 스트리밍을 멈춘 채로 엽니다. 고른 박스는 그대로입니다. 거기서 Play를 누르면 앞뒤 몇 초를 초당 20번으로 볼 수 있습니다.',
+                )
+              : t(
+                  'Opens Review at the labelled frame nearest to the moment on screen. The selected box stays selected.',
+                  '화면에 보이는 순간과 가장 가까운 라벨의 프레임을 검수에서 엽니다. 고른 박스는 그대로입니다.',
+                )
+          }
+          aria-label={momentBridge.to === 'stream' ? t('View in Stream', '스트리밍으로 보기') : t('View in Review', '검수에서 보기')}
+          onClick={(event) => {
+            momentBridge.onGo();
+            // Like "Reset view": a mouse click must not leave the focus here
+            // (the same button is the way back, so Space would bounce between
+            // the two views).
+            if (event.detail > 0) event.currentTarget.blur();
+          }}
+          // The colours of a mode button that is on (sky), so it reads as "to
+          // another mode"; the size of "Reset view" next to it.
+          className="pointer-events-auto inline-flex items-center gap-1.5 h-6 px-1.5 xl:px-2 rounded-md text-[11px] whitespace-nowrap text-sky-200 bg-zinc-900/85 ring-1 ring-inset ring-sky-400/50 transition-colors hover:text-sky-100 hover:ring-sky-400"
+        >
+          {momentBridge.to === 'stream' ? STREAM_WAVES : <span aria-hidden="true">◂</span>}
+          {/* Below 1280px only the picture, like "Reset view" (the view is as
+              narrow as 392px there). */}
+          <span className="hidden xl:inline">
+            {momentBridge.to === 'stream' ? t('View in Stream', '스트리밍으로 보기') : t('View in Review', '검수에서 보기')}
+          </span>
+        </button>
+      )}
       {canResetView && (
         <button
           type="button"
@@ -250,7 +311,7 @@ export function Viewer3D({
             if (event.detail > 0) event.currentTarget.blur();
           }}
           aria-label="Reset view"
-          className="absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 h-6 px-1.5 xl:px-2 rounded-md text-[11px] text-zinc-300 bg-zinc-900/85 ring-1 ring-inset ring-zinc-700 transition-colors hover:text-zinc-100 hover:ring-zinc-500"
+          className="pointer-events-auto inline-flex items-center gap-1.5 h-6 px-1.5 xl:px-2 rounded-md text-[11px] text-zinc-300 bg-zinc-900/85 ring-1 ring-inset ring-zinc-700 transition-colors hover:text-zinc-100 hover:ring-zinc-500"
         >
           <span aria-hidden="true">↺</span>
           {/* Below 1280px the view is as narrow as 390px and the practice name
@@ -261,6 +322,7 @@ export function Viewer3D({
           <span className="hidden xl:inline">Reset view</span>
         </button>
       )}
+      </div>
       {/* (usage finding #5) What the arrow on the ground is. Bottom-left: the
           one corner nothing else uses (name tag and legends top-left, "Reset
           view" top-right, key hints bottom-right). The sample is the marker's

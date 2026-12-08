@@ -125,8 +125,8 @@ export class StreamReceiver<Photo> {
       backoff: this.deps.backoff,
       onState: (state) => this.deps.post({ type: 'state', state }),
       onBytes: (bytes) => this.onBytes(bytes),
-      onEpoch: (epoch) => {
-        this.inbox.setEpoch(epoch);
+      onEpoch: (epoch, sameScene) => {
+        this.inbox.setEpoch(epoch, sameScene);
         this.deps.post({ type: 'epoch', epoch });
       },
     });

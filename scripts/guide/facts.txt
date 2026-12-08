@@ -1,5 +1,5 @@
 # scripts/guide/capture.js — 2026-12-08, http://localhost:3100
-# 확인 183, 다름 0, 그림 36장 1047KB
+# 확인 186, 다름 0, 그림 37장 1106KB
 
 [s00_about]
 확인 | 장면은 10개다 | 10
@@ -60,8 +60,8 @@
 
 [s04_path]
 확인 | 처음에는 Follow와 Path가 꺼져 있다 | null
-확인 | 고른 박스가 없으면 Path는 "박스를 고르면 지나간 길이 보입니다"라고만 한다 | "LIDAR · MEASURED 3D 박스를 고르면 지나간 길이 보입니다 ↺ Reset view 우리 차의 위치 표시 · 실제 크기가 아닙니다 Drag · rotate Scroll · zoom Click · selec"
-확인 | Path를 켜고 박스를 고르면 범례 두 줄: 점 = 프레임마다의 박스 위치(약 0.5초 간격), 선 = 이은 직선(잰 것이 아님) | "bus LIDAR · MEASURED 3D 프레임마다의 박스 위치 (약 0.5초 간격) 프레임 사이를 이은 직선 — 잰 것이 아닙니다 ↺ Reset view 우리 차의 위치 표시 · 실제 크기가 아닙니다 Drag · rotate Scroll · zoom Click · select Esc"
+확인 | 고른 박스가 없으면 Path는 "박스를 고르면 지나간 길이 보입니다"라고만 한다 | "LIDAR · MEASURED 3D 박스를 고르면 지나간 길이 보입니다 스트리밍으로 보기 ↺ Reset view 우리 차의 위치 표시 · 실제 크기가 아닙니다 Drag · rotate Scroll · zoom Cli"
+확인 | Path를 켜고 박스를 고르면 범례 두 줄: 점 = 프레임마다의 박스 위치(약 0.5초 간격), 선 = 이은 직선(잰 것이 아님) | "bus LIDAR · MEASURED 3D 프레임마다의 박스 위치 (약 0.5초 간격) 프레임 사이를 이은 직선 — 잰 것이 아닙니다 스트리밍으로 보기 ↺ Reset view 우리 차의 위치 표시 · 실제 크기가 아닙니다 Drag · rotate Scroll · zoom Click · "
 확인 | Path 버튼의 설명: 밝은 쪽이 지나온 길, 어두운 쪽이 앞으로 갈 길 | "고른 박스가 이 장면에서 지나간 길입니다. 박스가 있는 프레임마다 점 하나를 찍고 직선으로 이었습니다. 점은 박스의 자리이고, 선은 잰 것이 아닙니다. 밝은 쪽이 지나온 길, 어두운 쪽이 앞으로 갈 길입니다."
 확인 | Follow를 누르면 Following으로 바뀐다 | "◎\nFollowing"
 확인 | Follow를 켜면 프레임을 옮겨도 3D 화면이 고른 박스를 바라본다(10번 프레임: 바라보는 점과 박스 중심의 수평 거리 < 0.5 m) | {"centre":[4.07,1.4,17.14],"target":[4.07,1.4,17.14],"gap":0}
@@ -121,7 +121,7 @@
 확인 | Evaluate의 맨 위 줄: 모델 yolov8n, 이 장면의 Precision 77% · Recall 68% | "AI Detection Viewer nuScenes MEASURED 탐색 검수 평가 스트리밍 가이드 Frame 1/41 · 40 boxes Report yolov8n This scene Precision 77% Recall 68%"
 확인 | 목록은 지금 보는 사진 한 장(F)의 결과 13개이고, 다른 사진의 것은 "+ 27개 이 사진에 없음"으로 접혀 있다 | "RESULTS13 F photodistance · score Show only 10 0 3 0 person 19 m — 68d411 person"
 확인 | 패널의 Frame 1 줄: 23 missed · 5 false alarms · 21 found · 7 not scored(사진 6장의 합) | "Frame 1 23 missed 5 false alarms 21 found 7 not scored"
-확인 | 3D 화면의 범례: 어느 카메라든 찾음 / 모두 놓침 / 채점 제외 | "LIDAR · MEASURED 3D 어느 카메라든 찾음 모두 놓침 채점 제외 · 박스를 고르면 이유가 나옵니다 ↺ Reset view 우리 차의"
+확인 | 3D 화면의 범례: 어느 카메라든 찾음 / 모두 놓침 / 채점 제외 | "LIDAR · MEASURED 3D 어느 카메라든 찾음 모두 놓침 채점 제외 · 박스를 고르면 이유가 나옵니다 스트리밍으로 보기 ↺ Reset "
 확인 | 사진의 범례: 모델 / 라벨 · 대략적(3D 박스 투영) | "CAM_FRONT FULL ZOOM Z 모델 라벨 · 대략적(3D 박스 투영)"
 확인 | 찾음의 기준을 패널이 말한다(같은 클래스, 점수 0.25 이상, IoU 0.3 이상) | null
 확인 | 40%보다 적게 보이는 라벨은 채점하지 않는다고 패널이 말한다 | null
@@ -167,7 +167,7 @@
 확인 | 모델 메뉴: yolov8n(2D, 함께 든 결과) · Upload 3D results… · Download sample results(합성) | "MODEL TO SCORE yolov8n 2D SHIPPED 카메라 탐지 모델 · 사진 6장의 박스 · 프레임 404개 Upload 3D results… nuScenes 탐지 결과 파일(.json). 이 브라우저에서만 읽고 서버로 보내지 않습니다 Download sample results SYNTHETIC 이 앱의 라벨로 만든 연습용 파일(1.3 MB). "
 확인 | 실제 모델의 결과는 nuScenes가 공개한 파일(437 MB)로 볼 수 있다고 안내한다 | null
 확인 | 연습용 파일을 내려받는다(synthetic_3d_results.json) | "synthetic_3d_results.json"
-확인 | 쓰기 전에 창이 묻는다: 파일의 프레임 162 · 쓴 것 162 · 건너뜀 0 · 파일에 없음 242 · 박스 5,000 | "이 3D 결과를 쓸까요? synthetic_3d_results.json · 1.3 MB · 읽는 데 98 ms nuScenes 탐지 결과 파일 · 모델 입력: 파일에 없음 · 모델 이름: 파일에 없음 Frames in the file 162 Used 162 이 앱에 있는 프레임 · sc"
+확인 | 쓰기 전에 창이 묻는다: 파일의 프레임 162 · 쓴 것 162 · 건너뜀 0 · 파일에 없음 242 · 박스 5,000 | "이 3D 결과를 쓸까요? synthetic_3d_results.json · 1.3 MB · 읽는 데 34 ms nuScenes 탐지 결과 파일 · 모델 입력: 파일에 없음 · 모델 이름: 파일에 없음 Frames in the file 162 Used 162 이 앱에 있는 프레임 · sc"
 확인 | 합성 파일이라 모델의 성능을 알 수 없다고 창이 말한다 | null
 확인 | 이 탭에만 남고 새로 고치면 사라지며 서버로 보내지 않는다 | null
 확인 | 맨 위 줄이 올린 파일과 이 장면(scene-0916)의 점수로 바뀐다 | "AI Detection Viewer nuScenes MEASURED 탐색 검수 평가 스트리밍 가이드 Frame 1/41 · 40 boxes 3D synthetic_3d_results.json SYNTHETIC This scene Precision 90% Recall 71%"
@@ -192,11 +192,11 @@
 확인 | 판정은 브라우저의 localStorage에 저장된다 | ["ai-detection-viewer.review"]
 확인 | 새로 고쳐도 판정이 남는다 | 1
 확인 | Export 메뉴: 저장된 개수, Download JSON · CSV(장면 10개 전부), Import JSON…, Delete all reviews…(모든 장면) | "모든 장면에서 검수한 박스 1개 · 이 브라우저에 저장됨 Download JSON 장면 10개 전부 · 프로그램용 Download CSV 장면 10개 전부 · 표 프로그램용 Import JSON… 여기서 내보낸 파일 Delete all reviews… 모든 장면"
-확인 | JSON 파일: 형식 review@3, 장면 10개, 판정 1개(승인) | {"name":"review_nuscenes_20261208-1912.json","format":"ai-detection-viewer/review@3","summary":{"totalBoxes":18538,"reviewed":1,"approved":1,"rejected":0,"unsure":0,"edited":0}}
-확인 | CSV 파일: 머리줄 + 판정 한 줄 | {"name":"review_nuscenes_20261208-1912.csv","head":"scene,frameIndex,frameId,objectId,annotationToken,class,verdict,reasons,note,reviewedAt,edited,editedAt,moved_m,lift_m,d"}
+확인 | JSON 파일: 형식 review@3, 장면 10개, 판정 1개(승인) | {"name":"review_nuscenes_20261208-2226.json","format":"ai-detection-viewer/review@3","summary":{"totalBoxes":18538,"reviewed":1,"approved":1,"rejected":0,"unsure":0,"edited":0}}
+확인 | CSV 파일: 머리줄 + 판정 한 줄 | {"name":"review_nuscenes_20261208-2226.csv","head":"scene,frameIndex,frameId,objectId,annotationToken,class,verdict,reasons,note,reviewedAt,edited,editedAt,moved_m,lift_m,d"}
 확인 | Delete all reviews…는 한 번 누르면 무엇을 지우고 무엇이 남는지 말하고, 한 번 더 눌러야 지운다 | "CSV 장면 10개 전부 · 표 프로그램용 Import JSON… 여기서 내보낸 파일 한 번 더 누르면 검수 기록 1개를 지웁니다 실제 검수 기록 · 장면 10개 전부 · 되돌릴 수 없습니다 남는 것: 연습 검수 기록 · 표본 검수 판정 · 고친 박스"
 확인 | 한 번 더 누르면 지워진다 | 0
-확인 | Import JSON…: 파일과 이 브라우저의 기록을 나란히 보여 주고 묻는다 | "IMPORT REVIEWS ✕ review_nuscenes_20261208-1912.json review@3 · 내보낸 때 2026-12-08 19:12 · 장면 10개 · 실제 라벨의 기록(연습 아님) IN THIS BROWSER IN THE FILE Reviews 0 1 승인 1 · 반려 0 · 판단 불가 0 Box edits 0 0 On the sam"
+확인 | Import JSON…: 파일과 이 브라우저의 기록을 나란히 보여 주고 묻는다 | "IMPORT REVIEWS ✕ review_nuscenes_20261208-2226.json review@3 · 내보낸 때 2026-12-08 22:26 · 장면 10개 · 실제 라벨의 기록(연습 아님) IN THIS BROWSER IN THE FILE Reviews 0 1 승인 1 · 반려 0 · 판단 불가 0 Box edits 0 0 On the sam"
 확인 | Import를 누르면 판정이 들어온다(Reviewed 1) | "nuScenes MEASURED 탐색 검수 평가 스트리밍 Practice 가이드 Frame 1/41 · 40 boxes Reviewed 1 / 2424 · this scene 0 rejected 0 unsure Export ▼"
 
 [s14_keys]
@@ -206,12 +206,15 @@
 
 [s15_stream]
 확인 | 재생 서버가 9090번에 켜져 있다(이 절을 찍으려면 필요하다) | "http://localhost:9090/api/scenes 200"
-확인 | 스트리밍에 들어가면 왼쪽 칸의 제목이 "스트리밍"이고, 둘째 줄에 RECORDED DRIVE와 "달리는 차의 실시간 데이터가 아닙니다"가 있다 | "스트리밍\n지난 1초\nReceived\n1.0 /s0.2 MB/s\nDrawn"
-확인 | 첫 순간에는 점이 3만 개가 넘고(키프레임 화면은 약 5천 개), 박스는 라벨 그대로(measured)다 | {"points":"34560","source":"measured"}
-확인 | 시간 막대 옆에 "라벨이 있는 순간 41개"라고 적혀 있다 | "× 1× 2× 0 s 5 10 15 19.9 s 00.000 / 19.901 s │ 라벨이 있는 순간 41개"
+확인 | 검수의 3D 화면 오른쪽 위, Reset view의 왼쪽에 "스트리밍으로 보기" 버튼이 있다 | {"name":"스트리밍으로 보기","leftOfReset":true}
+확인 | 9번 프레임에서 "스트리밍으로 보기"를 누르면 스트리밍이 그 프레임의 순간(3.90초)에서 멈춘 채 열린다 | "03.899 / 19.901 s · 그린 sweep 1개"
+확인 | 스트리밍에 들어가면 왼쪽 칸의 제목이 "스트리밍"이고, 둘째 줄에 RECORDED DRIVE와 "달리는 차의 실시간 데이터가 아닙니다"가 있다 | "스트리밍\n지난 1초\nReceived\n0.0 /s0.0 MB/s\nDrawn"
+확인 | 넘어간 순간에는 점이 3만 개가 넘고(키프레임 화면은 약 5천 개), 박스는 라벨 그대로(measured)다 | {"points":"34752","source":"measured"}
+확인 | 시간 막대 옆에 "라벨이 있는 순간 41개"라고 적혀 있다 | "× 1× 2× 0 s 5 10 15 19.9 s 03.899 / 19.901 s │ 라벨이 있는 순간 41개"
 확인 | Play를 누르면 초당 약 20번 받는다(Received) | "Received 20 /s"
-확인 | 두 라벨 사이에서는 3D 칸에 노란 표시가 "… 라벨 사이를 채운 값"이라고 말한다 | "Boxes · interpolated · 3.90 s와 4.40 s의 라벨 사이를 채운 값"
+확인 | 두 라벨 사이에서는 3D 칸에 노란 표시가 "… 라벨 사이를 채운 값"이라고 말한다 | "Boxes · interpolated · 7.90 s와 8.40 s의 라벨 사이를 채운 값"
 확인 | Review에서 고른 물체가 Stream에서도 골라져 있다(같은 ID) | "SELECTED Hide photo Object 34daad · car Distance 19.7 m Box interpolated 이 순간(2."
 확인 | 멈춘 순간이 두 라벨 사이면 오른쪽 아래 칸이 "이 순간에는 라벨이 없습니다 … 직선으로 채운 값"이라고 하고 "… 라벨로" 버튼이 있다 | "SELECTED Hide photo Object 34daad · car Distance 19.7 m Box interpolated 이 순간(2.050 s)에는 라벨이 없습니다. 1.90 s와 2.40 s의 라벨 사이를 직선으로 채운 값입니다. ◂ 1.90 s의 라벨로"
 확인 | "… 라벨로"를 누르면 라벨이 있는 순간으로 가고 박스가 measured가 된다(노란 표시가 사라진다) | "measured"
-확인 | Review로 돌아가도 같은 물체가 골라져 있다 | "REVIEW Frame 1 · 0/40 Hide photo LiDAR 6 pts Visible 0–40% S"
+확인 | 같은 자리의 "◂ 검수에서 보기"를 누르면 검수가 열리고, 프레임은 보던 순간(1.90초)의 라벨이 있는 5번이다 | "◂ 검수에서 보기 → review, Frame 5/41"
+확인 | Review로 돌아가도 같은 물체가 골라져 있다 | "REVIEW Frame 5 · 0/58 Hide photo LiDAR 32 pts Visible 60–80%"

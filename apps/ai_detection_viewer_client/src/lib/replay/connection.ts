@@ -11,7 +11,8 @@
  * playback resumes it.
  *
  * Epochs: every Open and Seek gets the next number. `onEpoch` tells the owner to
- * forget what it holds for the older epoch (see `Inbox.setEpoch`).
+ * forget what it holds for the older epoch (see `Inbox.setEpoch`), and whether
+ * the scene is still the same one (a Seek) or another (an Open).
  *
  * Pure in the sense that matters for testing: the socket and the timer come in
  * through `deps`, so tests drive it with fakes — no network, no real time.
@@ -46,8 +47,11 @@ export type ConnectionDeps = {
   onState(state: ConnectionState): void;
   /** Raw bytes of one server message. */
   onBytes(bytes: Uint8Array): void;
-  /** A new epoch has started: forget what belongs to older ones. */
-  onEpoch(epoch: number): void;
+  /**
+   * A new epoch has started: forget what belongs to older ones. `sameScene`: it is a
+   * jump inside the open scene (a Seek), so what is known ABOUT that scene still holds.
+   */
+  onEpoch(epoch: number, sameScene: boolean): void;
   backoff?: BackoffOptions;
 };
 
@@ -109,7 +113,7 @@ export class ReplayConnection {
     this.desired.scene = scene;
     this.desired.playing = false;
     this.desired.positionUs = null;
-    this.sendNow({ type: 'open', scene, epoch: this.nextEpoch() });
+    this.sendNow({ type: 'open', scene, epoch: this.nextEpoch(false) });
   }
 
   play(): void {
@@ -124,7 +128,7 @@ export class ReplayConnection {
 
   seek(timeUs: number): void {
     this.desired.positionUs = timeUs;
-    this.sendNow({ type: 'seek', timeUs, epoch: this.nextEpoch() });
+    this.sendNow({ type: 'seek', timeUs, epoch: this.nextEpoch(true) });
   }
 
   setSpeed(speed: number): void {
@@ -146,9 +150,9 @@ export class ReplayConnection {
 
   // --- internals ----------------------------------------------------------------------------
 
-  private nextEpoch(): number {
+  private nextEpoch(sameScene: boolean): number {
     this.epoch += 1;
-    this.deps.onEpoch(this.epoch);
+    this.deps.onEpoch(this.epoch, sameScene);
     return this.epoch;
   }
 
@@ -199,8 +203,8 @@ export class ReplayConnection {
     const { scene, positionUs, speed, playing } = this.desired;
     if (!scene || !this.socket) return;
     const send = (command: Command) => this.socket?.send(encodeCommand(command));
-    send({ type: 'open', scene, epoch: this.nextEpoch() });
-    if (positionUs !== null) send({ type: 'seek', timeUs: positionUs, epoch: this.nextEpoch() });
+    send({ type: 'open', scene, epoch: this.nextEpoch(false) });
+    if (positionUs !== null) send({ type: 'seek', timeUs: positionUs, epoch: this.nextEpoch(true) });
     if (speed !== 1) send({ type: 'speed', speed });
     if (playing) send({ type: 'play' });
   }

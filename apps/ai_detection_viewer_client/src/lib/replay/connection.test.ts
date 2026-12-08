@@ -41,6 +41,8 @@ function harness() {
   const states: ConnectionState[] = [];
   const timers: { fn: () => void; ms: number; cancelled: boolean }[] = [];
   const epochs: number[] = [];
+  /** The same epochs, with what kind each is: `open` (another scene) or `seek` (the same scene). */
+  const epochKinds: string[] = [];
   const bytes: Uint8Array[] = [];
   let refuse = false;
   const connection = new ReplayConnection('ws://test/replay', {
@@ -60,7 +62,10 @@ function harness() {
     },
     onState: (s) => states.push(s),
     onBytes: (b) => bytes.push(b),
-    onEpoch: (e) => epochs.push(e),
+    onEpoch: (e, sameScene) => {
+      epochs.push(e);
+      epochKinds.push(`${sameScene ? 'seek' : 'open'} #${e}`);
+    },
   });
   return {
     connection,
@@ -68,6 +73,7 @@ function harness() {
     states,
     timers,
     epochs,
+    epochKinds,
     bytes,
     last: () => sockets[sockets.length - 1],
     /** Runs the newest scheduled retry. */
@@ -123,6 +129,50 @@ describe('ReplayConnection', () => {
     h.last().onopen?.();
 
     expect(h.last().sent).toEqual(['open scene-0916 #2', 'speed 2', 'play']);
+  });
+
+  // (F14 follow-up) Stream is entered at the moment the keyframe view was showing: the screen
+  // sends Open and then Seek at once, usually before the socket is open.
+  it('an open and a seek given before the connection is open arrive in that order, paused', () => {
+    const h = harness();
+    h.connection.start();
+    h.connection.open('scene-0916');
+    h.connection.seek(1538984237446737);
+    expect(h.last().sent).toEqual([]);
+
+    h.last().onopen?.();
+
+    // Open first (a seek means nothing to the server before a scene is open), no Play.
+    expect(h.last().sent).toEqual(['open scene-0916 #3', 'seek 1538984237446737 #4']);
+    // The owner is told which epochs keep the scene: the seeks do, the opens do not.
+    expect(h.epochKinds).toEqual(['open #1', 'seek #2', 'open #3', 'seek #4']);
+  });
+
+  it('a start moment survives a failed first attempt: it is sent once a connection does open', () => {
+    const h = harness();
+    h.connection.start();
+    h.connection.open('scene-0916');
+    h.connection.seek(1538984237446737);
+    h.last().onclose?.(); // no server yet
+    h.fire();
+
+    h.last().onopen?.();
+
+    expect(h.sockets).toHaveLength(2);
+    expect(h.last().sent).toEqual(['open scene-0916 #3', 'seek 1538984237446737 #4']);
+  });
+
+  it('opening another scene forgets the moment: the new scene starts at its beginning', () => {
+    const h = harness();
+    h.connection.start();
+    h.connection.open('scene-0916');
+    h.connection.seek(1538984237446737);
+    // The server turned out not to have that scene, so the screen opens the first one it has.
+    h.connection.open('scene-0061');
+
+    h.last().onopen?.();
+
+    expect(h.last().sent).toEqual(['open scene-0061 #4']);
   });
 
   it('when the connection drops it waits, reconnects, and puts playback back where it was', () => {

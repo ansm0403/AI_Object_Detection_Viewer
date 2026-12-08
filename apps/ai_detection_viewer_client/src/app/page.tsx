@@ -45,6 +45,7 @@ import {
   streamBoxNote,
   useStream,
 } from '@/components/replay';
+import { frameAfterStream, frameTimeUs } from '@/lib/replay/moment';
 import { Timeline, type TimelineBadge } from '@/components/timeline';
 import { AnalyticsPanel } from '@/components/analytics';
 import { PANEL_CLASS, WorkspaceShell } from '@/components/workspace';
@@ -866,7 +867,9 @@ export default function Index() {
   // (F14) The stream's state. The worker (and the server connection) exist only
   // while the mode is on. The selected object is still the app's one
   // `selectedObjectId` (Rule #2): the stream is only told which id it is.
-  const stream = useStream(streaming, shownSceneName, selectedObjectId);
+  // (F14 follow-up) It opens at the moment of the frame on screen, so the same
+  // moment is seen in both kinds of view. Not a new state: read from the frame.
+  const stream = useStream(streaming, shownSceneName, selectedObjectId, frameTimeUs(currentFrame));
   // (F14) In Stream mode the SAME 3D view (the same canvas) is given nothing of
   // the keyframe to draw; the stream's layers are drawn in it instead.
   const streamFrame = useMemo(
@@ -1982,10 +1985,29 @@ export default function Index() {
           '연습 모드에서는 쓸 수 없습니다. 연습용 라벨은 일부러 틀리게 바꾼 것이라 채점 기준이 될 수 없습니다. 먼저 Practice를 끄세요.',
         )
       : undefined;
+  // The stream's fast path. The same object for as long as Stream is on (unlike
+  // `stream`, which is a new object a few times a second).
+  const streamSource = stream.source;
   const handleSelectMode = useCallback(
     (next: WorkMode) => {
       if (next === mode) return;
       if (next !== 'review' && evaluateBlocked) return;
+      // (F14 follow-up) Leaving Stream: the keyframe view opens at the frame
+      // nearest to the moment the stream was showing, so the moment is carried
+      // back the same way it was carried over (`useStream`'s `startUs`). Read
+      // from the stream's fast path at this very click, not from React state
+      // (that is up to 250 ms old). The frame stays where it was when the
+      // stream showed another scene or never drew anything. The selection is
+      // not touched: nuScenes ids follow the object across frames.
+      if (mode === 'stream') {
+        const back = frameAfterStream({
+          frames,
+          frameScene: shownSceneName,
+          streamScene: streamSource?.scene?.name,
+          shownUs: streamSource?.current?.timeUs,
+        });
+        if (back !== null) setSelectedFrame(back);
+      }
       setMode(next);
       setSampleChecking(false); // (F7.5) the sample check does not outlive a mode switch
       setReportOpen(false); // (F7.5) nor does the report
@@ -2003,8 +2025,25 @@ export default function Index() {
         next === 'evaluate' ? (resultsActive ? DEFAULT_MIN_SCORE_3D : DEFAULT_MIN_SCORE) : 0,
       );
     },
-    [mode, evaluateBlocked, setConfidenceThreshold, resultsActive, resetFilters, setMaxDistance, maxDistance],
+    [
+      mode,
+      evaluateBlocked,
+      setConfidenceThreshold,
+      resultsActive,
+      resetFilters,
+      setMaxDistance,
+      maxDistance,
+      frames,
+      shownSceneName,
+      streamSource,
+      setSelectedFrame,
+    ],
   );
+  // (F14 follow-up) The 3D view's button: this moment in Stream, and back in
+  // Review (where a box is judged — also when Stream was entered from Evaluate
+  // or Explore).
+  const handleBridgeToStream = useCallback(() => handleSelectMode('stream'), [handleSelectMode]);
+  const handleBridgeToReview = useCallback(() => handleSelectMode('review'), [handleSelectMode]);
   // Reset in evaluate mode: classes back to "all", score back to its default
   // (not to 0, which would count every low-score guess as a prediction).
   // `resetFilters` also clears the distance filter, which evaluate mode neither
@@ -2948,6 +2987,18 @@ export default function Index() {
           // in the SAME canvas. Not passed → the scene holds nothing of them.
           modelBoxes={showing3D ? (scoring?.viewBoxes ?? modelBoxes.shown) : undefined}
           escHint={escapeHint({ editing, sampleCheck: sampleCheckOn }) ?? undefined}
+          // (F14 follow-up) The button that shows this moment in the other kind
+          // of view. It only calls the mode switch: the moment is carried there
+          // (`handleSelectMode`, `useStream`), so the top bar's mode buttons do
+          // exactly the same. Not offered where Stream is not (practice, COCO),
+          // nor while a box is edited (like "Reset view": the view is the editor's).
+          momentBridge={
+            streaming
+              ? { to: 'review', onGo: handleBridgeToReview }
+              : reviewEnabled && !evaluateBlocked && !editing
+                ? { to: 'stream', onGo: handleBridgeToStream }
+                : undefined
+          }
           // (F14) Stream mode: the same view, nothing of the keyframe in it, the
           // stream's layers instead. Last, so it replaces the props above.
           {...streamView}
