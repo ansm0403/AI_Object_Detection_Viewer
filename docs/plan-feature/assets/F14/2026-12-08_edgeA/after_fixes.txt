@@ -1,0 +1,86 @@
+server pid 19812, 158 MB, replay threads at start: {"pacer":0,"sender":0}
+
+[E1] 30 seeks sent in one burst while playing
+PASS  epochs never go back: once a newer one has arrived, no older one follows  — 22 different epochs seen among 67 messages
+PASS  the last seek wins: playback continues from its target, sweep by sweep  — first sweep #261 (expected #261), 21 sweeps in the following second
+PASS  still playing
+
+[E2] pause / play 100 times in a row
+PASS  every sweep still arrives exactly once, in order  — 399 sweeps
+PASS  the clock never goes back
+
+[E3] speed changes while playing: 1× → 4× → 0.25×, one second each
+PASS  the position is the sum of the three stretches (1 + 4 + 0.25 = 5.25 s, ±0.15)  — 5.263 s
+PASS  changing speed never moves the clock back or makes it jump  — largest step between two clock messages 1.00 s of recording
+PASS  no sweep is skipped or repeated across the changes
+
+[E4] opening a scene while another is playing
+PASS  re-opening the same scene starts over, paused at the start, nothing of the old playback after it  — 9 messages, 1 sweep
+PASS  switching to scene-1077: its own scene info, and only its messages after that
+PASS  scene-1077 plays through: every sweep, photo and label set once  — 400/400 sweeps, 240/240 photos, 41/41 label sets
+PASS  scene-1077 also starts at its first sweep
+
+[E5] seeking exactly onto special moments
+PASS  exactly on a keyframe: its own labels and the next keyframe's arrive
+PASS  exactly on a keyframe: the sweep of that very moment arrives
+PASS  after the last keyframe: the last two label sets arrive (there is no later one)
+PASS  seeking to the exact end while playing: the last sweep is shown, End follows, paused at the end
+PASS  an epoch lower than the previous one is used as given (the browser owns the numbers)
+
+[E6] 4× to the end (80 sweeps a second, 16.7 MB/s)
+PASS  takes a quarter of the recording (±0.2 s)  — 4.985 s vs 4.975 s
+PASS  sweeps 12.5 ms apart (median, ±3 ms), nothing dropped on this machine  — median 12.5 ms, 95% 14.7 ms, received 399, dropped 0
+
+[E7] ten connections playing at once (42 MB/s in total)
+PASS  each of the ten gets the full recording in its real length (±0.25 s)  — 19.935–19.937 s
+PASS  each of the ten: sweeps 50 ms apart (median, ±5 ms)  — medians 50.6–50.9 ms, worst 95% 70.1 ms
+PASS  received + dropped = all sweeps, for each connection  — dropped in total 0 of 3990
+PASS  the server runs one pacer and one sender per connection  — {"pacer":11,"sender":11}
+
+[E8] connections cut without saying goodbye, 30 times
+PASS  no pacer or sender thread is left behind  — {"pacer":1,"sender":1} (one live connection: this script's)
+
+[E9] things that are not our messages
+PASS  a text message closes that connection  — close code 1003
+PASS  a 200 KB message closes that connection  — close code 1009
+PASS  unreadable bytes close that connection  — close code 1007
+PASS  an empty message (no command) is answered with an error  — The message has no command.
+PASS  the server and the other connection are unaffected
+
+[E10] scene names that are not scene names
+PASS  each is answered with an error and the connection stays open  — 8 names
+PASS  the error does not echo thousands of characters back  — longest error message 103 characters
+PASS  pause / seek / speed before any scene is open: an error each, no crash
+
+[E11] the scene list over HTTP
+PASS  a page on localhost may read it; a page elsewhere may not  — foreign origin → HTTP 403
+PASS  POST is refused, an unknown path is 404, a plain GET of the WebSocket path is not a 5xx  — POST 405, /api/nothing 404, GET /replay 400
+
+[E12] a connection that reads nothing for 25 seconds
+      after 25 s without reading: connection was closed by the server; replay threads {"pacer":1,"sender":1}; last clock it got: dropped lidar 0
+PASS  the server either closed it or kept it within bounds — and did not leak threads  — 25 s
+
+[E13] one connection, the recording played eight more times (4×)
+PASS  server memory does not keep growing (working set within +60 MB)  — 206 MB → 199 MB (at the start of this script: 158 MB)
+PASS  threads are back to one pacer and one sender  — {"pacer":1,"sender":1}
+
+[E15] more connections than the server allows (16)
+PASS  the 17th connection is refused; the 16 stay  — refused
+PASS  when one leaves there is room again  — accepted
+PASS  and no threads are left after they all leave  — {"pacer":0,"sender":0}
+
+[E14] broken recordings (server 2)
+PASS  the scene list still works when some bundles are broken, and lists the usable ones  — HTTP 200: scene-badbox, scene-empty, scene-mini, scene-truncated
+PASS  the scene list does not offer the bundles that cannot be opened
+PASS  scene-badjson: opening it is answered with an error, the connection stays  — The recording "scene-badjson" cannot be opened.
+PASS  scene-oldformat: opening it is answered with an error, the connection stays  — The recording "scene-oldformat" cannot be opened.
+PASS  scene-unsorted: opening it is answered with an error, the connection stays  — The recording "scene-unsorted" cannot be opened.
+PASS  scene-nofields: opening it is answered with an error, the connection stays  — The recording "scene-nofields" cannot be opened.
+PASS  after those, a good scene on the same server opens and plays to its end  — 40 sweeps
+PASS  a data file that ends early: the sweeps that exist arrive, then ONE error — not one per missing sweep  — 3 sweeps, 1 errors
+PASS  …and playback stops there (paused), the connection stays open  — playing: false
+PASS  a recording with no messages: opens, and play ends at once (or is refused with an error) — no crash  — sceneInfo, clock, clock, clock, clock, clock, clock, clock, clock, clock, end
+PASS  labels that point to a keyframe that does not exist: one error, playback stops, the connection stays  — 1 errors, 10 sweeps
+PASS  server 2 is still up after all of that  — HTTP 200
+
+52 passed, 0 failed
