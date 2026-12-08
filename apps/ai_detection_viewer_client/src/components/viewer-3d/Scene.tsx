@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Grid, OrbitControls } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -55,6 +55,8 @@ type Props = {
   // frames whose boxes are measured relative to the car (nuScenes): in an
   // estimated (COCO) scene the origin is not a car. One draw call.
   egoMarker?: boolean;
+  // (F14) Extra scene content from the caller (the Stream mode's layers).
+  children?: ReactNode;
 };
 
 // Roughly the midpoint of MIN_Z..MAX_Z in bbox-estimator.ts. Both the camera
@@ -83,6 +85,7 @@ export function Scene({
   modelBoxes,
   selectedModelBoxId,
   egoMarker = false,
+  children,
 }: Props) {
   const visibleDetections3D = visibleIds
     ? frame.detections3D.filter((d) => visibleIds.has(d.id))
@@ -171,6 +174,8 @@ export function Scene({
 
       {/* (usage finding #5) Where our own car is, and which way it faces. */}
       {egoMarker && <EgoMarker />}
+
+      {children}
 
       {path && <TrackPath path={path} />}
 

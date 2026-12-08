@@ -7,12 +7,14 @@ import { useTr } from '@/components/language';
  *  - `explore`  — find frames by condition, across all scenes (F7).
  *  - `review`   — judge the dataset's 3D labels (F4).
  *  - `evaluate` — score a camera detector's predictions against those labels.
+ *  - `stream`   — (F14) a recorded drive, replayed by the replay server at its
+ *                 original pace and drawn as it arrives. Not live vehicle data.
  *
  * A VIEW setting, like the camera mode: the same frames and the same selected
  * object, shown for a different job. It is not a second selection
  * (Immutable Rule #2).
  */
-export type WorkMode = 'explore' | 'review' | 'evaluate';
+export type WorkMode = 'explore' | 'review' | 'evaluate' | 'stream';
 
 const MODES: { id: WorkMode; label: string; hint: string; hintKo: string }[] = [
   {
@@ -28,6 +30,12 @@ const MODES: { id: WorkMode; label: string; hint: string; hintKo: string }[] = [
     hint: 'Score the camera detector against the labels',
     hintKo: '카메라 탐지 모델의 결과를 라벨과 비교해 채점합니다',
   },
+  {
+    id: 'stream',
+    label: 'Stream',
+    hint: 'A recorded drive, sent by the replay server at its original pace and drawn as it arrives',
+    hintKo: '녹화한 주행을 서버가 원래 속도로 보내고, 받는 대로 그립니다',
+  },
 ];
 
 type Props = {
@@ -40,10 +48,12 @@ type Props = {
   evaluateBlocked?: string;
   /** (F7) The same for explore mode. */
   exploreBlocked?: string;
+  /** (F14) The same for stream mode. */
+  streamBlocked?: string;
 };
 
 /** Segmented control in the top bar, styled like the dataset switcher. */
-export function ModeSwitch({ mode, onSelect, evaluateBlocked, exploreBlocked }: Props) {
+export function ModeSwitch({ mode, onSelect, evaluateBlocked, exploreBlocked, streamBlocked }: Props) {
   const t = useTr();
   return (
     <div role="group" aria-label="Mode" className="flex items-center rounded-md bg-zinc-800 p-0.5">
@@ -55,7 +65,9 @@ export function ModeSwitch({ mode, onSelect, evaluateBlocked, exploreBlocked }: 
             ? evaluateBlocked
             : m.id === 'explore'
               ? exploreBlocked
-              : undefined;
+              : m.id === 'stream'
+                ? streamBlocked
+                : undefined;
         return (
           <button
             key={m.id}

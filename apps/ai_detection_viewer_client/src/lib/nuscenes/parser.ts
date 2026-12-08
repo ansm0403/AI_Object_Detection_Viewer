@@ -335,7 +335,8 @@ const CATEGORY_MAP: Record<string, string> = {
   'vehicle.motorcycle': 'motorcycle',
 };
 
-function mapCategory(category: string): string {
+/** (F14: exported — the stream's boxes carry the raw category too.) */
+export function mapCategory(category: string): string {
   return CATEGORY_MAP[category] ?? category;
 }
 

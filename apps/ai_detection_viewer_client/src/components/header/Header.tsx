@@ -10,6 +10,11 @@ export type DatasetId = 'coco' | 'nuscenes';
 type HeaderProps = {
   frameIndex: number;
   frameCount: number;
+  /**
+   * (F14) Hide "Frame n/m · k boxes": Stream mode shows moments of a recording,
+   * not the keyframes that counter is about. `children` are still shown.
+   */
+  hideFrameMeta?: boolean;
   detectionCount: number;
   // (F2-A) Active dataset + switcher. The dataset is an app-level mode, so it
   // lives in the Header (not the per-frame Filters). Since COCO was hidden only
@@ -52,6 +57,7 @@ const DATASETS: { id: DatasetId; label: string }[] = [
 export function Header({
   frameIndex,
   frameCount,
+  hideFrameMeta = false,
   detectionCount,
   datasetId,
   onSelectDataset,
@@ -225,6 +231,7 @@ export function Header({
       <div className="flex items-center flex-wrap gap-x-3.5 gap-y-1">
         {frameCount > 0 && (
           <>
+            {!hideFrameMeta && (
             <span className="text-xs text-zinc-400 tabular-nums">
               Frame {frameIndex}/{frameCount}
               {/* (F4) With the review progress next to it, the bar does not fit
@@ -238,10 +245,11 @@ export function Header({
                 · {detectionCount} {datasetId === 'coco' ? 'detections' : 'boxes'}
               </span>
             </span>
+            )}
             {/* (F4) Review progress / actions for datasets that are reviewed. */}
             {children && (
               <>
-                <span aria-hidden="true" className="hidden lg:block w-px h-5 bg-zinc-800" />
+                {!hideFrameMeta && <span aria-hidden="true" className="hidden lg:block w-px h-5 bg-zinc-800" />}
                 {children}
               </>
             )}

@@ -6,8 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
-} from 'react';
+  type ReactNode, type ComponentProps } from 'react';
 import { AUTOPLAY_INTERVAL_MS, nextFrameIndex } from '@/lib/sequence';
 import {
   detectionDistance,
@@ -33,6 +32,19 @@ import { useDataset, useFramePoints, useScenes } from '@/components/dataset';
 import { LanguageButton, useLang, useLanguageSetup, useTr } from '@/components/language';
 import { ScenePicker, type SceneStat } from '@/components/scenes';
 import { ExploreBar, ExploreResults, SearchPanel } from '@/components/explore';
+import {
+  STREAM_LABEL_3D,
+  StreamBar,
+  StreamCover,
+  StreamDetails,
+  StreamLayers,
+  StreamPanel,
+  StreamPhoto,
+  StreamStatus,
+  StreamTimeline,
+  streamBoxNote,
+  useStream,
+} from '@/components/replay';
 import { Timeline, type TimelineBadge } from '@/components/timeline';
 import { AnalyticsPanel } from '@/components/analytics';
 import { PANEL_CLASS, WorkspaceShell } from '@/components/workspace';
@@ -562,6 +574,9 @@ export default function Index() {
   // (F7) Explore mode is on screen. It searches the dataset's REAL boxes in
   // every scene, so — like evaluate — it is not available on a practice set.
   const exploring = mode === 'explore' && reviewEnabled && plantedErrors === null;
+  // (F14) Stream mode is on screen: a recorded drive replayed by the replay
+  // server. Like explore and evaluate, not available on a practice set.
+  const streaming = mode === 'stream' && reviewEnabled && plantedErrors === null;
   // ---- (F10) Uploaded 3D detection results ---------------------------------
   // Every frame of the app, by scene: what an uploaded result file is read
   // against. `null` until every scene has arrived or failed (`knownFramesOf`).
@@ -848,6 +863,16 @@ export default function Index() {
 
   // (F7) The scene on screen and the one on its way, by name.
   const shownSceneName = sceneOnScreen?.info.name ?? null;
+  // (F14) The stream's state. The worker (and the server connection) exist only
+  // while the mode is on. The selected object is still the app's one
+  // `selectedObjectId` (Rule #2): the stream is only told which id it is.
+  const stream = useStream(streaming, shownSceneName, selectedObjectId);
+  // (F14) In Stream mode the SAME 3D view (the same canvas) is given nothing of
+  // the keyframe to draw; the stream's layers are drawn in it instead.
+  const streamFrame = useMemo(
+    () => (currentFrame ? { ...currentFrame, detections3D: [], detections2D: [], pointCloud: [] } : null),
+    [currentFrame],
+  );
   const pendingSceneName = scenes.pending?.name ?? null;
   // (F7) Explore: whether a search condition is about the model, and — only
   // then — every loaded scene's evaluation at the DEFAULT rules.
@@ -1964,6 +1989,7 @@ export default function Index() {
       setMode(next);
       setSampleChecking(false); // (F7.5) the sample check does not outlive a mode switch
       setReportOpen(false); // (F7.5) nor does the report
+      if (next === 'stream') setIsPlaying(false); // (F14) the keyframe playback does not run under the stream
       // (F10) While the uploaded 3D results are the model Evaluate shows, its
       // class chips are detection classes ("pedestrian") and the other modes'
       // are label classes ("person"). A class filter must not cross that line
@@ -2113,6 +2139,8 @@ export default function Index() {
     <Header
       frameIndex={frameIndex}
       frameCount={frames?.length ?? 0}
+      // (F14) Stream shows moments of a recording, not keyframes.
+      hideFrameMeta={streaming}
       // Count by 3D boxes — the main view (Rule #5) renders 3D, and on nuScenes
       // the 3D set is the superset (some boxes have no 2D projection).
       detectionCount={currentFrame?.detections3D.length ?? 0}
@@ -2132,6 +2160,14 @@ export default function Index() {
             mode={mode}
             onSelect={handleSelectMode}
             evaluateBlocked={evaluateBlocked}
+            streamBlocked={
+              evaluateBlocked
+                ? t(
+                    'Not available in practice mode. Turn Practice off first.',
+                    '연습 모드에서는 쓸 수 없습니다. 먼저 Practice를 끄세요.',
+                  )
+                : undefined
+            }
             exploreBlocked={
               evaluateBlocked
                 ? t(
@@ -2144,7 +2180,9 @@ export default function Index() {
         ) : undefined
       }
     >
-      {exploring && search ? (
+      {streaming ? (
+        <StreamStatus stream={stream} />
+      ) : exploring && search ? (
         <span className="text-xs text-zinc-400 tabular-nums lg:whitespace-nowrap">
           {t(
             <>
@@ -2544,6 +2582,34 @@ export default function Index() {
   // the label review's menu and the sample check's are never on screen together).
   const importDialog = reviewImport.dialog ?? sampleCheck.importDialog;
 
+  // (F14) What the 3D view gets in Stream mode INSTEAD of the keyframe's props:
+  // an empty frame (nothing of the keyframe is drawn), the stream's layers, and
+  // the cover shown while no server has answered. Empty in every other mode.
+  const streamView: Partial<ComponentProps<typeof Viewer3D>> =
+    streaming && streamFrame
+      ? {
+          frame: streamFrame,
+          selectedId: null,
+          selectedModelBoxId: undefined,
+          visibleIds: undefined,
+          cameraMode: 'fixed',
+          aimFrame: undefined,
+          nextFrame: null,
+          playing: false,
+          label: STREAM_LABEL_3D,
+          boxColors: undefined,
+          legend: undefined,
+          note: streamBoxNote(stream, t) ?? undefined,
+          path: null,
+          pathLegend: undefined,
+          modelBoxes: undefined,
+          sceneExtra: stream.source ? (
+            <StreamLayers source={stream.source} onSelect={setSelectedObject} />
+          ) : undefined,
+          cover: <StreamCover stream={stream} />,
+        }
+      : {};
+
   return (
     <>
     <WorkspaceShell
@@ -2558,7 +2624,9 @@ export default function Index() {
       onTogglePhoto={sampleCheckOn ? undefined : () => setPhotoHidden((hidden) => !hidden)}
       topBar={header}
       filterBar={
-        editing ? (
+        streaming ? (
+          <StreamBar stream={stream} />
+        ) : editing ? (
           // (F8) One box is being edited: no class chips, no distance slider.
           <EditBar
             box={editor.target}
@@ -2697,7 +2765,9 @@ export default function Index() {
         )
       }
       list={
-        editing ? (
+        streaming ? (
+          <StreamPanel stream={stream} />
+        ) : editing ? (
           // (F8) The top-view editor lies over this cell in both of its views,
           // so the list is not drawn at all while it is open. Drawn but hidden,
           // its rows (one per box, up to 156) were rebuilt on every pointer move
@@ -2878,9 +2948,15 @@ export default function Index() {
           // in the SAME canvas. Not passed → the scene holds nothing of them.
           modelBoxes={showing3D ? (scoring?.viewBoxes ?? modelBoxes.shown) : undefined}
           escHint={escapeHint({ editing, sampleCheck: sampleCheckOn }) ?? undefined}
+          // (F14) Stream mode: the same view, nothing of the keyframe in it, the
+          // stream's layers instead. Last, so it replaces the props above.
+          {...streamView}
         />
       }
       camera={
+        streaming ? (
+          <StreamPhoto stream={stream} />
+        ) : (
         <Viewer2D
           // (F6) The frame as the camera on screen sees it.
           frame={viewFrame}
@@ -2904,9 +2980,10 @@ export default function Index() {
           overlay={evaluating || exploringModel ? (frameResults.overlay ?? undefined) : undefined}
           legend={(evaluating && !showing3D) || exploringModel ? <OverlayLegend /> : undefined}
         />
+        )
       }
       cameraStrip={
-        showCameraStrip && activeCamera !== null ? (
+        !streaming && showCameraStrip && activeCamera !== null ? (
           <CameraStrip
             cameras={cameraThumbs}
             activeName={activeCamera}
@@ -2917,7 +2994,9 @@ export default function Index() {
         ) : undefined
       }
       details={
-        editing ? (
+        streaming ? (
+          <StreamDetails stream={stream} selectedId={selectedObjectId} />
+        ) : editing ? (
           <EditPanel
             target={editor.target}
             projector={editor.projector}
@@ -3189,6 +3268,9 @@ export default function Index() {
         ) : undefined
       }
       timeline={
+        streaming ? (
+          <StreamTimeline stream={stream} />
+        ) : (
         // (F2-C) Autoplay controls are passed only when the dataset tracks
         // objects (nuScenes); on COCO the play button is hidden (independent
         // frames → playback would be a meaningless slideshow).
@@ -3222,6 +3304,7 @@ export default function Index() {
           // (F7) Explore mode: which frames match the search, and by how much.
           badges={exploring ? searchBadges : showing3D ? scoringBadges : evaluationBadges}
         />
+        )
       }
     />
     {importDialog && <ImportDialog {...importDialog} />}
