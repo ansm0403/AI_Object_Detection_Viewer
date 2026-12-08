@@ -1,0 +1,65 @@
+drawn with: graphics card
+
+[1] no server: the button, the cover, and the moment once a server is there
+PASS  Review, frame 9, a box selected  — Frame 9/41
+PASS  the 3D view has the button "스트리밍으로 보기", left of "Reset view" and at its height  — button x 894–1021 (127px), "Reset view" x 1027–1111
+PASS  without a server the button leads to the same explanation as the top bar does
+PASS  once the server is up, the stream opens at frame 9’s moment — not at 0 s  — 3.899 s (label 9 is at 3.899 s)
+
+[2] Review → Stream by the button
+PASS  back in Review without having moved: still frame 9, the same details  — Frame 9/41
+PASS  the stream opens at 3.90 s (±0.01), the label of frame 9  — 3.899 s; the time bar reads 03.899 / 19.901 s
+PASS  its boxes are that label’s: measured, no "interpolated" note  — 72 boxes, measured
+PASS  it stands still: paused, one sweep drawn  — 1 sweep drawn, 34,752 points
+PASS  the box selected in Review is the one selected here  — object 34daad
+PASS  the same corner now holds "◂ 검수에서 보기": the way back, in the same place  — button x 920–1021 (101px)
+PASS  the same 3D canvas all along
+PASS  "◂ 검수에서 보기" goes to Review, frame 9, the same box and details  — review, Frame 9/41
+
+[3] the top bar’s mode buttons do the same
+PASS  Review → Stream by the top bar: 3.90 s, measured, paused  — 3.899 s, measured
+PASS  paused at about 12.3 s, between two labels (interpolated boxes)  — 12.250 s, interpolated
+PASS  "◂ 검수에서 보기" opens the frame whose label is nearest to that moment  — Frame 26/41 (label 26 is at 12.400 s; its neighbours at 11.900 and 12.901 s)
+PASS  and from that frame the stream opens at that frame’s label  — 12.400 s
+PASS  Stream → Explore by the top bar keeps the moment too (the same frame)  — Frame 26/41
+
+[4] Review, Evaluate and Explore among themselves: as before
+PASS  the frame stays where it is across the three keyframe modes  — Evaluate 9 → Explore 9 → Review 9 → Explore 9 → Evaluate 9 → Review 9
+PASS  Evaluate has the button; it opens the stream at frame 9’s label, and the way back goes to Review  — 3.899 s → review, Frame 9/41
+PASS  Explore has the button; it opens the stream at frame 9’s label, and the way back goes to Review  — 3.899 s → review, Frame 9/41
+
+[5] played to the end (19.90 s), then back
+PASS  from frame 36 the stream opens at its label  — 17.400 s
+PASS  stopped at the end, the way back opens the last frame  — the stream stood at 19.901 s → Frame 41/41
+
+[6] another scene inside Stream; a scene the server has no recording of
+note  the details of frame 9 differ from [1] before this step: "1063, 469 · 499×168" → "0, 492 · 209×178"
+PASS  after watching another scene in Stream, Review is where it was left: same scene, frame 9  — scene-0916, Frame 9/41
+PASS  and entering again opens Review’s scene at frame 9’s label (not the other scene)  — 3.899 s
+PASS  the app on a scene without a recording: the stream opens one the server has, at ITS start — the moment is not carried into another scene  — app: scene-0796, frame 12; stream: scene-0916 at 0.000 s
+PASS  and the way back leaves that scene’s frame alone  — scene-0796, Frame 12/41
+PASS  the review records and box edits in the browser are byte-for-byte what they were
+
+[7] where the button is not offered
+PASS  practice mode: no button (Stream is switched off there)
+PASS  practice off: the button is back
+PASS  while a box is edited: no button (and no "Reset view")
+PASS  the editor closed: the button is back
+
+[8] three window sizes, both directions, two languages
+PASS  1536x700 Review: inside the 3D view, with its words, clear of the name tag and "Reset view", no page scroll  — 3D view 832px; name tag ends x 429, button x 894–1021 (127px), 465px apart
+PASS  1536x700 Evaluate: inside the 3D view, with its words, clear of the name tag and "Reset view", no page scroll  — 3D view 832px; name tag ends x 429, button x 894–1021 (127px), 465px apart
+PASS  1536x700 Explore: inside the 3D view, with its words, clear of the name tag and "Reset view", no page scroll  — 3D view 832px; name tag ends x 429, button x 894–1021 (127px), 465px apart
+PASS  1536x700 Stream: the way back is inside the 3D view, with its words, clear of the name tag, no page scroll  — name tag ends x 487, button x 920–1021 (101px), 433px apart
+PASS  1280x720 Review: inside the 3D view, with its words, clear of the name tag and "Reset view", no page scroll  — 3D view 648px; name tag ends x 397, button x 678–805 (127px), 281px apart
+PASS  1280x720 Evaluate: inside the 3D view, with its words, clear of the name tag and "Reset view", no page scroll  — 3D view 648px; name tag ends x 397, button x 678–805 (127px), 281px apart
+PASS  1280x720 Explore: inside the 3D view, with its words, clear of the name tag and "Reset view", no page scroll  — 3D view 648px; name tag ends x 397, button x 678–805 (127px), 281px apart
+PASS  1280x720 Stream: the way back is inside the 3D view, with its words, clear of the name tag, no page scroll  — name tag ends x 455, button x 704–805 (101px), 249px apart
+PASS  1024x768 Review: inside the 3D view, picture only, clear of the name tag and "Reset view", no page scroll  — 3D view 392px; name tag ends x 397, button x 587–612 (25px), 190px apart
+PASS  1024x768 Evaluate: inside the 3D view, picture only, clear of the name tag and "Reset view", no page scroll  — 3D view 392px; name tag ends x 397, button x 587–612 (25px), 190px apart
+PASS  1024x768 Explore: inside the 3D view, picture only, clear of the name tag and "Reset view", no page scroll  — 3D view 392px; name tag ends x 397, button x 587–612 (25px), 190px apart
+PASS  1024x768 Stream: the way back is inside the 3D view, picture only, clear of the name tag, no page scroll  — name tag ends x 455, button x 590–612 (21px), 135px apart
+PASS  an English browser: "View in Stream" and "◂ View in Review"  — View in Stream / ◂ View in Review
+PASS  no error was thrown on any page
+
+45 passed, 0 failed

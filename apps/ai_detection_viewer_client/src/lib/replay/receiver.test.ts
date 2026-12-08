@@ -208,6 +208,32 @@ describe('StreamReceiver', () => {
     expect(h.stats().stale).toBe(2);
   });
 
+  // (F14 follow-up) Stream is entered at the moment the keyframe view shows: the screen sends Open
+  // and Seek together, so the server's answer to the Open arrives under an epoch already left.
+  it('opened and jumped at once: the scene info still arrives, and the moment jumped to is drawn — not the scene’s start', () => {
+    const h = harness();
+    h.receiver.handle({ type: 'start', url: 'ws://test/replay' });
+    h.receiver.handle({ type: 'open', scene: 'scene-test' });
+    h.receiver.handle({ type: 'seek', timeUs: ms(390) });
+    h.socket().onopen?.();
+    expect(h.socket().sent).toEqual(['open #3', `seek ${ms(390)} #4`]);
+
+    // The server answers the Open (#3): the scene, and its first moment…
+    h.socket().deliver({
+      epoch: 3,
+      payload: {
+        case: 'sceneInfo',
+        value: { name: 'scene-test', startTimeUs: BigInt(T), endTimeUs: BigInt(ms(1000)), lidar: { unitM: 0.01, calibratedSensor: IDENTITY }, camera: { format: 'webp', calibratedSensor: IDENTITY } },
+      },
+    });
+    h.sweep(3, 0);
+    // …and then the Seek (#4).
+    h.sweep(4, 390);
+
+    expect(h.of('scene').map((m) => m.info.name)).toEqual(['scene-test']);
+    expect(h.of('sweep').map((m) => [m.epoch, m.timeUs])).toEqual([[4, ms(390)]]);
+  });
+
   it('passes labels, the clock, end and errors through', () => {
     const h = harness();
     const epoch = h.openScene();

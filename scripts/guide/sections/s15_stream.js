@@ -6,6 +6,7 @@
 const PANEL = '[data-part="stream-panel"]';
 const DETAILS = '[data-part="stream-details"]';
 const VIEW = 'section[aria-label="3D view"]';
+const BRIDGE = '[data-part="moment-bridge"]';
 
 module.exports = async (g) => {
   let server = false;
@@ -31,17 +32,32 @@ module.exports = async (g) => {
     return false;
   };
 
-  // A box picked in Review stays picked in Stream (one selection for the whole app).
+  // (F14 follow-up) Frame 9 of Review, a box picked: the 3D view's button opens Stream at that
+  // frame's moment. The box stays picked (one selection for the whole app).
+  await page.locator('button[aria-label^="Frame 9:"]').click();
+  await page.waitForTimeout(1200);
   const row = page.locator('section[aria-label="Objects"] span.font-mono').first();
   const pickedId = await row.getAttribute('title');
   await row.click();
-  await page.locator('[data-mode="stream"]').click();
+  await page.waitForTimeout(900);
+  const corner = await page.evaluate(({ VIEW, BRIDGE }) => {
+    const view = document.querySelector(VIEW);
+    const b = view.querySelector(BRIDGE);
+    const reset = view.querySelector('[data-part="reset-view"]');
+    return b && reset ? { name: b.innerText.trim(), leftOfReset: b.getBoundingClientRect().right <= reset.getBoundingClientRect().left } : null;
+  }, { VIEW, BRIDGE });
+  g.fact('검수의 3D 화면 오른쪽 위, Reset view의 왼쪽에 "스트리밍으로 보기" 버튼이 있다', corner !== null && corner.name === '스트리밍으로 보기' && corner.leftOfReset, corner);
+  await page.mouse.move(900, 22);
+  await g.shoot(page, 'stream-bridge', { clip: VIEW, pad: 6, marks: [[1, BRIDGE]] });
+  await page.locator(BRIDGE).click();
   await until(async () => Number((await panel())?.drawnTotal) >= 1, 15000);
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1200);
 
   let p = await panel();
+  const openedAt = (await page.locator('[data-part="stream-time"]').innerText()).trim().split('\n')[0];
+  g.fact('9번 프레임에서 "스트리밍으로 보기"를 누르면 스트리밍이 그 프레임의 순간(3.90초)에서 멈춘 채 열린다', /^03[.](899|90[0-9])/.test(openedAt) && p.drawnTotal === '1' && /Play/.test(await page.locator('[data-part="stream-play"]').innerText()), `${openedAt} · 그린 sweep ${p.drawnTotal}개`);
   g.fact('스트리밍에 들어가면 왼쪽 칸의 제목이 "스트리밍"이고, 둘째 줄에 RECORDED DRIVE와 "달리는 차의 실시간 데이터가 아닙니다"가 있다', /^스트리밍/.test(p.text) && /RECORDED DRIVE/.test(await page.locator('[data-part="stream-bar"]').innerText()) && /달리는 차의 실시간 데이터가 아닙니다/.test(await page.locator('[data-part="stream-bar"]').innerText()), p.text.slice(0, 40));
-  g.fact('첫 순간에는 점이 3만 개가 넘고(키프레임 화면은 약 5천 개), 박스는 라벨 그대로(measured)다', Number(p.points) > 30000 && p.boxSource === 'measured', { points: p.points, source: p.boxSource });
+  g.fact('넘어간 순간에는 점이 3만 개가 넘고(키프레임 화면은 약 5천 개), 박스는 라벨 그대로(measured)다', Number(p.points) > 30000 && p.boxSource === 'measured', { points: p.points, source: p.boxSource });
   const ticks = await page.locator('[data-part="stream-timeline"]').innerText();
   g.fact('시간 막대 옆에 "라벨이 있는 순간 41개"라고 적혀 있다', /라벨이 있는 순간 41개/.test(ticks), ticks.replace(/\s+/g, ' ').slice(-60));
 
@@ -83,8 +99,14 @@ module.exports = async (g) => {
   p = await panel();
   g.fact('"… 라벨로"를 누르면 라벨이 있는 순간으로 가고 박스가 measured가 된다(노란 표시가 사라진다)', p.boxSource === 'measured' && (await page.locator('[data-part="view-note"]').count()) === 0, p.boxSource);
 
-  await page.locator('[data-mode="review"]').click();
+  // (F14 follow-up) The way back is in the same corner: Review opens at the labelled frame nearest
+  // to the moment on screen (the label at 1.90 s is frame 5).
+  const backName = (await page.locator(BRIDGE).innerText()).replace(/\s+/g, ' ').trim();
+  await page.locator(BRIDGE).click();
   await page.waitForTimeout(1200);
+  const header = (await page.locator('header').innerText()).replace(/\s+/g, ' ');
+  const modeNow = await page.evaluate(() => document.querySelector('[data-mode][aria-pressed="true"]')?.getAttribute('data-mode'));
+  g.fact('같은 자리의 "◂ 검수에서 보기"를 누르면 검수가 열리고, 프레임은 보던 순간(1.90초)의 라벨이 있는 5번이다', backName === '◂ 검수에서 보기' && modeNow === 'review' && /Frame 5\/41/.test(header), `${backName} → ${modeNow}, ${(header.match(/Frame \d+\/\d+/) || [''])[0]}`);
   const back = await g.text(page, 'section[aria-label="Details"]', 300);
   g.fact('Review로 돌아가도 같은 물체가 골라져 있다', back.includes(pickedId.slice(0, 6)), back.slice(0, 60));
   await context.close();

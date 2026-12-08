@@ -191,7 +191,7 @@ mvp-checklist.md는 동결된 기록이라 위의 끊긴 링크를 고치지 않
 | F12 한/영 전환 | [F12](docs/plan-feature/F12_korean_sentences.md) | "F12 — The language button" | "The language of the sentences (F12, …)" | [Edge_F#12.md](docs/edgecases/Edge_F%2312.md) |
 | F13 사용법 공개판 `/guide` | [F13](docs/plan-feature/F13_usage_guide.md) | "F13 — The usage guide" | "The usage guide (F13, 2026-12-04)" | [Edge_F#13.md](docs/edgecases/Edge_F%2313.md) |
 | F14 스트리밍 재생 `Stream` | [F14](docs/plan-feature/F14_streaming_replay.md) | "F14 — Streaming replay" (단계별 결과는 [assets/F14/](docs/plan-feature/assets/F14/README.md)) | "Streaming replay (F14, 2026-12-08)" (서버는 [apps/replay_server/README.md](apps/replay_server/README.md)) | [Edge_F#14.md](docs/edgecases/Edge_F%2314.md) |
-| F14 후속: 검수 ↔ 스트리밍에서 순간 이어 가기 (**설계만 있다. 아직 만들지 않았다**) | [설계](docs/plan-feature/F14_followup_moment_bridge.md) | 아직 없다 | 아직 없다 | — |
+| F14 후속: 검수 ↔ 스트리밍에서 순간 이어 가기 | [설계](docs/plan-feature/F14_followup_moment_bridge.md) | "F14 follow-up — The moment bridge" (화면과 확인 결과는 [assets/F14/](docs/plan-feature/assets/F14/README.md)의 `2026-12-08_bridge`) | "Streaming replay (F14, 2026-12-08)" 안의 "The moment bridge" | [Edge_F#14.md](docs/edgecases/Edge_F%2314.md) Case 13 |
 
 설계 문서가 "—"인 것은 작은 변경이라 대화에서 짧은 계획으로 승인받은 것들이다(이유는 [docs/plan-feature/README.md](docs/plan-feature/README.md)의 목록에 있다).
 시안과 캡처는 `docs/plan-feature/assets/<기능>/`에 있다.

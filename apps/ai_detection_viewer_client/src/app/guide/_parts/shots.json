@@ -792,6 +792,20 @@
       "h": 420,
       "marks": []
     },
+    "stream-bridge": {
+      "file": "stream-bridge.webp",
+      "w": 844,
+      "h": 520,
+      "marks": [
+        {
+          "n": 1,
+          "x": 612,
+          "y": 15,
+          "w": 127,
+          "h": 24
+        }
+      ]
+    },
     "stream": {
       "file": "stream.webp",
       "w": 1536,

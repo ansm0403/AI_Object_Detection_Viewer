@@ -100,6 +100,48 @@ describe('Inbox', () => {
     expect(box.snapshot().stale).toBe(1);
   });
 
+  // (F14 follow-up) Stream entered at a moment: Open (#1) and Seek (#2) leave together, so the
+  // server's answer to the Open arrives when epoch 2 is already current.
+  const scene = (epoch: number): Incoming =>
+    ({ kind: 'scene', epoch, info: { name: 'scene-test' } }) as unknown as Incoming;
+
+  it('the scene’s description is taken even when a jump inside that scene has overtaken it', () => {
+    const box = new Inbox();
+    box.setEpoch(1); // Open
+    box.setEpoch(2, true); // Seek, before anything arrived
+
+    expect(box.accept(scene(1))).toBe(true);
+    expect(box.accept(lidar(0, 1))).toBe(false); // the scene's first moment: not where we are
+    expect(box.accept(boxes(0, 1))).toBe(false);
+    expect(box.accept(lidar(3_900_000, 2))).toBe(true);
+
+    expect(box.takeOrdered()?.kind).toBe('scene');
+    expect(box.takeLidar()?.timeUs).toBe(3_900_000);
+    expect(box.snapshot().stale).toBe(2);
+  });
+
+  it('…also after several jumps', () => {
+    const box = new Inbox();
+    box.setEpoch(1);
+    box.setEpoch(2, true);
+    box.setEpoch(3, true);
+    expect(box.accept(scene(1))).toBe(true);
+    expect(box.accept(scene(2))).toBe(true);
+  });
+
+  it('but not the description of a scene that has been left for another', () => {
+    const box = new Inbox();
+    box.setEpoch(1); // Open scene A
+    box.setEpoch(2, true); // jump in A
+    box.setEpoch(3); // Open scene B
+    box.setEpoch(4, true); // jump in B
+
+    expect(box.accept(scene(1))).toBe(false); // A's
+    expect(box.accept(scene(2))).toBe(false); // A's
+    expect(box.accept(scene(3))).toBe(true); // B's
+    expect(box.snapshot().stale).toBe(2);
+  });
+
   it('before any epoch is set, epoch 0 is current (so nothing of a real epoch slips in)', () => {
     const box = new Inbox();
     expect(box.accept(lidar(1, 1))).toBe(false);

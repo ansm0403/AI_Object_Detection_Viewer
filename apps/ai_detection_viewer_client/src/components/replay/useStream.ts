@@ -59,7 +59,17 @@ function sceneListUrl(wsUrl: string): string {
   return wsUrl.replace(/^ws/, 'http').replace(/\/replay\/?$/, '/api/scenes');
 }
 
-export function useStream(enabled: boolean, preferredScene: string | null, selectedId: string | null): StreamController {
+/**
+ * @param startUs (F14 follow-up) The moment the keyframe view shows in `preferredScene` (µs), or
+ *   null. Read once, when the mode is entered: the stream opens there, paused, instead of at the
+ *   scene's start. It is a moment of THAT scene, so it is dropped whenever another scene is opened.
+ */
+export function useStream(
+  enabled: boolean,
+  preferredScene: string | null,
+  selectedId: string | null,
+  startUs: number | null = null,
+): StreamController {
   const [source, setSource] = useState<StreamSource | null>(null);
   const [connection, setConnection] = useState<ConnectionState>({ status: 'idle' });
   const [everConnected, setEverConnected] = useState(false);
@@ -75,6 +85,8 @@ export function useStream(enabled: boolean, preferredScene: string | null, selec
   const wasOpen = useRef(false);
   const preferred = useRef(preferredScene);
   preferred.current = preferredScene;
+  const start = useRef(startUs);
+  start.current = startUs;
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -130,6 +142,13 @@ export function useStream(enabled: boolean, preferredScene: string | null, selec
     const first = preferred.current ?? 'scene-0916';
     requestedScene.current = first;
     created.post({ type: 'open', scene: first });
+    // (F14 follow-up) Enter at the moment the keyframe view was showing. The seek follows the open
+    // at once: the connection remembers both and sends them in this order when it opens
+    // (`ReplayConnection.restore`). If the server turns out not to have this scene, the open of
+    // its first scene (above) forgets the moment — a time of one scene means nothing in another.
+    if (preferred.current !== null && start.current !== null) {
+      created.post({ type: 'seek', timeUs: start.current });
+    }
     const timer = setInterval(() => setShown(created.snapshot(performance.now())), PANEL_REFRESH_MS);
     return () => {
       alive = false;
