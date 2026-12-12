@@ -57,7 +57,7 @@ MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다
 | 계획과 결과가 어떻게 달라졌나 | [.claude/docs/post-mvp-checklist.md](.claude/docs/post-mvp-checklist.md)의 기능 항목 |
 | 버그, 경계 사례, 원인과 해결 | [docs/edgecases/](docs/edgecases/) (9장에 기능별로 묶었다) |
 | MVP를 만든 과정(Step 1 ~ 11) | [.claude/docs/mvp-checklist.md](.claude/docs/mvp-checklist.md) (🔒 동결된 기록) |
-| 평가 숫자와 그 조건 | README "카메라 탐지 평가 결과", [docs/evaluation/](docs/evaluation/) |
+| 평가 숫자와 그 조건 | [docs/readme/EVALUATION_RESULTS.md](docs/readme/EVALUATION_RESULTS.md)(전체. README "카메라 탐지 평가 결과 (요약)"은 요약), [docs/evaluation/](docs/evaluation/) |
 | 성능 | architecture.md "R3F Performance Rules", [docs/perf/](docs/perf/), [Edge_F#6.5.md](docs/edgecases/Edge_F%236.5.md) |
 | 테스트를 무엇까지 하나 | CLAUDE.md "Testing Policy", architecture.md "Testing Boundaries" |
 | 앞으로의 방향, 왜 이 방향인가 | post-mvp-checklist.md "Roadmap — F3+ direction", [HANDOFF.md](docs/plan-feature/HANDOFF.md) 3장 "방향이 정해진 과정" |
@@ -67,7 +67,7 @@ MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다
 
 | 성격 | 문서 | 읽는 법 |
 |---|---|---|
-| **지금의 사실** | README.md, architecture.md, domain-glossary.md, CLAUDE.md, [AGENTS.md](AGENTS.md) | 지금 코드와 맞춘다. 기능이 끝날 때마다 고친다. AGENTS.md는 `AGENTS.md`를 읽는 에이전트(예: Codex)를 위한 CLAUDE.md의 사본이다. 원본은 CLAUDE.md다 |
+| **지금의 사실** | README.md(와 그 자세한 장을 옮겨 둔 [docs/readme/](docs/readme/FEATURES.md)의 두 문서), architecture.md, domain-glossary.md, CLAUDE.md, [AGENTS.md](AGENTS.md) | 지금 코드와 맞춘다. 기능이 끝날 때마다 고친다. AGENTS.md는 `AGENTS.md`를 읽는 에이전트(예: Codex)를 위한 CLAUDE.md의 사본이다. 원본은 CLAUDE.md다 |
 | **진행 기록** | post-mvp-checklist.md, docs/edgecases/ | 기능마다 쌓인다. 그때의 숫자(테스트 수 등)는 당시 값이다 |
 | **당시의 기록 (고치지 않는다)** | PROJECT_DESIGN.md, mvp-checklist.md(🔒), `docs/plan-feature/F#_*.md` | 결과와 다른 곳이 있어도 일부러 고치지 않는다. 달라진 점은 체크리스트에 있다 |
 | **대화 원문 (결정이 아니다)** | [docs/plan-feature/candidates_2026-11-30.md](docs/plan-feature/candidates_2026-11-30.md) | 다음 기능 후보를 두고 나눈 대화. 사용자가 정한 것이 없다 |
@@ -134,7 +134,7 @@ mvp-checklist.md는 동결된 기록이라 위의 끊긴 링크를 고치지 않
 
 - **3D의 출처가 둘이다.** nuScenes는 LiDAR로 *잰* 3D이고 `Measured` 배지가 붙는다. COCO는 2D bbox에서 *추정한* 3D다(불변 규칙 6, 7). 섞어 말하지 않는다.
 - **1인용, 백엔드 없음, 브라우저에만 저장**은 빠뜨린 것이 아니라 정한 범위다. README 첫머리와 "현 프로젝트의 한계점"에 적혀 있다.
-- **평가 숫자는 조건이 붙은 관찰이다.** nuScenes-mini 10개 장면에서, 정해진 모델 점수와 겹침(IoU) 기준으로 낸 값이다. README의 "조건"과 "한계" 절을 같이 읽는다.
+- **평가 숫자는 조건이 붙은 관찰이다.** nuScenes-mini 10개 장면에서, 정해진 모델 점수와 겹침(IoU) 기준으로 낸 값이다. [docs/readme/EVALUATION_RESULTS.md](docs/readme/EVALUATION_RESULTS.md)의 "조건"과 "한계" 절을 같이 읽는다.
 - **설계 문서와 실제 결과가 다른 것은 의도된 것이다.** 설계 문서는 고치지 않고, 달라진 점은 체크리스트에 적는다.
 - `docs/plan-feature/assets/*/checks/`의 확인 스크립트는 배포용 빌드를 띄운 브라우저(Playwright)로 화면을 직접 확인한다. Vitest 단위 테스트와는 별개다.
 
@@ -143,7 +143,9 @@ mvp-checklist.md는 동결된 기록이라 위의 끊긴 링크를 고치지 않
 ### 바탕 문서
 
 - [README.md](README.md) · [CLAUDE.md](CLAUDE.md) · [docs/PROJECT_DESIGN.md](docs/PROJECT_DESIGN.md)
+- [docs/readme/FEATURES.md](docs/readme/FEATURES.md) (기능 전체) · [docs/readme/EVALUATION_RESULTS.md](docs/readme/EVALUATION_RESULTS.md) (카메라 탐지 평가의 조건, 숫자, 한계) — README에 있던 긴 장을 옮긴 것. 같은 폴더의 `screen-*.webp`는 README와 이 문서의 화면 그림
 - [.claude/docs/architecture.md](.claude/docs/architecture.md) · [.claude/docs/domain-glossary.md](.claude/docs/domain-glossary.md)
+- [docs/architecture/aid-architecture.svg](docs/architecture/aid-architecture.svg) (구조를 한 장에 그린 요약 그림. 기준일이 그림 안에 있다. [scripts/architecture/generate.mjs](scripts/architecture/generate.mjs)가 만든다)
 - [.claude/docs/mvp-checklist.md](.claude/docs/mvp-checklist.md) (🔒) · [.claude/docs/post-mvp-checklist.md](.claude/docs/post-mvp-checklist.md)
 - [docs/plan-feature/README.md](docs/plan-feature/README.md) (설계 문서 목록과 상태) · [docs/plan-feature/HANDOFF.md](docs/plan-feature/HANDOFF.md)
 

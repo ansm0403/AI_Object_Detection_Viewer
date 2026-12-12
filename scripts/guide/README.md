@@ -8,6 +8,9 @@
 - 결과: 그림은 `apps/ai_detection_viewer_client/public/guide/<날짜>/`, 그림 목록과 번호는
   `apps/ai_detection_viewer_client/src/app/guide/_parts/shots.json`, 확인한 사실은 `facts.txt`.
   더 오래된 날짜의 그림 폴더는 지운다(git 기록에는 남는다).
+- **README의 화면 그림은 이 그림의 복사본이다.** `docs/readme/screen-*.webp` 여섯 장(`box` → `screen-review`, `edit` → `screen-edit`,
+  `eval` → `screen-evaluate`, `upload-result` → `screen-3d-results`, `explore` → `screen-explore`, `stream` → `screen-stream`).
+  날짜 폴더는 다시 찍으면 이름이 바뀌어서 README가 직접 걸지 않는다. 화면이 달라져 다시 찍었으면 이 여섯 장도 새 그림으로 덮어쓴다.
 
 ## 돌리는 법
 
