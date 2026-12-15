@@ -1,0 +1,40 @@
+=== cpus=0.25: Started ReplayServerApplication in 12.226 seconds (process running for 14.543)
+### cpus=0.25 viewers=1 (first play after start, nothing warmed up)   docker stats while playing: 3.95%/138MiB 3.64%/138.9MiB 3.51%/139.1MiB 2.43%/138.6MiB 2.82%/139.2MiB 1.98%/139.2MiB
+viewer 1: open 1900.4 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.2 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 49.8  5–95% 48.7–51.0  max 53.3 ms   late  median -58.2  95% -4.2  max 0.0 ms   (first 50: -5.7 → last 50: -86.0)
+### cpus=0.25 viewers=1 (second play)   docker stats while playing: 2.07%/139.9MiB 1.95%/140.1MiB 3.92%/139.9MiB 1.99%/139.8MiB 1.96%/140.3MiB 1.78%/140MiB
+viewer 1: open 3.7 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 49.8  5–95% 49.0–50.9  max 53.1 ms   late  median 1.6  95% 14.6  max 16.1 ms   (first 50: 6.9 → last 50: -52.0)
+### cpus=0.25 viewers=2 (two at once)   docker stats while playing: 3.20%/139.6MiB 2.41%/139.7MiB 2.73%/139.8MiB 2.11%/139.6MiB 3.10%/139.5MiB 5.09%/140.2MiB
+viewer 1: open 3.1 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 50.0  5–95% 48.8–51.4  max 54.0 ms   late  median 6.8  95% 19.8  max 22.4 ms   (first 50: -8.8 → last 50: 7.5)
+viewer 2: open 3.9 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 50.0  5–95% 48.8–51.2  max 54.6 ms   late  median 7.2  95% 20.2  max 20.8 ms   (first 50: -8.6 → last 50: 8.1)
+### cpus=0.25 viewers=3 (three at once)   docker stats while playing: 2.89%/141.8MiB 2.67%/141MiB 2.56%/141MiB 3.23%/140.8MiB 5.03%/141.1MiB 4.23%/140.6MiB
+viewer 1: open 3.9 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 49.8  5–95% 48.3–51.9  max 57.6 ms   late  median -48.8  95% -5.5  max 0.1 ms   (first 50: -6.7 → last 50: -42.9)
+viewer 2: open 5.3 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 49.8  5–95% 48.1–52.4  max 57.7 ms   late  median -48.9  95% -5.5  max 0.0 ms   (first 50: -6.8 → last 50: -42.9)
+viewer 3: open 4.4 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 49.8  5–95% 47.8–52.4  max 54.2 ms   late  median -48.9  95% -5.1  max 0.0 ms   (first 50: -6.5 → last 50: -42.7)
+    after: mem=140.6MiB / 1GiB
+=== cpus=0.5: Started ReplayServerApplication in 6.214 seconds (process running for 7.501)
+### cpus=0.5 viewers=1 (first play after start, nothing warmed up)   docker stats while playing: 9.55%/162MiB 7.61%/162.3MiB 4.70%/161.8MiB 4.87%/161.4MiB 5.16%/160.7MiB 2.70%/160.9MiB
+viewer 1: open 895.6 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 50.0  5–95% 48.0–51.8  max 54.9 ms   late  median -37.9  95% -6.4  max 0.0 ms   (first 50: -7.2 → last 50: -24.3)
+### cpus=0.5 viewers=1 (second play)   docker stats while playing: 2.53%/162.2MiB 4.10%/162.3MiB 3.69%/162.1MiB 3.44%/162.2MiB 4.65%/161.8MiB 4.36%/161.8MiB
+viewer 1: open 3.6 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.2 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 49.7  5–95% 47.9–51.6  max 55.6 ms   late  median -41.3  95% -1.9  max 0.0 ms   (first 50: -2.3 → last 50: -104.3)
+### cpus=0.5 viewers=2 (two at once)   docker stats while playing: 8.90%/163.2MiB 4.13%/162.9MiB 5.60%/162.9MiB 4.10%/162.5MiB 6.34%/162.5MiB 9.62%/162.5MiB
+viewer 1: open 3.9 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 50.0  5–95% 47.7–52.3  max 54.9 ms   late  median 37.7  95% 50.3  max 51.7 ms   (first 50: 17.2 → last 50: 7.8)
+viewer 2: open 4.5 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 50.1  5–95% 47.3–52.5  max 55.7 ms   late  median 36.1  95% 48.6  max 53.1 ms   (first 50: 15.4 → last 50: 5.5)
+### cpus=0.5 viewers=3 (three at once)   docker stats while playing: 5.61%/163.7MiB 4.01%/163MiB 4.92%/163MiB 3.74%/163.4MiB 5.95%/163.4MiB 7.54%/162.9MiB
+viewer 1: open 4.0 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 50.0  5–95% 47.8–52.1  max 61.5 ms   late  median -20.8  95% -7.4  max 1.2 ms   (first 50: -8.5 → last 50: -13.6)
+viewer 2: open 4.9 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 50.0  5–95% 47.6–52.3  max 63.3 ms   late  median -20.5  95% -7.2  max 0.2 ms   (first 50: -8.8 → last 50: -13.4)
+viewer 3: open 5.5 ms · 398 sweeps, 239 photos · server dropped 0 sweeps, 0 photos · 20.3 s · 92.6 MB (4.6 MB/s) · reached the end
+          gaps  median 50.0  5–95% 46.7–53.3  max 64.8 ms   late  median -20.5  95% -6.9  max 0.8 ms   (first 50: -8.7 → last 50: -13.6)
+    after: mem=162.6MiB / 1GiB

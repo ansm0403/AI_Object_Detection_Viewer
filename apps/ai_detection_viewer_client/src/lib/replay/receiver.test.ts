@@ -1,7 +1,7 @@
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { describe, expect, it } from 'vitest';
 import type { SocketLike } from './connection';
-import { ClientMessageSchema, ServerMessageSchema } from './gen/replay/v1/replay_pb';
+import { ClientMessageSchema, ErrorCode, ServerMessageSchema } from './gen/replay/v1/replay_pb';
 import type { FromWorker, SweepMessage } from './messages';
 import { StreamReceiver, type ReceiverOptions } from './receiver';
 
@@ -245,7 +245,16 @@ describe('StreamReceiver', () => {
     expect(h.of('boxes')[0]).toMatchObject({ timeUs: ms(0), boxes: [{ id: 'car-1', category: 'vehicle.car' }] });
     expect(h.of('clock')[0]).toMatchObject({ timeUs: ms(120), playing: true, serverDroppedLidar: 3, serverDroppedCamera: 0 });
     expect(h.of('error')[0].message).toBe('x');
+    expect(h.of('error')[0].reason).toBeUndefined();
     expect(h.of('end')).toHaveLength(1);
+  });
+
+  it('passes the reason of a daily-limit error to the screen', () => {
+    const h = harness();
+    const epoch = h.openScene();
+    h.socket().deliver({ epoch, payload: { case: 'error', value: { message: 'used up', code: ErrorCode.DAILY_LIMIT } } });
+
+    expect(h.of('error')[0]).toMatchObject({ message: 'used up', reason: 'daily-limit' });
   });
 
   it('decodes photos one at a time, in order, and lets only two be with the screen', async () => {

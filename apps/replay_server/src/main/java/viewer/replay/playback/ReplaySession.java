@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import org.slf4j.Logger;
@@ -13,6 +14,7 @@ import viewer.replay.proto.ClientMessage;
 import viewer.replay.proto.Clock;
 import viewer.replay.proto.End;
 import viewer.replay.proto.Error;
+import viewer.replay.proto.ErrorCode;
 import viewer.replay.proto.ServerMessage;
 import viewer.replay.recording.Recording;
 import viewer.replay.recording.RecordingIndex;
@@ -44,6 +46,12 @@ import viewer.replay.recording.Timeline;
  * message is stamped with it. Changing the state, clearing the queue and queueing the new moment's
  * first messages all happen under one lock, so once a message with the new number has been queued, no
  * message with an older number is queued after it.
+ *
+ * <p><b>The day's limit.</b> When the server has sent as much as it may in one day (see {@link
+ * DailyBudget}), a session sends no more sweeps and photos: Play is refused, a playing session is
+ * paused, and a jump delivers only the labels. Each time the browser is told why, with {@link
+ * ErrorCode#ERROR_CODE_DAILY_LIMIT}. Checked where recording data is about to be queued, so no
+ * command order gets around it.
  *
  * <p>Nothing is stored: the state lives in memory and ends with the connection.
  *
@@ -77,6 +85,7 @@ public final class ReplaySession implements AutoCloseable {
   private final Sink sink;
   private final Runnable onFatal;
   private final LongSupplier nanoTime;
+  private final BooleanSupplier dailyLimitReached;
   private final OutboundQueue queue = new OutboundQueue(FRESH_LIMIT, RELIABLE_LIMIT);
 
   private final ReentrantLock lock = new ReentrantLock();
@@ -100,16 +109,20 @@ public final class ReplaySession implements AutoCloseable {
    * @param onFatal called once when the connection must be closed (write failed, or it stopped
    *     reading)
    * @param nanoTime the real-time source ({@code System::nanoTime})
+   * @param dailyLimitReached true while the server may send no more sweeps and photos today
+   *     ({@code DailyBudget::exhausted}; {@code () -> false} for no limit)
    */
   public ReplaySession(
       Function<String, Optional<Recording>> recordings,
       Sink sink,
       Runnable onFatal,
-      LongSupplier nanoTime) {
+      LongSupplier nanoTime,
+      BooleanSupplier dailyLimitReached) {
     this.recordings = recordings;
     this.sink = sink;
     this.onFatal = onFatal;
     this.nanoTime = nanoTime;
+    this.dailyLimitReached = dailyLimitReached;
   }
 
   public void start() {
@@ -178,6 +191,8 @@ public final class ReplaySession implements AutoCloseable {
     if (ended) {
       // Already at the end: say so again instead of silently doing nothing.
       reliable(ServerMessage.newBuilder().setEnd(End.getDefaultInstance()));
+    } else if (dailyLimitReached.getAsBoolean()) {
+      dailyLimit();
     } else {
       clock.play(now);
     }
@@ -226,11 +241,22 @@ public final class ReplaySession implements AutoCloseable {
     clock.seek(timeUs, now);
     Timeline.SeekPlan plan = timeline.planAt(timeUs);
     nextIndex = plan.nextIndex();
+    // Asked once per jump: the labels (small) always go, the sweep and the photo only within the
+    // day's limit.
+    boolean limited = dailyLimitReached.getAsBoolean();
+    boolean leftOut = false;
     for (RecordingIndex.Entry entry : plan.preroll()) {
+      if (limited && kindOf(entry) != OutboundQueue.Kind.RELIABLE) {
+        leftOut = true;
+        continue;
+      }
       if (!offerEntry(entry)) {
         stopBecauseUnreadable(now);
         return;
       }
+    }
+    if (leftOut) {
+      dailyLimit();
     }
     offerClock(now);
   }
@@ -252,6 +278,13 @@ public final class ReplaySession implements AutoCloseable {
           continue;
         }
         if (recording != null && clock.playing()) {
+          if (dailyLimitReached.getAsBoolean()) {
+            // The day's amount ran out while this was playing: stop here, and say why once.
+            clock.pause(now);
+            dailyLimit();
+            offerClock(now);
+            continue;
+          }
           if (nextIndex < timeline.size()) {
             RecordingIndex.Entry entry = timeline.get(nextIndex);
             long due = clock.nanosUntil(entry.logTime(), now);
@@ -358,6 +391,15 @@ public final class ReplaySession implements AutoCloseable {
 
   private void error(String text) {
     reliable(ServerMessage.newBuilder().setError(Error.newBuilder().setMessage(text)));
+  }
+
+  private void dailyLimit() {
+    reliable(
+        ServerMessage.newBuilder()
+            .setError(
+                Error.newBuilder()
+                    .setCode(ErrorCode.ERROR_CODE_DAILY_LIMIT)
+                    .setMessage("This server has sent all it may send today. Playback is available again tomorrow.")));
   }
 
   // -------------------------------------------------------------------------------------------

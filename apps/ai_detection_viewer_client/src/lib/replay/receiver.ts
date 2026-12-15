@@ -171,7 +171,7 @@ export class StreamReceiver<Photo> {
           this.deps.post({ type: 'end', epoch: m.epoch });
           break;
         case 'error':
-          this.deps.post({ type: 'error', epoch: m.epoch, message: m.message });
+          this.deps.post({ type: 'error', epoch: m.epoch, message: m.message, ...(m.reason ? { reason: m.reason } : {}) });
           break;
       }
     }
