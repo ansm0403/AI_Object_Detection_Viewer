@@ -25,7 +25,7 @@
 빌드 전에 Python 스크립트로 정적 JSON을 만들어 싣고, 이 셋은 서버 없이 돈다.
 
 **백엔드는 하나뿐이다:** Stream 모드의 재생 서버 `apps/replay_server/`(Java, Spring Boot). 녹화를 다시 보낼 뿐 저장하는 것이
-없다(DB, 로그인, 다중 사용자 없음). 공개 데모에는 이 서버가 올라가 있지 않아, 데모에서 `Stream`을 누르면 켜는 방법과 시연 영상이 나온다.
+없다(DB, 로그인, 다중 사용자 없음). 공개 데모는 AWS(ECS Fargate, 서울)에 올린 이 서버에 연결한다(동시 3명, 하루 전송량 상한). 서버를 내려 둔 때에는 데모에서 `Stream`을 누르면 그 사정과 시연 영상이 나온다. 올린 절차와 만든 것: [docs/deploy/replay_server_fargate.md](docs/deploy/replay_server_fargate.md).
 
 MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다. **2026-11-29부터 COCO 모드는 화면에서 숨겼지만**
 파서, 추정 로직, 테스트, 샘플 데이터는 저장소에 그대로 있다. 죽은 코드가 아니라 보존한 코드다.
@@ -100,7 +100,7 @@ MVP는 COCO 사진의 2D bbox에서 3D를 *추정*해 보여 주는 뷰어였다
 | `src/components/` | 화면. 계산 로직은 `lib/`에 두고, 여기서는 그 결과를 그리고 입력을 받는다 |
 | `src/app/page.tsx` | 데이터를 불러와 모든 패널을 잇는 연결 지점 |
 | `src/app/guide/` | 공개 사용법 페이지 `/guide` |
-| `src/lib/replay/`, `src/components/replay/` | F14 Stream 모드: 받는 쪽의 순수 로직(메시지 풀기, 점 변환, 버퍼 풀, 밀릴 때 버리기, 다시 연결)과 Web Worker · 화면. `public/demo/stream.webm`은 서버가 없는 곳에서 보여 주는 시연 영상 |
+| `src/lib/replay/`, `src/components/replay/` | F14 Stream 모드: 받는 쪽의 순수 로직(메시지 풀기, 점 변환, 버퍼 풀, 밀릴 때 버리기, 다시 연결)과 Web Worker · 화면. `public/demo/stream.webm`은 서버에 닿지 못할 때 보여 주는 시연 영상 |
 | `tests/integration/` | 2D ↔ 3D 선택 동기화 같은 모듈 사이의 계약 테스트 |
 | `public/sample-data/` | COCO 샘플(`sample.json`과 사진 10장)과 `nuscenes/`(준비 스크립트가 만든 정적 JSON, 사진, 점구름). `nuscenes/sample-results/`의 3D 결과 파일은 모델의 출력이 아니라 정답을 일부러 흔들어 만든 연습용이다 |
 | `scripts/` (루트) | 빌드 전에 한 번 돌리는 Python: `prep_nuscenes.py`(nuScenes 데이터 준비), `predict_nuscenes.py`(nuScenes 사진에 YOLOv8n 예측), `generate_predictions.py`(COCO 샘플의 예측, MVP Step 11), `make_sample_results.py`(연습용 3D 결과 파일). `scripts/guide/`는 사용법 페이지의 캡처 스크립트다. `prep_replay.py`는 F14의 녹화 묶음을 만든다 |
@@ -145,7 +145,7 @@ mvp-checklist.md는 동결된 기록이라 위의 끊긴 링크를 고치지 않
 - [README.md](README.md) · [CLAUDE.md](CLAUDE.md) · [docs/PROJECT_DESIGN.md](docs/PROJECT_DESIGN.md)
 - [docs/readme/FEATURES.md](docs/readme/FEATURES.md) (기능 전체) · [docs/readme/EVALUATION_RESULTS.md](docs/readme/EVALUATION_RESULTS.md) (카메라 탐지 평가의 조건, 숫자, 한계) — README에 있던 긴 장을 옮긴 것. 같은 폴더의 `screen-*.webp`는 README와 이 문서의 화면 그림
 - [.claude/docs/architecture.md](.claude/docs/architecture.md) · [.claude/docs/domain-glossary.md](.claude/docs/domain-glossary.md)
-- [docs/architecture/aid-architecture.svg](docs/architecture/aid-architecture.svg) (구조를 한 장에 그린 요약 그림. 기준일이 그림 안에 있다. [scripts/architecture/generate.mjs](scripts/architecture/generate.mjs)가 만든다)
+- [docs/architecture/aid-architecture.svg](docs/architecture/aid-architecture.svg) (구조를 한 장에 그린 그림, 상세) · [docs/architecture/aid-architecture-simple.svg](docs/architecture/aid-architecture-simple.svg) (같은 구조를 상자 절반으로 줄인 그림. 먼저 보이고 누르면 상세 그림을 여는 쓰임) — 기준일이 그림 안에 있다. 둘 다 [scripts/architecture/generate.mjs](scripts/architecture/generate.mjs)가 만든다
 - [.claude/docs/mvp-checklist.md](.claude/docs/mvp-checklist.md) (🔒) · [.claude/docs/post-mvp-checklist.md](.claude/docs/post-mvp-checklist.md)
 - [docs/plan-feature/README.md](docs/plan-feature/README.md) (설계 문서 목록과 상태) · [docs/plan-feature/HANDOFF.md](docs/plan-feature/HANDOFF.md)
 
