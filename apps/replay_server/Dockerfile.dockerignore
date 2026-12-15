@@ -1,0 +1,12 @@
+# What `docker build -f apps/replay_server/Dockerfile .` sends from the repository root.
+# (A file named <Dockerfile>.dockerignore applies to that Dockerfile only.)
+# Everything is left out, then the two things the build reads are let back in.
+*
+!proto
+!apps/replay_server
+
+# Local build output and tool state: the image builds its own.
+apps/replay_server/build
+apps/replay_server/bin
+apps/replay_server/.gradle
+apps/replay_server/.vscode

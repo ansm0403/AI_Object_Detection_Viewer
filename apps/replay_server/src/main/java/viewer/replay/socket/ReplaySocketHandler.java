@@ -2,15 +2,19 @@ package viewer.replay.socket;
 
 import com.google.protobuf.InvalidProtocolBufferException;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.BinaryWebSocketHandler;
+import viewer.replay.playback.DailyBudget;
 import viewer.replay.playback.ReplaySession;
 import viewer.replay.proto.ClientMessage;
 import viewer.replay.recording.RecordingLibrary;
@@ -25,6 +29,9 @@ import viewer.replay.recording.RecordingLibrary;
  * way Nest calls {@code handleConnection} / a {@code @SubscribeMessage()} method / {@code
  * handleDisconnect}. There is one handler object for all connections, so per-connection state is
  * kept in a map keyed by the connection's id.
+ *
+ * <p>It also counts what leaves: every message written to any connection is added to the one
+ * {@link DailyBudget} ({@code replay.daily-limit}), which the sessions ask before sending sensor data.
  */
 @Component
 public class ReplaySocketHandler extends BinaryWebSocketHandler {
@@ -32,10 +39,17 @@ public class ReplaySocketHandler extends BinaryWebSocketHandler {
   private static final Logger log = LoggerFactory.getLogger(ReplaySocketHandler.class);
 
   private final RecordingLibrary library;
+  private final DailyBudget budget;
   private final Map<String, ReplaySession> sessions = new ConcurrentHashMap<>();
 
-  public ReplaySocketHandler(RecordingLibrary library) {
+  public ReplaySocketHandler(
+      RecordingLibrary library, @Value("${replay.daily-limit}") DataSize dailyLimit) {
     this.library = library;
+    // The calendar day of this process's time zone (TZ in a container).
+    this.budget = new DailyBudget(dailyLimit.toBytes(), LocalDate::now);
+    if (budget.limitBytes() > 0) {
+      log.info("At most {} MB a day leave this server", budget.limitBytes() / 1_000_000);
+    }
   }
 
   @Override
@@ -44,9 +58,14 @@ public class ReplaySocketHandler extends BinaryWebSocketHandler {
         new ReplaySession(
             library::find,
             // Only the session's sender thread writes, one message at a time.
-            message -> socket.sendMessage(new BinaryMessage(message.toByteArray())),
+            message -> {
+              byte[] bytes = message.toByteArray();
+              socket.sendMessage(new BinaryMessage(bytes));
+              budget.add(bytes.length);
+            },
             () -> close(socket, CloseStatus.SESSION_NOT_RELIABLE),
-            System::nanoTime);
+            System::nanoTime,
+            budget::exhausted);
     sessions.put(socket.getId(), session);
     session.start();
     log.info("Connected {}", socket.getId());

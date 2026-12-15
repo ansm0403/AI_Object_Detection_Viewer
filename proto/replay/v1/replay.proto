@@ -202,6 +202,17 @@ message Clock {
 // The recording has reached its end. The server pauses there.
 message End {}
 
+// The text is for people and logs. The code is for the browser's code, where it has to tell one
+// refusal from another (to say it in the user's language, or to stop retrying).
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  // The server has sent as much as it may send in one day (its operator's limit on what leaves
+  // the server). Until the next day it sends no sweeps and no photos: Play is refused, a jump
+  // delivers only the labels. Scene info, labels and the clock still arrive.
+  ERROR_CODE_DAILY_LIMIT = 1;
+}
+
 message Error {
   string message = 1;
+  ErrorCode code = 2;
 }

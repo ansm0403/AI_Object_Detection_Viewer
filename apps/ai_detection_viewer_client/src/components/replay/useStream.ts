@@ -13,11 +13,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ConnectionState } from '@/lib/replay/connection';
 import type { WorkerStats } from '@/lib/replay/messages';
+import { isLocalServer, sceneListUrl, whyUnreachable, type Unreachable } from '@/lib/replay/server-address';
 import type { SceneInfo } from '@/lib/replay/types';
 import { StreamSource, type ShownSnapshot } from './stream-source';
 
-/** Where the replay server is. Overridable at build time; the default is a server on this machine. */
-export const REPLAY_URL = process.env.NEXT_PUBLIC_REPLAY_URL ?? 'ws://localhost:9090/replay';
+/**
+ * Where the replay server is. Overridable at build time (the public site points at its deployed
+ * server); the default is a server on this machine. An empty value counts as not set.
+ */
+export const REPLAY_URL = process.env.NEXT_PUBLIC_REPLAY_URL || 'ws://localhost:9090/replay';
 
 /** How often the panels are refreshed from the fast path, ms. */
 const PANEL_REFRESH_MS = 250;
@@ -46,6 +50,13 @@ export type StreamController = {
   ended: boolean;
   /** The server's last error message, if any. */
   error: string | null;
+  /**
+   * The server has sent all it may send today (its daily limit): it delivers no sweeps or photos
+   * until tomorrow. Set by the server's refusal, cleared when a new jump starts or playback runs.
+   */
+  dailyLimit: boolean;
+  /** While nothing has connected yet: why, as far as the browser can tell. */
+  unreachable: Unreachable;
   /** Times the connection was lost and came back. */
   reconnects: number;
   play(): void;
@@ -54,10 +65,6 @@ export type StreamController = {
   setSpeed(speed: number): void;
   openScene(name: string): void;
 };
-
-function sceneListUrl(wsUrl: string): string {
-  return wsUrl.replace(/^ws/, 'http').replace(/\/replay\/?$/, '/api/scenes');
-}
 
 /**
  * @param startUs (F14 follow-up) The moment the keyframe view shows in `preferredScene` (µs), or
@@ -80,6 +87,9 @@ export function useStream(
   const [shown, setShown] = useState<ShownSnapshot | null>(null);
   const [ended, setEnded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dailyLimit, setDailyLimit] = useState(false);
+  /** Did the server's scene list (plain HTTP) answer while the WebSocket could not connect? */
+  const [answersHttp, setAnswersHttp] = useState<boolean | null>(null);
   const [reconnects, setReconnects] = useState(0);
   const requestedScene = useRef<string | null>(null);
   const wasOpen = useRef(false);
@@ -113,6 +123,15 @@ export function useStream(
                 }
               })
               .catch(() => undefined);
+          } else if (m.state.status === 'waiting' && !wasOpen.current && !isLocalServer(REPLAY_URL)) {
+            // A public server took no connection. The WebSocket does not say why, so ask its plain
+            // HTTP side: an answer means the server is there but full; none means it is away.
+            fetch(sceneListUrl(REPLAY_URL))
+              .then((r) => r.ok)
+              .catch(() => false)
+              .then((ok) => {
+                if (alive) setAnswersHttp(ok);
+              });
           }
           break;
         case 'scene':
@@ -123,15 +142,19 @@ export function useStream(
           break;
         case 'epoch':
           setEnded(false);
+          // A new jump: if the limit still holds, the server says so again for this one.
+          setDailyLimit(false);
           break;
         case 'clock':
           setClock(m);
+          if (m.playing) setDailyLimit(false);
           break;
         case 'end':
           setEnded(true);
           break;
         case 'error':
           setError(m.message);
+          if (m.reason === 'daily-limit') setDailyLimit(true);
           break;
         case 'stats':
           setStats(m);
@@ -163,6 +186,8 @@ export function useStream(
       setShown(null);
       setEnded(false);
       setError(null);
+      setDailyLimit(false);
+      setAnswersHttp(null);
       setReconnects(0);
     };
   }, [enabled]);
@@ -185,7 +210,10 @@ export function useStream(
   );
 
   return useMemo(
-    () => ({ source, url: REPLAY_URL, connection, everConnected, scene, serverScenes, clock, stats, shown, ended, error, reconnects, play, pause, seek, setSpeed, openScene }),
-    [source, connection, everConnected, scene, serverScenes, clock, stats, shown, ended, error, reconnects, play, pause, seek, setSpeed, openScene],
+    () => ({
+      source, url: REPLAY_URL, connection, everConnected, scene, serverScenes, clock, stats, shown, ended, error, dailyLimit,
+      unreachable: whyUnreachable(REPLAY_URL, answersHttp), reconnects, play, pause, seek, setSpeed, openScene,
+    }),
+    [source, connection, everConnected, scene, serverScenes, clock, stats, shown, ended, error, dailyLimit, answersHttp, reconnects, play, pause, seek, setSpeed, openScene],
   );
 }

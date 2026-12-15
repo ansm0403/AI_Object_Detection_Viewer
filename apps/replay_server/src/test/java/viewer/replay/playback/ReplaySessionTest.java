@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import viewer.replay.TestBundle;
 import viewer.replay.proto.ClientMessage;
+import viewer.replay.proto.ErrorCode;
 import viewer.replay.proto.Open;
 import viewer.replay.proto.Pause;
 import viewer.replay.proto.Play;
@@ -40,6 +41,8 @@ class ReplaySessionTest {
   private final java.util.concurrent.atomic.AtomicLong skewNanos = new java.util.concurrent.atomic.AtomicLong();
   private final List<ServerMessage> received = new ArrayList<>();
   private final AtomicBoolean fatal = new AtomicBoolean();
+  /** True while the server has used up what it may send today (see DailyBudget). */
+  private final AtomicBoolean dailyLimitReached = new AtomicBoolean();
   /** While this latch is closed the "connection" accepts nothing — a client that stopped reading. */
   private volatile CountDownLatch gate = new CountDownLatch(0);
 
@@ -63,7 +66,8 @@ class ReplaySessionTest {
               }
             },
             () -> fatal.set(true),
-            () -> System.nanoTime() + skewNanos.get());
+            () -> System.nanoTime() + skewNanos.get(),
+            dailyLimitReached::get);
     session.start();
   }
 
@@ -450,6 +454,94 @@ class ReplaySessionTest {
     assertThat(of(all, PayloadCase.BOXES)).hasSize(3);
   }
 
+  // --- the day's limit ------------------------------------------------------------------------
+
+  private static boolean isDailyLimit(ServerMessage m) {
+    return m.getPayloadCase() == PayloadCase.ERROR && m.getError().getCode() == ErrorCode.ERROR_CODE_DAILY_LIMIT;
+  }
+
+  @Test
+  void playIsRefusedOnceTheDailyLimitIsReached() throws InterruptedException {
+    session.handle(open(TestBundle.SCENE, 1));
+    await(m -> m.getPayloadCase() == PayloadCase.CLOCK);
+    dailyLimitReached.set(true);
+
+    session.handle(play());
+    ServerMessage refusal = await(ReplaySessionTest::isDailyLimit);
+    Thread.sleep(300);
+
+    assertThat(refusal.getError().getMessage()).isNotBlank();
+    List<ServerMessage> all = snapshot();
+    // Only the sweep the open itself showed (the limit was not reached yet then). Nothing played.
+    assertThat(of(all, PayloadCase.LIDAR)).hasSize(1);
+    assertThat(of(all, PayloadCase.CLOCK)).allMatch(m -> !m.getClock().getPlaying());
+    assertThat(all).filteredOn(ReplaySessionTest::isDailyLimit).hasSize(1);
+    assertThat(fatal).isFalse();
+  }
+
+  @Test
+  void aPlayingSessionIsPausedWhenTheDailyLimitIsReachedAndSaysSoOnce() throws InterruptedException {
+    session.handle(open(TestBundle.SCENE, 1));
+    session.handle(play());
+    await(m -> m.getPayloadCase() == PayloadCase.LIDAR && offsetMs(m.getLidar().getTimeUs()) >= 200);
+
+    dailyLimitReached.set(true);
+    await(ReplaySessionTest::isDailyLimit);
+    ServerMessage paused = await(m -> m.getPayloadCase() == PayloadCase.CLOCK && !m.getClock().getPlaying() && m.getClock().getTimeUs() > TestBundle.START_US);
+    Thread.sleep(100); // let anything already queued arrive
+    int sweepsAtStop = of(snapshot(), PayloadCase.LIDAR).size();
+    Thread.sleep(400);
+
+    List<ServerMessage> all = snapshot();
+    assertThat(of(all, PayloadCase.LIDAR)).hasSize(sweepsAtStop);
+    assertThat(sweepsAtStop).isLessThan(TestBundle.SWEEPS);
+    // Stopped in the middle, not at the end — and told once, not on every tick of the pacer.
+    assertThat(paused.getClock().getTimeUs()).isLessThan(TestBundle.END_US);
+    assertThat(of(all, PayloadCase.END)).isEmpty();
+    assertThat(all).filteredOn(ReplaySessionTest::isDailyLimit).hasSize(1);
+  }
+
+  @Test
+  void openAndSeekSendOnlyTheLabelsOnceTheDailyLimitIsReached() throws InterruptedException {
+    dailyLimitReached.set(true);
+
+    session.handle(open(TestBundle.SCENE, 1));
+    await(m -> m.getEpoch() == 1 && isDailyLimit(m));
+    session.handle(seek(ms(620), 2));
+    await(m -> m.getEpoch() == 2 && isDailyLimit(m));
+    await(m -> m.getEpoch() == 2 && m.getPayloadCase() == PayloadCase.CLOCK);
+    Thread.sleep(150);
+
+    List<ServerMessage> all = snapshot();
+    // The scene and the labels are small and still arrive: the screen can show what it is and why
+    // nothing moves. The sweeps and photos — what the limit is about — do not.
+    assertThat(all.get(0).getPayloadCase()).isEqualTo(PayloadCase.SCENE_INFO);
+    assertThat(of(all, PayloadCase.BOXES)).extracting(m -> offsetMs(m.getBoxes().getTimeUs()))
+        .containsExactly(0L, 400L, 400L, 800L);
+    assertThat(of(all, PayloadCase.LIDAR)).isEmpty();
+    assertThat(of(all, PayloadCase.CAMERA)).isEmpty();
+    // One explanation per jump, so a jump made later the same day is answered too.
+    assertThat(all).filteredOn(ReplaySessionTest::isDailyLimit).hasSize(2);
+  }
+
+  @Test
+  void playWorksAgainWhenTheDayHasTurned() throws InterruptedException {
+    dailyLimitReached.set(true);
+    session.handle(open(TestBundle.SCENE, 1));
+    session.handle(play());
+    await(m -> m.getPayloadCase() == PayloadCase.CLOCK && !m.getClock().getPlaying());
+    assertThat(of(snapshot(), PayloadCase.LIDAR)).isEmpty();
+
+    dailyLimitReached.set(false);
+    session.handle(play());
+    await(m -> m.getPayloadCase() == PayloadCase.END);
+
+    // The open showed no sweep (the limit), so the first one is the first one after the start.
+    List<Long> sweeps = of(snapshot(), PayloadCase.LIDAR).stream().map(m -> offsetMs(m.getLidar().getTimeUs())).toList();
+    assertThat(sweeps).isSorted().doesNotHaveDuplicates().endsWith(950L);
+    assertThat(sweeps.size()).isGreaterThanOrEqualTo(TestBundle.SWEEPS - 1);
+  }
+
   @Test
   void findIsAskedOncePerOpen() {
     // The session depends only on "name → recording", not on the library class.
@@ -462,7 +554,8 @@ class ReplaySessionTest {
             },
             message -> { },
             () -> { },
-            System::nanoTime);
+            System::nanoTime,
+            () -> false);
     other.handle(open("a", 1));
     other.handle(open("b", 2));
     assertThat(asked).containsExactly("a", "b");

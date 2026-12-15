@@ -1,0 +1,66 @@
+
+[playing_ko_1536x700]  top bar: "● Server · 127.0.0.2:9090"
+PASS  the cover is not there  — 78 sweeps drawn
+PASS  sweeps are drawn  — 78
+PASS  the credit line is on the bar, and nothing on the bar overlaps or leaves it  — "Data: nuScenes · CC BY-NC-SA 4.0 · modified" x 497–724; bar ends x 1536
+PASS  the top bar is one row and the page does not scroll  — header 44px high; server chip x 1375–1520
+
+[playing_en_1536x700]  top bar: "● Server · 127.0.0.2:9090"
+PASS  the cover is not there  — 76 sweeps drawn
+PASS  sweeps are drawn  — 76
+PASS  the credit line is on the bar, and nothing on the bar overlaps or leaves it  — "Data: nuScenes · CC BY-NC-SA 4.0 · modified" x 497–724; bar ends x 1536
+PASS  the top bar is one row and the page does not scroll  — header 44px high; server chip x 1375–1520
+
+[playing_ko_1280x720]  top bar: "● Server · 127.0.0.2:9090"
+PASS  the cover is not there  — 78 sweeps drawn
+PASS  sweeps are drawn  — 78
+PASS  the credit line is on the bar, and nothing on the bar overlaps or leaves it  — "Data: nuScenes · CC BY-NC-SA 4.0 · modified" x 497–724; bar ends x 1280
+PASS  the top bar is one row and the page does not scroll  — header 44px high; server chip x 1119–1264
+
+[playing_ko_1024x768]  top bar: "● Server · 127.0.0.2:9090"
+PASS  the cover is not there  — 74 sweeps drawn
+PASS  sweeps are drawn  — 74
+PASS  the credit line is on the bar, and nothing on the bar overlaps or leaves it  — "Data: nuScenes · CC BY-NC-SA 4.0 · modified" x 497–724; bar ends x 1024
+PASS  the top bar is one row and the page does not scroll  — header 44px high; server chip x 863–1008
+
+16 passed, 0 failed
+
+[full_ko_1536x700]  top bar: "● 재생 서버에 연결할 수 없습니다 · 4초 뒤 다시 (3번째)"
+PASS  the cover is "refused"  — "지금은 재생 서버에 자리가 없습니다" — 이 서버는 한 번에 몇 명만 받는데, 지금 자리가 모두 찼습니다. 자리가 나면 이 화면이 스스로 연결합니다.
+PASS  it does not tell the visitor to start a server
+
+[full_en_1536x700]  top bar: "● No replay server · retry in 4 s (try 3)"
+PASS  the cover is "refused"  — "The replay server is full right now" — The server takes only a few viewers at once, and every place is taken. This screen connects by itself when one is free.
+PASS  it does not tell the visitor to start a server
+
+4 passed, 0 failed
+
+[limit_ko_1536x700]  top bar: "● Server · 127.0.0.2:9090"
+PASS  the cover is "daily-limit"  — "오늘 보낼 수 있는 양을 다 썼습니다" — 이 서버는 하루에 정해진 양까지만 보냅니다. 오늘 양을 다 써서 더 재생할 수 없습니다. 내일 다시 볼 수 있습니다.
+PASS  it does not tell the visitor to start a server
+
+[limit_en_1536x700]  top bar: "● Server · 127.0.0.2:9090"
+PASS  the cover is "daily-limit"  — "Today’s amount is used up" — This server sends only a set amount of data a day, and today’s is used up. Playback works again tomorrow.
+PASS  it does not tell the visitor to start a server
+
+4 passed, 0 failed
+
+[away_ko_1536x700]  top bar: "● 재생 서버에 연결할 수 없습니다 · 2초 뒤 다시 (2번째)"
+PASS  the cover is "no-answer"  — "재생 서버가 답하지 않습니다" — 스트리밍은 녹화한 주행을 보내 주는 서버가 있어야 동작합니다. 이 사이트의 서버가 지금 답하지 않습니다. 꺼져 있을 수 있습니다. 이 화면이 스스로 다시 시도합니다.
+PASS  it does not tell the visitor to start a server
+
+[away_en_1536x700]  top bar: "● No replay server · retry in 2 s (try 2)"
+PASS  the cover is "no-answer"  — "The replay server is not answering" — Stream needs a server that sends a recorded drive. The server of this site is not answering right now; it may be switched off. This screen keeps trying by itself.
+PASS  it does not tell the visitor to start a server
+
+4 passed, 0 failed
+
+[local_ko_1536x700]  top bar: "● 재생 서버에 연결할 수 없습니다 · 2초 뒤 다시 (2번째)"
+PASS  the cover is "local"  — "재생 서버에 연결할 수 없습니다" — 스트리밍은 녹화한 주행을 보내 주는 서버가 있어야 동작합니다. 이 사이트에는 서버가 올라가 있지 않습니다. 내 컴퓨터에서 서버를 켜면 이 화면이 스스로 연결합니다.
+PASS  it shows the commands to start the server
+
+[local_en_1536x700]  top bar: "● No replay server · retry in 2 s (try 2)"
+PASS  the cover is "local"  — "No replay server to connect to" — Stream needs a server that sends a recorded drive. This site does not run one. Start it on your own computer and this screen connects by itself.
+PASS  it shows the commands to start the server
+
+4 passed, 0 failed

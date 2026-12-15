@@ -86,7 +86,14 @@ export type Incoming =
       droppedCamera: number;
     }
   | { kind: 'end'; epoch: number }
-  | { kind: 'error'; epoch: number; message: string };
+  | { kind: 'error'; epoch: number; message: string; reason?: ServerErrorReason };
+
+/**
+ * Why the server refused, for the cases the screen says in its own words (the server's `message`
+ * is English text for logs). Absent: nothing more specific than the text.
+ *  - `daily-limit`: the server has sent all it may send in one day; no sweeps or photos until tomorrow.
+ */
+export type ServerErrorReason = 'daily-limit';
 
 /** A command to the server. Open and Seek start a new epoch. */
 export type Command =

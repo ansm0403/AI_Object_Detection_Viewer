@@ -11,6 +11,7 @@
 import { create, fromBinary, toBinary, type MessageInitShape } from '@bufbuild/protobuf';
 import {
   ClientMessageSchema,
+  ErrorCode,
   ServerMessageSchema,
   type Pose as WirePose,
 } from './gen/replay/v1/replay_pb';
@@ -121,7 +122,10 @@ export function decodeServerMessage(bytes: Uint8Array): Incoming | null {
     case 'end':
       return { kind: 'end', epoch };
     case 'error':
-      return { kind: 'error', epoch, message: payload.value.message };
+      // A code this build does not know (a newer server) is just an error with a text.
+      return payload.value.code === ErrorCode.DAILY_LIMIT
+        ? { kind: 'error', epoch, message: payload.value.message, reason: 'daily-limit' }
+        : { kind: 'error', epoch, message: payload.value.message };
     default:
       return null;
   }

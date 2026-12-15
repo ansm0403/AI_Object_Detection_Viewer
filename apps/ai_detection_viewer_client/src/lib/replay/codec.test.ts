@@ -1,7 +1,7 @@
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { describe, expect, it } from 'vitest';
 import { decodeServerMessage, encodeCommand } from './codec';
-import { ClientMessageSchema, ServerMessageSchema } from './gen/replay/v1/replay_pb';
+import { ClientMessageSchema, ErrorCode, ServerMessageSchema } from './gen/replay/v1/replay_pb';
 
 const T = 1_538_984_233_597_010; // a real nuScenes timestamp (µs)
 const wirePose = { translation: { x: 1.5, y: -2, z: 0.25 }, rotation: { w: 0.5, x: 0.5, y: -0.5, z: 0.5 } };
@@ -100,6 +100,18 @@ describe('decodeServerMessage', () => {
       kind: 'error',
       epoch: 5,
       message: 'No recording named "x".',
+    });
+  });
+
+  it('turns the daily-limit code into a reason, and leaves an unknown code as a plain error', () => {
+    expect(
+      decodeServerMessage(wire({ epoch: 6, payload: { case: 'error', value: { message: 'used up', code: ErrorCode.DAILY_LIMIT } } })),
+    ).toEqual({ kind: 'error', epoch: 6, message: 'used up', reason: 'daily-limit' });
+    // A code from a newer server than this build: still an error, with its text.
+    expect(decodeServerMessage(wire({ epoch: 7, payload: { case: 'error', value: { message: 'later', code: 99 } } }))).toEqual({
+      kind: 'error',
+      epoch: 7,
+      message: 'later',
     });
   });
 

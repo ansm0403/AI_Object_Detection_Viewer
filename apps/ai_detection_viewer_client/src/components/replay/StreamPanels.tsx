@@ -19,6 +19,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { LanguageButton, useTr } from '@/components/language';
 import { PANEL_CLASS, PanelHeader, ViewerLabel } from '@/components/workspace';
 import { mapCategory } from '@/lib/nuscenes/parser';
+import { serverLabel } from '@/lib/replay/server-address';
 import type { StreamController } from './useStream';
 
 const SPEEDS = [0.5, 1, 2] as const;
@@ -51,7 +52,7 @@ function Chip({ tone, children, title }: { tone: 'ok' | 'warn' | 'bad' | 'info';
 export function StreamStatus({ stream }: { stream: StreamController }) {
   const t = useTr();
   const c = stream.connection;
-  const host = stream.url.replace(/^wss?:\/\//, '').replace(/\/replay\/?$/, '');
+  const host = serverLabel(stream.url);
   if (c.status === 'open') {
     return (
       <span data-part="stream-status" data-status="open">
@@ -89,6 +90,7 @@ export function StreamBar({ stream }: { stream: StreamController }) {
       <span className="hidden sm:inline text-xs text-zinc-400 tabular-nums whitespace-nowrap">
         {duration !== null ? `${duration.toFixed(2)} s` : '—'} · LiDAR 20 Hz · camera 12 Hz · labels 2 Hz
       </span>
+      <StreamCredit />
       <span className="flex-1" />
       {/* Below 1280 px the sentence would wrap the row (measured on the mockup); it is in the chip's place then. */}
       <span className="hidden xl:inline text-xs text-zinc-400 truncate">
@@ -98,6 +100,36 @@ export function StreamBar({ stream }: { stream: StreamController }) {
         )}
       </span>
     </div>
+  );
+}
+
+/**
+ * Whose data this is, and under which licence — on the screen that sends the recording itself.
+ * nuScenes is shared under CC BY-NC-SA 4.0: credit, the licence and a note that the data was
+ * changed belong next to it (README "데이터 출처 · 라이선스" has the long form).
+ */
+function StreamCredit() {
+  const t = useTr();
+  const link = 'underline decoration-zinc-600 underline-offset-2 hover:text-zinc-300';
+  return (
+    <span
+      data-part="stream-credit"
+      className="hidden md:inline text-[11px] text-zinc-500 whitespace-nowrap"
+      title={t(
+        'Data: nuScenes v1.0-mini (Motional), CC BY-NC-SA 4.0, non-commercial use. Modified: points rounded to 1 cm, photos resized. This project is not affiliated with or endorsed by Motional.',
+        '데이터: nuScenes v1.0-mini (Motional), CC BY-NC-SA 4.0, 비상업적 이용. 가공함: 점은 1cm 단위로 깎고 사진은 줄였습니다. 이 프로젝트는 Motional과 무관하며 승인이나 후원을 받지 않았습니다.',
+      )}
+    >
+      Data:{' '}
+      <a href="https://www.nuscenes.org/nuscenes" target="_blank" rel="noreferrer" className={link}>
+        nuScenes
+      </a>{' '}
+      ·{' '}
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer" className={link}>
+        CC BY-NC-SA 4.0
+      </a>{' '}
+      · modified
+    </span>
   );
 }
 
@@ -437,30 +469,62 @@ export function StreamTimeline({ stream }: { stream: StreamController }) {
   );
 }
 
-/** Over the 3D view when no server has answered yet: why nothing shows, and how to get one. */
+/**
+ * Over the 3D view when there is nothing to draw: why, and what the visitor can do.
+ *
+ *  - nothing has connected yet, and the address is this machine → how to start the server here;
+ *  - nothing has connected yet, and the address is a public server → it is away, or it is full
+ *    (the visitor cannot start it; the screen keeps trying, and there is a recording to watch);
+ *  - connected, but the server has sent all it may send today → say so (no sweeps will come).
+ */
 export function StreamCover({ stream }: { stream: StreamController }) {
   const t = useTr();
-  if (stream.everConnected) return null;
+  const limited = stream.dailyLimit;
+  if (stream.everConnected && !limited) return null;
   const c = stream.connection;
+  const why = limited ? 'daily-limit' : stream.unreachable;
+  const title = {
+    local: t('No replay server to connect to', '재생 서버에 연결할 수 없습니다'),
+    'no-answer': t('The replay server is not answering', '재생 서버가 답하지 않습니다'),
+    refused: t('The replay server is full right now', '지금은 재생 서버에 자리가 없습니다'),
+    'daily-limit': t('Today’s amount is used up', '오늘 보낼 수 있는 양을 다 썼습니다'),
+  }[why];
+  const body = {
+    local: t(
+      'Stream needs a server that sends a recorded drive. This site does not run one. Start it on your own computer and this screen connects by itself.',
+      '스트리밍은 녹화한 주행을 보내 주는 서버가 있어야 동작합니다. 이 사이트에는 서버가 올라가 있지 않습니다. 내 컴퓨터에서 서버를 켜면 이 화면이 스스로 연결합니다.',
+    ),
+    'no-answer': t(
+      'Stream needs a server that sends a recorded drive. The server of this site is not answering right now; it may be switched off. This screen keeps trying by itself.',
+      '스트리밍은 녹화한 주행을 보내 주는 서버가 있어야 동작합니다. 이 사이트의 서버가 지금 답하지 않습니다. 꺼져 있을 수 있습니다. 이 화면이 스스로 다시 시도합니다.',
+    ),
+    refused: t(
+      'The server takes only a few viewers at once, and every place is taken. This screen connects by itself when one is free.',
+      '이 서버는 한 번에 몇 명만 받는데, 지금 자리가 모두 찼습니다. 자리가 나면 이 화면이 스스로 연결합니다.',
+    ),
+    'daily-limit': t(
+      'This server sends only a set amount of data a day, and today’s is used up. Playback works again tomorrow.',
+      '이 서버는 하루에 정해진 양까지만 보냅니다. 오늘 양을 다 써서 더 재생할 수 없습니다. 내일 다시 볼 수 있습니다.',
+    ),
+  }[why];
   return (
-    <div data-part="stream-cover" className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-zinc-950/95 p-6">
+    <div data-part="stream-cover" data-why={why} className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-zinc-950/95 p-6">
       <div className="max-w-[520px]">
-        <h2 className="mb-2 text-[15px] font-semibold text-zinc-100">{t('No replay server to connect to', '재생 서버에 연결할 수 없습니다')}</h2>
-        <p className="text-[12.5px] leading-relaxed text-zinc-400">
-          {t(
-            'Stream needs a server that sends a recorded drive. This site does not run one. Start it on your own computer and this screen connects by itself.',
-            '스트리밍은 녹화한 주행을 보내 주는 서버가 있어야 동작합니다. 이 사이트에는 서버가 올라가 있지 않습니다. 내 컴퓨터에서 서버를 켜면 이 화면이 스스로 연결합니다.',
-          )}
-        </p>
-        <pre className="my-3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-xs leading-relaxed text-zinc-200">
-          {'python scripts/prep_replay.py --scenes scene-0916\ncd apps/replay_server\n./gradlew bootRun'}
-        </pre>
-        <p className="text-xs text-zinc-500">
-          {stream.url} ·{' '}
-          {c.status === 'waiting'
-            ? t(`trying again in ${Math.round(c.retryInMs / 1000)} s`, `${Math.round(c.retryInMs / 1000)}초 뒤 다시 시도`)
-            : t('connecting…', '연결하는 중…')}
-        </p>
+        <h2 className="mb-2 text-[15px] font-semibold text-zinc-100">{title}</h2>
+        <p className="text-[12.5px] leading-relaxed text-zinc-400">{body}</p>
+        {why === 'local' && (
+          <pre className="my-3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-xs leading-relaxed text-zinc-200">
+            {'python scripts/prep_replay.py --scenes scene-0916\ncd apps/replay_server\n./gradlew bootRun'}
+          </pre>
+        )}
+        {!limited && (
+          <p className={`text-xs text-zinc-500 ${why === 'local' ? '' : 'mt-3'}`}>
+            {stream.url} ·{' '}
+            {c.status === 'waiting'
+              ? t(`trying again in ${Math.round(c.retryInMs / 1000)} s`, `${Math.round(c.retryInMs / 1000)}초 뒤 다시 시도`)
+              : t('connecting…', '연결하는 중…')}
+          </p>
+        )}
         {/* What the mode looks like with a server: a screen recording kept in public/demo
             (made by scripts/guide/record_stream_demo.js), and the guide's section about it. */}
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">

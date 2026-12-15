@@ -7,7 +7,7 @@
  * can be tested with plain values.
  */
 import type { ConnectionState } from './connection';
-import type { Pose, ReplayBox, SceneInfo } from './types';
+import type { Pose, ReplayBox, SceneInfo, ServerErrorReason } from './types';
 
 /** Screen → worker. */
 export type ToWorker =
@@ -82,5 +82,5 @@ export type FromWorker<Photo> =
       serverDroppedCamera: number;
     }
   | { type: 'end'; epoch: number }
-  | { type: 'error'; epoch: number; message: string }
+  | { type: 'error'; epoch: number; message: string; reason?: ServerErrorReason }
   | WorkerStats;
