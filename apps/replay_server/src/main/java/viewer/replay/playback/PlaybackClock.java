@@ -1,20 +1,20 @@
 package viewer.replay.playback;
 
 /**
- * Where playback is in the recording, as a function of real time.
+ * 재생이 녹화의 어디쯤에 있는지를, 실제 시간의 함수로 계산하는 시계.
  *
- * <p>The position is never stored tick by tick. The clock remembers one anchor — "at real time A the
- * position was P" — and computes everything else from it: {@code position = P + (now - A) * speed}
- * while playing, and just {@code P} while paused. Every command (play, pause, seek, speed) moves the
- * anchor to "now", so the position never jumps except on a seek.
+ * <p>위치를 틱마다 저장하지 않는다. 시계는 기준점 하나 — "실제 시각 A에 위치가 P였다" — 만
+ * 기억하고 나머지는 거기서 계산한다: 재생 중에는 {@code 위치 = P + (지금 - A) × 속도}, 멈춰
+ * 있으면 그냥 {@code P}. 명령(재생, 멈춤, 이동, 속도)마다 기준점을 "지금"으로 옮기므로,
+ * 이동할 때 말고는 위치가 튀지 않는다.
  *
- * <p>Because sending is scheduled against this clock (not "sleep 50 ms after the last message"), a
- * late message does not make the following ones late: delays do not add up.
+ * <p>보내는 일정을 이 시계에 맞춰 잡기 때문에("마지막 메시지 뒤 50ms 자고 보내기"가 아니다),
+ * 메시지 하나가 늦어도 뒤의 메시지들이 따라 늦지 않는다: 지연이 쌓이지 않는다.
  *
- * <p>Pure: real time comes in as an argument ({@code System.nanoTime()} in the server, any number in
- * tests). Not thread-safe; {@link ReplaySession} guards it with its lock.
+ * <p>순수 코드: 실제 시간은 인자로 받는다(서버에서는 {@code System.nanoTime()}, 테스트에서는
+ * 아무 숫자). 스레드 안전하지 않다. {@link ReplaySession}이 자기 잠금으로 지킨다.
  *
- * <p>Units: positions are nuScenes timestamps in microseconds; real time is in nanoseconds.
+ * <p>단위: 위치는 nuScenes 타임스탬프(마이크로초), 실제 시간은 나노초.
  */
 public final class PlaybackClock {
 
@@ -23,7 +23,7 @@ public final class PlaybackClock {
   private double speed = 1.0;
   private boolean playing;
 
-  /** A paused clock at {@code positionUs}. */
+  /** {@code positionUs}에 멈춰 있는 시계. */
   public PlaybackClock(long positionUs, long nowNanos) {
     this.anchorPositionUs = positionUs;
     this.anchorNanos = nowNanos;
@@ -42,7 +42,7 @@ public final class PlaybackClock {
       return anchorPositionUs;
     }
     double elapsedUs = (nowNanos - anchorNanos) / 1_000.0;
-    return anchorPositionUs + Math.round(elapsedUs * speed);
+    return anchorPositionUs + Math.round(elapsedUs * speed); // 기준점에서 흐른 실제 시간 × 속도
   }
 
   public void play(long nowNanos) {
@@ -59,13 +59,13 @@ public final class PlaybackClock {
     playing = false;
   }
 
-  /** Jumps to {@code positionUs}. Keeps playing if it was playing. */
+  /** {@code positionUs}로 이동한다. 재생 중이었으면 계속 재생한다. */
   public void seek(long positionUs, long nowNanos) {
     anchorPositionUs = positionUs;
     anchorNanos = nowNanos;
   }
 
-  /** Changes the pace from now on; the position at this instant does not move. */
+  /** 지금부터의 속도를 바꾼다. 이 순간의 위치는 움직이지 않는다. */
   public void setSpeed(double newSpeed, long nowNanos) {
     anchorPositionUs = positionUs(nowNanos);
     anchorNanos = nowNanos;
@@ -73,8 +73,8 @@ public final class PlaybackClock {
   }
 
   /**
-   * How long, in real nanoseconds, until playback reaches {@code targetUs}. 0 when it is already
-   * there or past it; {@link Long#MAX_VALUE} while paused (it will never get there on its own).
+   * 재생이 {@code targetUs}에 닿기까지 남은 실제 시간(나노초). 이미 닿았거나 지났으면 0,
+   * 멈춰 있으면 {@link Long#MAX_VALUE}(스스로는 절대 닿지 않는다). 다음 sweep을 보낼 때를 이것으로 잡는다.
    */
   public long nanosUntil(long targetUs, long nowNanos) {
     if (!playing) {

@@ -8,36 +8,36 @@ import java.util.concurrent.locks.ReentrantLock;
 import viewer.replay.proto.ServerMessage;
 
 /**
- * The messages that are ready to go out on one connection but have not been written to the socket
- * yet — and the rule for what happens when the connection cannot keep up.
+ * 연결 하나에서, 보낼 준비는 됐지만 아직 소켓에 쓰지 못한 메시지들 — 그리고 연결이 따라오지
+ * 못할 때 어떻게 하는지의 규칙. (서버 쪽. 브라우저 쪽 같은 규칙은 lib/replay/inbox.ts)
  *
- * <p>Playback is paced by a clock, not by the network: a new LiDAR sweep is due every 50 ms whether
- * or not the previous one has been delivered. If nothing were dropped, a slow connection would make
- * this queue grow without limit and the screen would show an ever older moment. So:
+ * <p>재생의 속도는 네트워크가 아니라 시계가 정한다: 앞의 sweep이 전달됐든 아니든 50ms마다 새
+ * LiDAR sweep을 보낼 차례가 온다. 아무것도 버리지 않으면, 느린 연결 하나가 이 큐를 끝없이
+ * 키우고 화면은 점점 더 지난 순간을 보여 준다. 그래서:
  *
  * <ul>
- *   <li><b>LiDAR sweeps and photos</b> are only worth something while they are fresh. At most
- *       {@code freshLimit} of each wait here; when one more arrives, the OLDEST waiting one is
- *       thrown away and counted.
- *   <li><b>The clock</b> message describes "now", so only the newest one is kept.
- *   <li><b>Everything else</b> (scene info, boxes, end, errors) is small and must arrive. It is never
- *       dropped; if even these pile up past {@code reliableLimit}, the connection is considered dead
+ *   <li><b>LiDAR sweep과 사진</b>은 새로울 때만 쓸모가 있다. 종류마다 최대 {@code freshLimit}개
+ *       (지금은 2개)만 여기서 기다린다. 하나 더 오면 기다리던 것 중 "가장 오래된" 것을 버리고
+ *       센다.
+ *   <li><b>시계</b> 메시지는 "지금"을 알려 주므로 가장 새 것 하나만 남긴다.
+ *   <li><b>나머지</b>(장면 정보, 박스, 끝, 오류)는 작고 반드시 도착해야 한다. 절대 버리지 않는다.
+ *       이것들조차 {@code reliableLimit}를 넘게 쌓이면 연결이 죽은 것으로 본다
  *       ({@link #overflowed()}).
  * </ul>
  *
- * <p>The drop counts travel to the browser in the clock message, so the screen can say how much it
- * did not get.
+ * <p>버린 수는 시계 메시지에 실려 브라우저로 간다. 그래서 화면이 "받지 못한 양"을 보여 줄 수
+ * 있다(화면의 "Dropped by server").
  *
- * <p>Thread-safe: the pacing thread offers, the sending thread takes.
+ * <p>스레드 안전: 속도를 맞추는 스레드가 넣고(offer), 보내는 스레드가 꺼낸다(poll).
  */
 public final class OutboundQueue {
 
   public enum Kind {
-    /** Must arrive; never dropped. */
+    /** 반드시 도착해야 한다. 절대 버리지 않는다. */
     RELIABLE,
     LIDAR,
     CAMERA,
-    /** Only the newest one is kept. */
+    /** 가장 새 것 하나만 남긴다. */
     CLOCK
   }
 
@@ -63,12 +63,12 @@ public final class OutboundQueue {
     lock.lock();
     try {
       switch (kind) {
-        case LIDAR -> droppedLidar += makeRoom(Kind.LIDAR, freshLimit);
-        case CAMERA -> droppedCamera += makeRoom(Kind.CAMERA, freshLimit);
-        case CLOCK -> makeRoom(Kind.CLOCK, 1);
+        case LIDAR -> droppedLidar += makeRoom(Kind.LIDAR, freshLimit); // 자리가 없으면 가장 오래된 sweep을 버리고 센다
+        case CAMERA -> droppedCamera += makeRoom(Kind.CAMERA, freshLimit); // 사진도 같은 규칙
+        case CLOCK -> makeRoom(Kind.CLOCK, 1); // 시계는 하나만(세지 않음)
         case RELIABLE -> {
           if (count(Kind.RELIABLE) >= reliableLimit) {
-            overflowed = true;
+            overflowed = true; // 잃으면 안 되는 것조차 밀렸다 → 이 연결은 닫는다
             notEmpty.signalAll();
             return;
           }
@@ -81,7 +81,7 @@ public final class OutboundQueue {
     }
   }
 
-  /** Removes the oldest items of {@code kind} until fewer than {@code limit} wait. Returns how many. */
+  /** {@code kind}의 가장 오래된 항목부터, 기다리는 수가 {@code limit}보다 적어질 때까지 지운다. 지운 수를 돌려준다. */
   private int makeRoom(Kind kind, int limit) {
     int waiting = count(kind);
     int removed = 0;
@@ -107,8 +107,8 @@ public final class OutboundQueue {
   }
 
   /**
-   * Counts one sweep or photo as dropped without it ever having been queued (it was already stale
-   * when its turn came, so it was not even read from the recording).
+   * 큐에 넣지도 않은 sweep이나 사진 하나를 버림으로 센다(차례가 왔을 때 이미 지난 것이어서
+   * 녹화 파일에서 읽지도 않았다).
    */
   public void countDropped(Kind kind) {
     lock.lock();
@@ -123,7 +123,7 @@ public final class OutboundQueue {
     }
   }
 
-  /** Waits up to the timeout for the next item to send; {@code null} if none came. */
+  /** 다음에 보낼 항목을 timeout까지 기다린다. 오지 않으면 {@code null}. */
   public Item poll(long timeout, TimeUnit unit) throws InterruptedException {
     long nanos = unit.toNanos(timeout);
     lock.lock();
@@ -141,8 +141,8 @@ public final class OutboundQueue {
   }
 
   /**
-   * Forgets everything that waits. Used when the user jumps: what waited belongs to a moment that was
-   * left, so it is not counted as dropped.
+   * 기다리는 것을 모두 잊는다. 사용자가 이동했을 때 쓴다: 기다리던 것은 떠나온 순간의 것이라
+   * 버림으로 세지 않는다.
    */
   public void clear() {
     lock.lock();
@@ -180,7 +180,7 @@ public final class OutboundQueue {
     }
   }
 
-  /** True once a must-arrive message could not be queued: the connection should be closed. */
+  /** 반드시 도착해야 할 메시지를 큐에 넣지 못한 적이 있으면 true: 그 연결은 닫아야 한다. */
   public boolean overflowed() {
     lock.lock();
     try {

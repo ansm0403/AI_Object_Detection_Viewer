@@ -6,20 +6,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * How much this server may send in one day, over all connections together.
+ * 이 서버가 하루에 보낼 수 있는 양. 모든 연결을 합친 값이다.
  *
- * <p>Why it exists: on a public server every byte that leaves is paid for, one viewer takes about
- * 4.5 MB a second, and the origin check only stops other web pages — a script can connect. The
- * connection limit bounds the rate; this bounds the day. Once the day's amount is used up, sessions
- * stop sending sweeps and photos (see {@link ReplaySession}) and say so, until the date changes.
+ * <p>있는 이유: 공개 서버에서는 나가는 바이트마다 돈을 내고, 보는 사람 한 명이 초당 약 4.5MB를
+ * 받으며, 출처(Origin) 검사는 다른 웹페이지만 막는다 — 스크립트는 붙을 수 있다. 연결 수 한도가
+ * 속도를 묶고, 이것이 하루를 묶는다. 하루치를 다 쓰면 세션들은 날짜가 바뀔 때까지 sweep과 사진을
+ * 보내지 않고 그 이유를 알린다({@link ReplaySession} 참고).
  *
- * <p>It is one number in memory. Nothing is stored: a restart counts from zero again. The day is
- * whatever the {@code today} source says — the server uses the calendar day of its own time zone
- * (the {@code TZ} environment variable in a container).
+ * <p>메모리의 숫자 하나다. 아무것도 저장하지 않는다: 다시 시작하면 0부터 센다. "하루"는
+ * {@code today}가 알려 주는 날이다 — 서버는 자기 시간대의 날짜를 쓴다(컨테이너에서는
+ * {@code TZ} 환경 변수. 공개 서버는 Asia/Seoul).
  *
- * <p>A limit of 0 means no limit — the default, for a server on one's own machine.
+ * <p>상한 0은 상한 없음이다 — 내 컴퓨터에서 돌리는 서버의 기본값.
  *
- * <p>Thread-safe: every connection's sending thread adds, every pacing thread asks.
+ * <p>스레드 안전: 모든 연결의 보내는 스레드가 더하고(add), 모든 속도 맞추는 스레드가 묻는다(exhausted).
  */
 public final class DailyBudget {
 
@@ -33,8 +33,8 @@ public final class DailyBudget {
   private long usedBytes;
 
   /**
-   * @param limitBytes bytes a day; 0 or less means no limit
-   * @param today the current calendar day (a parameter so a test can turn the page)
+   * @param limitBytes 하루에 보낼 바이트. 0 이하면 상한 없음
+   * @param today 오늘 날짜(테스트가 날짜를 넘길 수 있게 인자로 받는다)
    */
   public DailyBudget(long limitBytes, Supplier<LocalDate> today) {
     this.limitBytes = Math.max(0, limitBytes);
@@ -42,7 +42,7 @@ public final class DailyBudget {
     this.day = today.get();
   }
 
-  /** Counts bytes that were written to a connection. */
+  /** 연결에 쓴 바이트를 센다. */
   public synchronized void add(long bytes) {
     turnThePage();
     boolean before = spent();
@@ -54,19 +54,19 @@ public final class DailyBudget {
     }
   }
 
-  /** True once today's amount is used up. Never true without a limit. */
+  /** 오늘치를 다 썼으면 true. 상한이 없으면 절대 true가 아니다. */
   public synchronized boolean exhausted() {
     turnThePage();
     return spent();
   }
 
-  /** Bytes counted today. */
+  /** 오늘 센 바이트. */
   public synchronized long usedToday() {
     turnThePage();
     return usedBytes;
   }
 
-  /** Bytes a day, or 0 for no limit. */
+  /** 하루 상한(바이트). 상한이 없으면 0. */
   public long limitBytes() {
     return limitBytes;
   }
@@ -79,7 +79,7 @@ public final class DailyBudget {
     LocalDate now = today.get();
     if (!now.equals(day)) {
       day = now;
-      usedBytes = 0;
+      usedBytes = 0; // 날짜가 바뀌었다: 새 하루치를 0부터 센다
     }
   }
 }

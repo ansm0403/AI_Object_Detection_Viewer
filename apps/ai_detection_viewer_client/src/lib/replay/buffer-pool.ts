@@ -1,30 +1,30 @@
 /**
- * F14 — a fixed set of point buffers that travel between the Web Worker and the
- * screen's thread and back, instead of new ones being allocated for every sweep.
+ * F14 — sweep마다 새 버퍼를 만드는 대신, Web Worker와 화면 스레드 사이를 오가며
+ * 다시 쓰는 "정해진 수의" 점 버퍼 묶음.
  *
- * One sweep needs a positions buffer (float32 x 3 per point) and a colours
- * buffer (byte x 3 per point). At 20 sweeps a second, allocating them fresh would
- * be about 10 MB of garbage every second. Instead:
+ * sweep 하나에는 위치 버퍼(점마다 float32 × 3)와 색 버퍼(점마다 byte × 3)가 필요하다.
+ * 초당 20번 sweep마다 새로 만들면 1초에 약 10MB의 쓰레기(GC 대상)가 생긴다.
+ * 그래서 이렇게 돈다:
  *
- *   worker: acquire() → fill → postMessage(…, [transfer])     the worker no longer owns them
- *   screen: draws them, then posts them back
- *   worker: release() → free again
+ *   worker: acquire() → 채움 → postMessage(…, [transfer])     이제 worker의 것이 아니다
+ *   화면:   그것을 그리고, 다 쓰면 돌려보낸다
+ *   worker: release() → 다시 빈 버퍼
  *
- * (Transferring an ArrayBuffer moves ownership without copying; the sender's
- * reference becomes empty — "detached".)
+ * (ArrayBuffer를 transfer로 넘기면 복사 없이 소유권만 옮겨 간다. 보낸 쪽의
+ * 참조는 비게 된다 — "detached".)
  *
- * The pool is also the flow control. It never grows: when every pair is out
- * (the screen has not given any back), `acquire()` returns null and the worker
- * must wait — while newer sweeps replace the waiting one in the `Inbox`. So a
- * slow screen makes sweeps get dropped; it cannot make memory grow.
+ * 이 풀은 흐름 조절 장치이기도 하다. 절대 늘어나지 않는다: 모든 쌍이 나가 있으면
+ * (화면이 아직 하나도 돌려주지 않았으면) `acquire()`가 null을 돌려주고 worker는
+ * 기다린다 — 그동안 `Inbox`에서는 새 sweep이 기다리던 sweep을 밀어낸다. 그래서
+ * 화면이 느리면 sweep이 버려질 뿐, 메모리가 늘어나지는 않는다.
  *
- * Pure: no worker APIs. Not thread-safe (it lives in one thread).
+ * 순수 코드: worker API를 쓰지 않는다. 스레드 안전하지 않다(한 스레드 안에서만 쓴다).
  */
 
 export type PointBuffers = {
-  /** x, y, z per point. byteLength = capacity * 12. */
+  /** 점마다 x, y, z. byteLength = capacity * 12. */
   positions: ArrayBuffer;
-  /** r, g, b per point. byteLength = capacity * 3. */
+  /** 점마다 r, g, b. byteLength = capacity * 3. */
   colors: ArrayBuffer;
 };
 
@@ -35,8 +35,8 @@ export class BufferPool {
   private out = 0;
 
   /**
-   * @param pairs     how many sweeps may exist at once (in the worker's hands + on their way + on screen)
-   * @param capacity  points per buffer
+   * @param pairs     동시에 있을 수 있는 sweep의 수(worker가 채우는 중 + 가는 중 + 화면에 있는 것)
+   * @param capacity  버퍼 하나에 담을 수 있는 점의 수
    */
   constructor(
     readonly pairs: number,
@@ -45,14 +45,14 @@ export class BufferPool {
     this.positionsBytes = capacity * 3 * Float32Array.BYTES_PER_ELEMENT;
     this.colorsBytes = capacity * 3;
     for (let i = 0; i < pairs; i += 1) {
-      this.free.push({
+      this.free.push({ // 처음에 한 번만 만든다. 이 뒤로 새 버퍼는 만들지 않는다
         positions: new ArrayBuffer(this.positionsBytes),
         colors: new ArrayBuffer(this.colorsBytes),
       });
     }
   }
 
-  /** A free pair, or null when all of them are out. Never allocates. */
+  /** 빈 버퍼 한 쌍. 모두 나가 있으면 null(→ 호출한 쪽은 기다린다). 새로 만들지 않는다. */
   acquire(): PointBuffers | null {
     const pair = this.free.pop();
     if (!pair) return null;
@@ -61,10 +61,10 @@ export class BufferPool {
   }
 
   /**
-   * Takes a pair back. Returns false (and ignores it) when it is not one of ours
-   * in a usable state: a wrong size, or a buffer that was transferred away
-   * (detached buffers have byteLength 0) — refusing those keeps a bug elsewhere
-   * from putting a useless buffer into circulation.
+   * 한 쌍을 돌려받는다. 쓸 수 있는 우리 버퍼가 아니면 false를 돌려주고 무시한다:
+   * 크기가 다르거나, 이미 다른 곳으로 넘겨진 버퍼(detached 버퍼는 byteLength가 0).
+   * 이런 것을 거절해야 다른 곳의 버그가 쓸모없는 버퍼를 돌게 만들지
+   * 못한다.
    */
   release(pair: PointBuffers): boolean {
     if (
@@ -83,12 +83,12 @@ export class BufferPool {
     return this.free.length;
   }
 
-  /** Pairs currently away (handed out and not yet given back). */
+  /** 지금 나가 있는 쌍의 수(내주고 아직 돌려받지 않은 것). */
   outstanding(): number {
     return this.out;
   }
 
-  /** Total bytes this pool holds, wherever the buffers currently are. */
+  /** 이 풀이 가진 전체 바이트(버퍼가 지금 어디에 있든). 고정된 값이다. */
   bytes(): number {
     return this.pairs * (this.positionsBytes + this.colorsBytes);
   }
